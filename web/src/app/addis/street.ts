@@ -214,10 +214,10 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
         camera.fov = w < h ? 68 : 55
         camera.updateProjectionMatrix()
       }
-      const look = s.mode + s.jacket
+      const look = [s.mode, s.jacket, s.style ?? 0].join()
       if (!rider || look !== appearance) {
         if (rider) release(rider.root)
-        rider = makePerson(0, s.mode, coats[s.jacket])
+        rider = makePerson(0, s.mode, coats[s.jacket], s.style)
         scene.add(rider.root)
         appearance = look
       }

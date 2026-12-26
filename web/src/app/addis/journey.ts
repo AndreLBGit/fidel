@@ -24,6 +24,7 @@ interface Progress {
   follow: string | null
   hints: boolean
   evening?: boolean
+  style?: number
 }
 
 export type Journey = Progress & (

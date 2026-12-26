@@ -1,5 +1,6 @@
 import { cream, Frame, ink, person, shade, yellow } from './atlas-art'
 import { cityScene } from './atlas-city'
+import { riderStyles } from './rider-style'
 import { historyScene } from './atlas-history'
 import { coats, type Journey } from './journey'
 import { limit, objective, type Block, type Motion, type Spot } from './navigation'
@@ -10,6 +11,8 @@ function rider(a: Frame, s: Journey) {
   const { x, z, turn, speed, heading } = a.body
   const stride = Math.sin(a.time * (walk ? 12 : 8)) * Math.min(1, Math.abs(speed) / 2)
   const jacket = coats[s.jacket] ?? coats[0]
+  const look = riderStyles[s.style ?? 0]!
+  const skin = '#' + look.skin.toString(16).padStart(6, '0')
   a.upright(x, z, () => {
     a.pen.rotate(heading - a.heading)
     a.pen.scale(1.3, 1.3)
@@ -45,16 +48,22 @@ function rider(a: Frame, s: Journey) {
       const hand = walk ? 0.18 + stride * side * 0.32 : -0.84
       a.line(ink, 0.36, side * 0.34, -0.41, side * 0.67, hand)
       a.line(jacket, 0.26, side * 0.34, -0.41, side * 0.67, hand)
-      a.oval('#9c5238', side * 0.67, hand, 0.135)
+      a.oval(skin, side * 0.67, hand, 0.135)
     }
     a.oval(ink, 0, -0.08, 0.59, 0.71)
     a.oval(jacket, 0, -0.1, 0.51, 0.63)
     a.line(yellow, 0.09, -0.39, 0.18, 0, 0.3, 0.39, 0.18)
     if (s.jacket === 3) a.line(cream, 0.07, -0.41, 0, 0, 0.12, 0.41, 0)
     a.oval(ink, 0, -0.74, 0.53, 0.54)
-    a.oval(motor ? yellow : '#493138', -0.03, -0.82, 0.44, 0.43)
-    if (motor) a.line(ink, 0.15, -0.38, -0.93, 0, -1.09, 0.38, -0.93)
-    else a.line('#94523f', 0.09, -0.31, -1, -0.16, -1.12, 0.11, -1.13)
+    const hair = look.style === 'silver' ? '#c4bec2' : look.style === 'bald' ? skin
+      : look.style === 'scarf' ? cream : '#493138'
+    a.oval(motor ? yellow : hair, -.03, -.82, .44, .43)
+    if (motor) a.line(ink, .15, -.38, -.93, 0, -1.09, .38, -.93)
+    else {
+      a.line(skin, .09, -.31, -1, -.16, -1.12, .11, -1.13)
+      if (look.style === 'puff') a.oval(hair, 0, -.41, .51, .36)
+      if (look.style === 'braids') for (const x of [-.25, 0, .25]) a.line(hair, .13, x, -.64, x, -.16)
+    }
   })
 }
 

@@ -224,6 +224,7 @@ export function makePerson(seed: number, mode: 'walk' | 'bike' | 'moto', jacket?
     root, animate,
     dispose() {
       root.removeFromParent()
+      mesh.skeleton.dispose()
       mesh.geometry.dispose()
       mesh.material.dispose()
     },

@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { cacheAudio, clipPath } from '../audio'
-import { chooseRide, coats, firstOpen, gear, level, meetup, readyToBroadcast, relationship, restored, upgrade, type Journey } from './journey'
+import { Appearance, Jackets } from './Appearance'
+import { chooseRide, firstOpen, gear, level, meetup, readyToBroadcast, relationship, restored, upgrade, type Journey } from './journey'
 import { contact, distance, gamePhrases, memories, residents, signOff, type Point } from './stories'
 import { mapPins } from './pins'
 import { streets, type Spot } from './navigation'
@@ -127,22 +128,18 @@ export function MapPanel({ s, sites, here, current, close, go, drive }: Close & 
 export function Journal({ s, close, save, go }: Close & {
   s: Journey; save: (state: Journey) => void; go: (id: string) => void
 }) {
-  const [page, setPage] = useState<'Gear' | 'People' | 'Archive'>('Gear')
+  const [page, setPage] = useState<'Gear' | 'People' | 'Archive' | 'Rider'>('Gear')
   const collected = restored(s)
   return <Panel label="Rider journal" close={close}>
     <div class="ride-eyebrow">Level {level(s)} · {s.earned} earned</div>
     <h2>Rider journal</h2>
     <div class="ride-journal-nav">{(['Gear', 'People', 'Archive'] as const).map(name =>
       <button key={name} aria-pressed={page === name} onClick={() => setPage(name)}>{name}</button>)}</div>
-    {page === 'Gear' ? <>
+    {page === 'Rider' ? <Appearance s={s} save={save} back={() => setPage('Gear')} /> : page === 'Gear' ? <>
       <h3>{s.xp} game XP to spend</h3>
       <p class="ride-note">Correct replies earn 12 game XP and 2 Fidel XP. A missed reply costs up to 3 game XP. Your lesson XP and rider level stay safe.</p>
-      <div class="ride-swatches">Jacket
-        {coats.map((color, i) => (i < 3 || s.owned.includes('weave')) && <button style={{ backgroundColor: color }} key={color}
-          aria-label={['Clay jacket', 'Teal jacket', 'Indigo jacket', 'Festival jacket'][i]}
-          aria-pressed={s.jacket === i} onClick={() => save({ ...s, jacket: i })}>
-          {s.jacket === i && <Symbol name="check" />}</button>)}
-      </div>
+      <Jackets s={s} save={save} />
+      <button class="ride-link" onClick={() => setPage('Rider')}>Customize rider <Symbol name="arrow" /></button>
       <div class="ride-items">{gear.map(item => {
         const owned = s.owned.includes(item.id)
         return <div key={item.id}>

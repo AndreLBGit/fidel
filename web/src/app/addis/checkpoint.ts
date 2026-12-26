@@ -1,6 +1,7 @@
 import type { Ride } from '../db'
 import { begin, coats, gear, type Journey } from './journey'
 import { memories, residents, signOff } from './stories'
+import { riderStyles } from './rider-style'
 
 function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype
@@ -21,6 +22,7 @@ function rideState(s: unknown): s is Journey {
       !integer(s.jacket, 0, coats.length - 1) || (s.jacket === 3 && !s.owned.includes('weave')) ||
       typeof s.hints !== 'boolean' || !(s.follow === null || typeof s.follow === 'string') ||
       !record(s.bonds) || !Object.values(s.bonds).every(value => integer(value, -2, 6)) || !pose(s.pose)) return false
+  if (s.style !== undefined && !integer(s.style, 0, riderStyles.length - 1)) return false
   if (s.evening !== undefined && (typeof s.evening !== 'boolean' || (s.evening && !s.done.includes(signOff.id)))) return false
   if (s.invitations !== undefined && (!record(s.invitations) || !Object.entries(s.invitations).every(([id, plan]) =>
     residents.some(r => r.id === id && r.outing) && (plan === 'friends' || plan === 'date')))) return false

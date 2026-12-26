@@ -161,6 +161,7 @@ web/src/app/AccountPanel.tsx
 web/src/app/App.tsx
 web/src/app/account.ts
 web/src/app/addis/Addis.tsx
+web/src/app/addis/Appearance.tsx
 web/src/app/addis/Conversations.tsx
 web/src/app/addis/Journal.tsx
 web/src/app/addis/Postcard.tsx
@@ -258,6 +259,7 @@ web/tests/e2e/addis-art.spec.ts
 web/tests/e2e/addis-clues.spec.ts
 web/tests/e2e/addis-history.spec.ts
 web/tests/e2e/addis-photo.spec.ts
+web/tests/e2e/addis-rider.spec.ts
 web/tests/e2e/addis-save.spec.ts
 web/tests/e2e/addis-social.spec.ts
 web/tests/e2e/addis.spec.ts
