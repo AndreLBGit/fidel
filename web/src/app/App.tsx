@@ -1,4 +1,6 @@
 import type { ComponentChildren } from 'preact'
+import { lazy, Suspense } from 'preact/compat'
+import { useErrorBoundary } from 'preact/hooks'
 import { href, route } from './router'
 import { changingProfile } from './account'
 import { owner, saveFailed } from './store'
@@ -12,6 +14,20 @@ import { Reference } from './screens/Reference'
 import { SceneDetail, Scenes } from './screens/Scenes'
 import { Selam } from './screens/Selam'
 import { You } from './screens/You'
+
+const Addis = lazy(() => import('./addis/Addis'))
+
+function City({ profile }: { profile: string | null }) {
+  const [error] = useErrorBoundary()
+  if (error) return <main class="screen"><h1>Echoes of Addis</h1>
+    <p role="alert">The game could not load. Reconnect and reload to try again.</p>
+    <a href={href()}>Back to Fidel</a></main>
+  return <main id="main" tabIndex={-1}>
+    <Suspense fallback={<p class="loading" role="status">Opening the city…</p>}>
+      <Addis profile={profile} />
+    </Suspense>
+  </main>
+}
 
 const tabs = [
   { id: '', label: 'Today', icon: 'sun' },
@@ -44,6 +60,9 @@ function Screen(): ComponentChildren {
 
 export function App() {
   const active = tabFor(route.value[0])
+  if (active === 'addis' && !changingProfile.value) {
+    return <City key={owner.value ?? 'guest'} profile={owner.value} />
+  }
   return (
     <div class="shell">
       <button class="btn secondary skip" onClick={() => document.getElementById('main')?.focus()}>Skip to content</button>

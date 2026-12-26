@@ -1,0 +1,127 @@
+import { angle, limit, move, nearby, objective, routeTo, still, walkable, wrap } from './navigation'
+import type { Motion, Spot } from './navigation'
+import { distance, pastGate, start, type Point, type Pose } from './stories'
+import type { Journey } from './journey'
+import type { View } from './view'
+
+export type Dashboard = {
+  body: Motion
+  heading: number
+  near: Spot | undefined
+  guiding: boolean
+  path: Point[]
+}
+export interface Controls {
+  keys: Set<string>
+  stick: { x: number; y: number }
+  look: number
+  boost: boolean
+}
+
+export function controls(): Controls {
+  return { keys: new Set<string>(), stick: { x: 0, y: 0 }, look: 0, boost: false }
+}
+
+export function clearInputs(input: Controls) {
+  input.keys.clear()
+  input.stick = { x: 0, y: 0 }
+  input.look = 0
+  input.boost = false
+}
+
+export function createDrive(view: View, initial: Journey, reduced: boolean) {
+  const body = still(initial.pose)
+  let heading = body.heading
+  let trail: Point[] = []
+  let planned: string | null = null
+  let guiding = false
+  let seconds = 0
+  let tracking = 0
+  let latest = { x: body.x, z: body.z }
+  const edge = limit(initial.era)
+  const pose = (): Pose => ({ x: body.x, z: body.z, heading: body.heading })
+  const snapshot = (sites: Spot[]): Dashboard => ({
+    body: { ...body }, heading, near: nearby(body, sites), guiding, path: [...trail],
+  })
+  const stop = () => {
+    guiding = false
+    body.speed = 0
+    body.turn = 0
+  }
+  const place = (at: Pose) => {
+    Object.assign(body, still(at))
+    heading = at.heading
+    planned = null
+    stop()
+  }
+  if (!walkable(body, view.blocks, edge)) place(initial.era === 'today' ? start : { ...pastGate, heading: 0 })
+
+  function plan(target: Spot | undefined) {
+    planned = target?.id ?? null
+    trail = target ? routeTo(body, target, view.blocks, edge) : []
+    latest = { x: body.x, z: body.z }
+    tracking = 0
+  }
+
+  function guide(target: Spot) {
+    plan(target)
+    guiding = trail.length > 0 && distance(body, target) > 2.9
+    return guiding
+  }
+
+  function tick(s: Journey, sites: Spot[], input: Controls, delta: number) {
+    const dt = Math.min(delta, .1)
+    seconds += dt
+    const target = objective(s, sites)
+    const has = (...keys: string[]) => Number(keys.some(k => input.keys.has(k)))
+    const throttle = has('w', 'arrowup') - has('s', 'arrowdown') || -input.stick.y
+    const steer = has('d', 'arrowright') - has('a', 'arrowleft') || input.stick.x
+    if (throttle || steer || !target) guiding = false
+    if (planned !== (target?.id ?? null) || (!guiding && distance(latest, body) > 12)) plan(target)
+    if (guiding && target) {
+      while (trail.length > 1 && distance(body, trail[0]!) < .18) trail.shift()
+      const next = trail[0]
+      if (!next || distance(body, target) <= 2.8) {
+        stop()
+        return 'arrived'
+      }
+      const turn = wrap(angle(body, next) - body.heading)
+      const change = Math.max(-dt * 3, Math.min(dt * 3, turn))
+      body.heading = wrap(body.heading + change)
+      body.turn = change / Math.max(.001, dt * 3)
+      const desired = s.mode === 'walk' ? (s.owned.includes('shoes') ? 5.3 : 3.7)
+        : s.mode === 'bike' ? (s.owned.includes('gears') ? 11.2 : 8) : 16
+      const step = Math.min(distance(body, next), Math.min(desired, body.speed + dt * 14) * dt)
+      const pos = { x: body.x + Math.sin(body.heading) * step, z: body.z - Math.cos(body.heading) * step }
+      if (Math.abs(turn - change) > .001) {
+        body.speed = 0
+      } else if (walkable(pos, view.blocks, edge) && (!view.vehicles || walkable(pos, view.vehicles, edge, .34))) {
+        Object.assign(body, pos)
+        body.speed = step / Math.max(dt, .001)
+        tracking = 0
+      } else {
+        tracking += dt
+        body.speed = 0
+        if (tracking > 2) {
+          const detour = routeTo(body, target, view.blocks.concat(view.vehicles ?? []), edge)
+          if (!detour.length) { stop(); return 'blocked' }
+          trail = detour
+          tracking = 0
+        }
+      }
+    } else {
+      const obstacles = view.vehicles?.length ? view.blocks.concat(view.vehicles) : view.blocks
+      move(body, s.mode, s.owned, throttle, steer, input.boost || !!has('shift'), dt, obstacles, edge)
+    }
+    const yaw = body.heading + input.look
+    heading = reduced ? yaw : wrap(heading + wrap(yaw - heading) * (1 - Math.exp(-12 * dt)))
+  }
+
+  return {
+    tick, snapshot, stop, guide, pose, place,
+    render: (s: Journey, sites: Spot[]) => view.draw(s, body, sites, seconds, heading),
+    dispose: view.dispose,
+  }
+}
+
+export type Drive = ReturnType<typeof createDrive>

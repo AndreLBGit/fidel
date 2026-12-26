@@ -1,0 +1,392 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import type { JSX } from 'preact'
+import { stop } from '../audio'
+import { href } from '../router'
+import { loadRide, saveRide } from '../store'
+import type { Ride } from '../db'
+import { begin, chooseRide, enter, leave, level, restored, type Journey } from './journey'
+import { angle, locationAt, markers, nearby, nextStop, objective, radius, still, type Spot } from './navigation'
+import { distance, flashback, memories, type Past } from './stories'
+import { clearInputs, controls, createDrive, type Dashboard, type Drive } from './drive'
+import { Talk, Tune, Witness } from './Conversations'
+import { HowTo, Journal, MapPanel } from './Journal'
+import { Pin, Radar, Symbol } from './ui'
+import type { View, ViewMode } from './view'
+import './addis.css'
+
+type Overlay = { kind: 'map' | 'journal' | 'help' | 'event' } | { kind: 'tune'; era: Past } | { kind: 'talk'; id: string }
+
+function safeRide(entry?: Ride) {
+  const state = entry?.state
+  if (!state) return begin()
+  const valid = state.v === 1 && typeof entry.revision === 'string' && Array.isArray(state.done) &&
+    Array.isArray(state.owned) && Number.isInteger(state.xp) && Number.isInteger(state.earned) && !!state.bonds &&
+    ['bike', 'moto', 'walk'].includes(state.mode) && (state.era === 'today' ||
+      (memories.some(m => m.id === state.era) && !!state.origin && state.mode === 'walk')) &&
+    [state.pose?.x, state.pose?.z, state.pose?.heading].every(Number.isFinite)
+  if (!valid) throw new Error('Incompatible ride')
+  return state
+}
+
+export default function Addis({ profile }: { profile: string | null }) {
+  const [loaded, setLoaded] = useState<{ ride: Journey; revision?: string; failed?: boolean }>()
+  useEffect(() => {
+    let active = true
+    void loadRide(profile).then(data => {
+      if (active) setLoaded({ ride: safeRide(data), revision: data?.revision })
+    }).catch(() => { if (active) setLoaded({ ride: begin(), failed: true }) })
+    return () => { active = false; stop() }
+  }, [profile])
+  if (!loaded) return <p class="loading" role="status">Opening Addis…</p>
+  return <Adventure profile={profile} initial={loaded.ride} revision={loaded.revision} failed={loaded.failed} />
+}
+
+function Adventure({ profile, initial, revision, failed }: {
+  profile: string | null; initial: Journey; revision?: string; failed?: boolean
+}) {
+  const [s, update] = useState(initial)
+  const [panel, overlay] = useState<Overlay | null>(null)
+  const [mode, viewMode] = useState<ViewMode>('street')
+  const [reduced, reduce] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [ready, setReady] = useState(false)
+  const [fatal, setFatal] = useState(false)
+  const [notice, message] = useState('')
+  const [saving, setSaving] = useState<'ok' | 'conflict' | 'broken'>(failed ? 'broken' : 'ok')
+  const [dash, setDash] = useState<Dashboard>({
+    body: still(initial.pose), heading: initial.pose.heading, near: undefined, guiding: false, path: [],
+  })
+  const mount = useRef<HTMLDivElement>(null)
+  const drive = useRef<Drive>()
+  const input = useRef(controls())
+  const lastRevision = useRef(revision)
+  const usable = useRef(!failed)
+  const state = useRef(initial)
+  const paused = useRef(false)
+  const messageTimer = useRef(0)
+  const sites = useMemo(() => markers(s), [s])
+  const allSites = useRef(sites)
+  allSites.current = sites
+  const today = s.era === 'today'
+  const target = objective(s, sites)
+  const at = locationAt(s.era, dash.body)
+  const meters = target && Math.round(distance(target, dash.body))
+  const available = dash.near
+  const onFoot = s.mode === 'walk'
+  const archive = restored(s).length
+  const angleDrag = useRef<number>()
+  const joystick = useRef<HTMLButtonElement>(null)
+
+  function notify(text: string) {
+    clearTimeout(messageTimer.current)
+    message(text)
+    messageTimer.current = window.setTimeout(() => message(''), 3500)
+  }
+
+  function persist(next: Journey, reward = 0) {
+    if (!usable.current) return
+    const previous = lastRevision.current
+    const id = crypto.randomUUID()
+    lastRevision.current = id
+    const fail = (reason: 'conflict' | 'broken') => {
+      if (!usable.current) return
+      usable.current = false
+      setSaving(reason)
+    }
+    void saveRide(profile, previous, { revision: id, state: next }, reward)
+      .then(saved => { if (!saved) fail('conflict') }, () => fail('broken'))
+  }
+
+  function save(next: Journey, reward = 0) {
+    const sameWorld = next.era === state.current.era
+    const value = sameWorld && drive.current ? { ...next, pose: drive.current.pose() } : next
+    state.current = value
+    allSites.current = markers(value)
+    update(value)
+    persist(value, reward)
+  }
+
+  function checkpoint() {
+    const pose = drive.current?.pose()
+    const current = state.current
+    if (!pose || (distance(pose, current.pose) < .05 && Math.abs(pose.heading - current.pose.heading) < .015)) return
+    state.current = { ...current, pose }
+    persist(state.current)
+  }
+
+  function halt() {
+    clearInputs(input.current)
+    angleDrag.current = undefined
+    joystick.current?.style.removeProperty('--dx')
+    joystick.current?.style.removeProperty('--dy')
+    drive.current?.stop()
+  }
+
+  function show(p: Overlay | null) {
+    halt()
+    stop()
+    if (p) checkpoint()
+    paused.current = !!p
+    overlay(p)
+  }
+
+  const close = () => show(null)
+  const here = () => drive.current?.pose() ?? state.current.pose
+
+  function transfer(era?: Past) {
+    const current = { ...state.current, pose: here() }
+    let next = era ? enter(current, era) : leave(current)
+    if (!era && current.done.includes(current.era)) next = { ...next, follow: nextStop(next, current.era) }
+    setReady(false)
+    save(next)
+    close()
+    notify(era ? flashback(era).date : 'Back in Addis Ababa')
+  }
+
+  function interact(site = nearby(here(), allSites.current)) {
+    if (!site) { show({ kind: 'map' }); return }
+    switch (site.kind) {
+      case 'talk': show({ kind: 'talk', id: site.id }); break
+      case 'tune': {
+        const memory = memories.find(m => m.id === site.id)!
+        show({ kind: 'tune', era: memory.id })
+        break
+      }
+      case 'return': transfer(); break
+      case 'witness': show({ kind: 'event' }); break
+    }
+  }
+
+  function visit(site: Spot, how: 'pin' | 'guide' | 'bus') {
+    const engine = drive.current
+    if (!engine) return
+    close()
+    const current = state.current
+    if (current.era === 'today') save({ ...current, follow: site.id })
+    if (how === 'pin') return
+    if (how === 'bus' && current.era === 'today') {
+      const vertical = Math.abs(site.x % 100) < 10 || Math.abs(site.x % 100) > 90
+      const offset = vertical ? { x: -Math.sign(site.x - Math.round(site.x / 100) * 100) * 2.4, z: 1.6 }
+        : { z: -Math.sign(site.z - Math.round(site.z / 100) * 100) * 2.4, x: 1.6 }
+      const pos = { x: site.x + offset.x, z: site.z + offset.z }
+      engine.place({ ...pos, heading: angle(pos, site) })
+      checkpoint()
+      notify('Arrived · ' + locationAt(current.era, site).place)
+    } else if (distance(here(), site) <= radius) interact(site)
+    else if (!engine.guide(site)) notify('Path blocked. Move into the street or use the map.')
+  }
+
+  function next() {
+    const now = state.current
+    const focus = now.era === 'today' && panel?.kind === 'talk' ? nextStop(now, panel.id) : objective(now, allSites.current)?.id
+    const site = allSites.current.find(p => p.id === focus)
+    if (site) visit(site, 'guide')
+    else close()
+  }
+
+  function swapRide() {
+    const now = state.current
+    if (now.era !== 'today') return
+    halt()
+    const mode = now.mode === 'bike' ? now.owned.includes('motor') ? 'moto' : 'walk' : now.mode === 'moto' ? 'walk' : 'bike'
+    save(chooseRide(now, mode))
+    notify(mode === 'walk' ? 'On foot' : mode === 'moto' ? 'Motorcycle' : 'Bicycle')
+  }
+
+  useEffect(() => {
+    const host = mount.current!
+    const canvas = document.createElement('canvas')
+    canvas.setAttribute('aria-hidden', 'true')
+    host.replaceChildren(canvas)
+    let active = true
+    let frame = 0
+    let last = 0, report = 0, lastWrite = 0
+    let engine: Drive | undefined
+    setReady(false)
+    setFatal(false)
+    function fallback() {
+      if (!active) return
+      checkpoint()
+      if (mode === 'street') {
+        notify('Street view unavailable. Switched to aerial view.')
+        viewMode('atlas')
+      } else setFatal(true)
+    }
+    canvas.addEventListener('webglcontextlost', fallback)
+    function refresh(now: number) {
+      if (!active || !engine) return
+      const dt = last ? (now - last) / 1000 : 0
+      last = now
+      const sites = allSites.current
+      try {
+        if (!paused.current && !document.hidden) {
+          const event = engine.tick(state.current, sites, input.current, dt)
+          if (event === 'arrived') notify('You’ve arrived')
+          if (event === 'blocked') notify('Route blocked. Try the map.')
+          engine.render(state.current, sites)
+          if (now - report > 90 || event) {
+            setDash(engine.snapshot(sites))
+            report = now
+          }
+          if (now - lastWrite > 3000) {
+            checkpoint()
+            lastWrite = now
+          }
+        }
+      } catch (error) {
+        console.error('Addis view failed', error)
+        fallback()
+        return
+      }
+      frame = requestAnimationFrame(refresh)
+    }
+    async function run() {
+      const create = mode === 'street' ? (await import('./street')).makeStreet : (await import('./atlas')).makeAtlas
+      if (!active) return
+      const view: View = create(canvas, state.current.era, allSites.current, reduced)
+      engine = createDrive(view, state.current, reduced)
+      drive.current = engine
+      engine.render(state.current, allSites.current)
+      setDash(engine.snapshot(allSites.current))
+      setReady(true)
+      frame = requestAnimationFrame(refresh)
+    }
+    void run().catch(error => { console.error('Could not open Addis view', error); fallback() })
+    return () => {
+      active = false
+      if (state.current.era === s.era) checkpoint()
+      cancelAnimationFrame(frame)
+      canvas.removeEventListener('webglcontextlost', fallback)
+      engine?.dispose()
+      drive.current = undefined
+      host.replaceChildren()
+    }
+  }, [mode, s.era, reduced])
+
+  useEffect(() => {
+    const reset = () => { halt(); checkpoint() }
+    const key = (e: KeyboardEvent) => {
+      if (e.altKey || e.metaKey || e.ctrlKey || paused.current || !drive.current) return
+      const k = e.key.toLowerCase()
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 's', 'a', 'd', 'shift'].includes(k)) {
+        e.preventDefault()
+        input.current.keys.add(k)
+        return
+      }
+      if (e.repeat) return
+      if (k === 'm') show({ kind: 'map' })
+      if (k === 'j') show({ kind: 'journal' })
+      if (k === 'escape' || k === '?') show({ kind: 'help' })
+      if (k === 'e') interact()
+      if (k === 'b') swapRide()
+    }
+    const up = (e: KeyboardEvent) => input.current.keys.delete(e.key.toLowerCase())
+    window.addEventListener('keydown', key)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', reset)
+    window.addEventListener('pagehide', reset)
+    document.addEventListener('visibilitychange', reset)
+    return () => {
+      clearTimeout(messageTimer.current)
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', reset)
+      window.removeEventListener('pagehide', reset)
+      document.removeEventListener('visibilitychange', reset)
+    }
+  }, [])
+
+  function stick(e: JSX.TargetedPointerEvent<HTMLButtonElement>) {
+    const el = e.currentTarget
+    if (!el.hasPointerCapture(e.pointerId)) return
+    const box = el.getBoundingClientRect()
+    const x = (e.clientX - box.x - box.width / 2) / (box.width * .33)
+    const y = (e.clientY - box.y - box.height / 2) / (box.height * .33)
+    const k = Math.max(1, Math.hypot(x, y))
+    input.current.stick = { x: Math.abs(x) > .18 ? x / k : 0, y: Math.abs(y) > .18 ? y / k : 0 }
+    el.style.setProperty('--dx', x / k * 33 + '%')
+    el.style.setProperty('--dy', y / k * 33 + '%')
+  }
+  function releaseStick() {
+    input.current.stick = { x: 0, y: 0 }
+    joystick.current?.style.removeProperty('--dx')
+    joystick.current?.style.removeProperty('--dy')
+  }
+
+  return <div class="ride" data-view={mode} data-era={s.era}
+    data-x={dash.body.x.toFixed(1)} data-z={dash.body.z.toFixed(1)}>
+    <h1 class="visually-hidden">Echoes of Addis</h1>
+    <div class="ride-world" ref={mount} onPointerDown={e => {
+      e.currentTarget.setPointerCapture(e.pointerId)
+      angleDrag.current = e.clientX
+    }} onPointerMove={e => {
+      if (angleDrag.current !== undefined) input.current.look = (angleDrag.current - e.clientX) * .009
+    }} onLostPointerCapture={() => { angleDrag.current = undefined; input.current.look = 0 }} />
+    <div class="ride-shade" />
+    <div class="ride-top">
+      <a class="ride-circle" href={href()} aria-label="Exit to Fidel" title="Exit to Fidel" onClick={checkpoint}><Symbol name="back" /></a>
+      <div class="ride-location"><b>{at.place}</b><span lang="am">{at.am}</span>{!today && <span>{flashback(s.era).date}</span>}</div>
+      <button class="ride-level" aria-label={'Rider journal, level ' + level(s) + ', ' + s.xp + ' game XP'} onClick={() => show({ kind: 'journal' })}>
+        <Symbol name="award" /><span><small>LV {level(s)}</small><b>{s.xp} XP</b></span>
+      </button>
+      <button class="ride-circle" aria-label="How to play" onClick={() => show({ kind: 'help' })}><Symbol name="gear" /></button>
+    </div>
+    {!ready ? <div class="ride-loading" role="status">{fatal ? <>
+      <p>We couldn’t draw this view.</p><a href={href()}>Return to Fidel</a>
+    </> : <><Symbol name="bike" /><span>Opening {at.place}…</span></>}</div> : <>
+      <div class="ride-track">
+        {target ? <button class="ride-objective" aria-label={dash.guiding ? 'Stop guidance' : 'Guide me to ' + target.name}
+          onClick={() => dash.guiding ? drive.current?.stop() : visit(target, 'guide')}>
+          <Pin site={target} />
+          <span><small>{dash.guiding ? 'Stop guidance' : today ? 'Next stop' : 'On the air'}</small>
+            <b>{target.name}</b></span>
+          <span class="ride-distance">{meters} m</span>
+        </button> : <button class="ride-objective" onClick={() => show({ kind: 'map' })}><Symbol name="map" /> Explore the city</button>}
+        {today && <button class="ride-broadcasts" aria-label="Open map" onClick={() => show({ kind: 'map' })}>
+          <Symbol name="radio" /> {archive}/{memories.length}
+        </button>}
+        {!today && <button class="ride-broadcasts" onClick={() => transfer()}><Symbol name="back" /> Return to Addis</button>}
+      </div>
+      <button class="ride-radar" aria-label="City map" onClick={() => show({ kind: 'map' })}>
+        <Radar dash={dash} sites={sites} past={!today} target={target} />
+        <span class="ride-map-key">M · Map</span>
+      </button>
+      <div class="ride-under">
+        <div class="ride-tach"><b>{Math.round(Math.abs(dash.body.speed) * 3.6)}</b><small>km/h</small></div>
+        {today && <button class="ride-circle" aria-label={onFoot ? 'Ride bicycle' : s.mode === 'bike' && s.owned.includes('motor') ? 'Ride motorcycle' : 'Dismount'}
+          title="Change ride · B" onClick={swapRide}><Symbol name={onFoot ? 'bike' : s.mode === 'bike' && s.owned.includes('motor') ? 'moto' : 'walk'} /></button>}
+        <button class="ride-circle ride-boost" aria-label="Speed boost" onPointerDown={e => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          input.current.boost = true
+        }} onLostPointerCapture={() => { input.current.boost = false }}><Symbol name="boost" /></button>
+      </div>
+      <button class="ride-stick" ref={joystick} aria-label="Steer" onPointerDown={e => {
+        e.currentTarget.setPointerCapture(e.pointerId)
+        stick(e)
+      }} onPointerMove={stick} onLostPointerCapture={releaseStick} onPointerCancel={releaseStick}>
+        <i /><span />
+      </button>
+      <div class="ride-bottom">
+        {available ? <button class="ride-interact" aria-keyshortcuts="E" onClick={() => interact()}>
+          <kbd aria-hidden="true">E</kbd><Symbol name={available.kind === 'talk' ? 'chat' : 'radio'} /> {available.label}
+        </button> : dash.guiding ? <button class="ride-interact" onClick={halt}>Stop guidance</button>
+          : <button class="ride-tip" onClick={() => show({ kind: 'help' })}>
+            <span class="ride-desktop"><kbd>W A S D</kbd> Move <kbd>B</kbd> Switch ride <kbd>J</kbd> Journal</span>
+            <span class="ride-mobile">Drag to steer · Tap a stop for directions</span>
+          </button>}
+      </div>
+      {notice && <div class="ride-notice" role="status">{notice}</div>}
+    </>}
+    {saving !== 'ok' && <div class="ride-warning" role="alert">
+      {saving === 'conflict' ? 'Another tab saved this ride. Changes here will not be saved.' : 'Progress cannot be saved. You can still play this session.'}
+      <button onClick={() => window.location.reload()}>Reload</button>
+    </div>}
+    {panel?.kind === 'map' && <MapPanel s={s} sites={sites} here={here()} current={target} go={visit} close={close} />}
+    {panel?.kind === 'journal' && <Journal s={s} close={close} save={save} go={id => visit(sites.find(p => p.id === id)!, 'guide')} />}
+    {panel?.kind === 'help' && <HowTo close={close} view={mode} setView={value => {
+      checkpoint(); viewMode(value); close()
+    }} reduced={reduced} setReduced={value => { checkpoint(); reduce(value); close() }} />}
+    {panel?.kind === 'talk' && <Talk s={s} id={panel.id} close={close} save={save} guide={next} />}
+    {panel?.kind === 'tune' && <Tune story={flashback(panel.era)} close={close} travel={() => transfer(panel.era)} />}
+    {panel?.kind === 'event' && <Witness s={s} close={close} save={save} />}
+  </div>
+}

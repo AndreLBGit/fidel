@@ -157,6 +157,10 @@ web/scripts/scene-posters.mjs
 web/src/app/AccountPanel.tsx
 web/src/app/App.tsx
 web/src/app/account.ts
+web/src/app/addis/Addis.tsx
+web/src/app/addis/Conversations.tsx
+web/src/app/addis/Journal.tsx
+web/src/app/addis/addis.css
 web/src/app/addis/atlas-art.ts
 web/src/app/addis/atlas-city.ts
 web/src/app/addis/atlas-history.ts
@@ -168,6 +172,7 @@ web/src/app/addis/city-landmarks.ts
 web/src/app/addis/city-mesh.ts
 web/src/app/addis/city-streets.ts
 web/src/app/addis/city.ts
+web/src/app/addis/drive.ts
 web/src/app/addis/journey.ts
 web/src/app/addis/navigation.ts
 web/src/app/addis/past-aksum.ts
@@ -179,9 +184,12 @@ web/src/app/addis/people-style.ts
 web/src/app/addis/people-vehicles.ts
 web/src/app/addis/people.ts
 web/src/app/addis/stories.ts
+web/src/app/addis/street.ts
 web/src/app/addis/traffic-engine.ts
 web/src/app/addis/traffic-models.ts
 web/src/app/addis/traffic.ts
+web/src/app/addis/ui.tsx
+web/src/app/addis/view.ts
 web/src/app/audio.ts
 web/src/app/db.ts
 web/src/app/links.ts
@@ -235,6 +243,8 @@ web/src/styles/scenes.css
 web/src/styles/today.css
 web/src/styles/tokens.css
 web/tests/e2e/a11y.spec.ts
+web/tests/e2e/addis-art.spec.ts
+web/tests/e2e/addis.spec.ts
 web/tests/e2e/guide.spec.ts
 web/tests/e2e/helpers.ts
 web/tests/e2e/learn.spec.ts
