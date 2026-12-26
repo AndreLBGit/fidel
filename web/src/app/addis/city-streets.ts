@@ -42,18 +42,33 @@ function approach(s: Site) {
   s.box(10.64, 0, -10.64, 0.38, 0.7, 0.38, 0x3b4d5d)
   s.box(9.47, 7.34, -10.64, 2.54, 0.16, 0.17, metal)
   s.box(8.05, 7.31, -10.64, 1.37, 0.22, 0.47, 0x263143)
-  s.box(8.05, 7.25, -10.64, 1.14, 0.08, 0.36, 0xffcf75)
+  s.box(8.05, 7.25, -10.64, 1.14, 0.08, 0.36, s.city.evening ? 0xffefac : 0xffcf75, 0.85, 'light')
+  if (s.city.evening) {
+    s.halo(8.05, 7.26, -10.64)
+    s.glow(8.05, -10.64, 7.6, 7.6, 0.37)
+    s.glow(8.05, -10.64, 3.8, 3.8, 0.22)
+  }
   s.box(10.42, 3.7, -10.53, 0.46, 1.18, 0.34, 0x242835)
-  for (let i = 0; i < 3; i++) s.front(10.42, 3.8 + i * 0.35, -10.35, 0.25, 0.25, i === 0 ? 0x59e692 : 0x643934)
+  for (let i = 0; i < 3; i++) {
+    s.front(10.42, 3.8 + i * 0.35, -10.35, 0.25, 0.25, i === 0 ? 0x59e692 : 0x643934, i === 0 ? 'light' : 'white')
+  }
 }
 
 function cables(s: Site, length: number) {
-  for (const height of [7.13, 6.72]) {
+  const lower = 6.72
+  for (const height of [7.13, lower]) {
     const node = (i: number, y: number): Point => {
       const u = i / 6
       return [0, height + y - 3.85 * u * (1 - u), -length * u]
     }
     for (let i = 0; i < 6; i++) s.face([node(i, 0), node(i + 1, 0), node(i + 1, 0.048), node(i, 0.048)], metal)
+    if (s.city.evening && height === lower) {
+      const [x, y, z] = node(3, 0)
+      s.box(x, y - 0.18, z, 0.63, 0.2, 0.63, metal)
+      s.box(x, y - 0.52, z, 0.41, 0.36, 0.41, 0xffefac, 0.82, 'light')
+      s.halo(x, y - 0.35, z)
+      s.glow(x, z, 7.6, 6.8, 0.4)
+    }
   }
 }
 
@@ -97,7 +112,7 @@ function railway(city: City) {
       side.front(0, 10.06, 1.32, 16.82, 1.54, 0x213447)
       for (let i = -4; i <= 4; i++) {
         if (Math.abs(i) === 3) side.front(i * 1.8, 9.21, 1.35, 1.42, 2.42, 0x216656)
-        side.front(i * 1.8, 10.19, 1.38, 1.3, 1.25, 0x518396, 'white', 0.51)
+        side.front(i * 1.8, 10.19, 1.38, 1.3, 1.25, city.evening ? 0xffdc94 : 0x518396, 'light', 0.51)
       }
       side.at(0, 0, 1).front(0, 9.96, 8.44, 2.48, 1.78, 0x214261)
     }

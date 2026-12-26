@@ -11,6 +11,7 @@ const bone = 0xffeaca
 export function plaque(s: Site, text: Sign, w: number, y: number, h = w * 0.25) {
   s.box(0, y - 0.09, 0.08, w + 0.18, h + 0.18, 0.21, bone)
   s.front(0, y, 0.2, w, h, 0xffffff, text)
+  if (s.city.evening && y < 6) s.glow(0, 0.5, w * 0.94, 5.6, 0.32)
 }
 
 export function canopy(s: Site, w: number, y: number, color: number, depth = 1.42) {
@@ -107,7 +108,7 @@ function storefront(s: Site, width: number, name: Shop) {
   } else {
     const w = name === 'hotelSmall' ? width - 0.72 : 4.8
     s.box(0, 2.9, 0.79, w, 0.29, 1.83, trim)
-    s.front(0, 2.98, 1.72, w, 0.11, 0xffc359)
+    s.front(0, 2.98, 1.72, w, 0.11, 0xffc359, 'light')
   }
 }
 
@@ -164,7 +165,8 @@ function house(s: Site, w: number, d: number, corner: boolean, modern: boolean, 
         for (let j = 0; j < panes; j++) {
           const x = width * ((j + 0.5) / panes - 0.5)
           side.front(x, y + 0.42, 0.032, 2.34, 2.19, 0xf5d7ac)
-          side.front(x, y + 0.56, 0.058, 2.09, 1.91, 0x436278, 'white', 0.55)
+          const lit = s.city.evening && (finish + floor * 2 + j * 3) % 7 < 3
+          side.front(x, y + 0.56, 0.058, 2.09, 1.91, lit ? 0xffd586 : 0x436278, lit ? 'light' : 'white', 0.55)
           side.front(x, y + 0.56, 0.068, 0.12, 1.91, bone)
         }
         side.box(0, y + 0.05, 0.28, width - 0.83, 0.22, 0.92, bone)
