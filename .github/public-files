@@ -162,6 +162,9 @@ web/src/app/addis/people-style.ts
 web/src/app/addis/people-vehicles.ts
 web/src/app/addis/people.ts
 web/src/app/addis/stories.ts
+web/src/app/addis/traffic-engine.ts
+web/src/app/addis/traffic-models.ts
+web/src/app/addis/traffic.ts
 web/src/app/audio.ts
 web/src/app/db.ts
 web/src/app/links.ts
@@ -228,6 +231,7 @@ web/tests/unit/addis-navigation.test.ts
 web/tests/unit/addis-past.test.ts
 web/tests/unit/addis-people.test.ts
 web/tests/unit/addis-save.test.ts
+web/tests/unit/addis-traffic.test.ts
 web/tests/unit/addis.test.ts
 web/tests/unit/artwork.ts
 web/tests/unit/curriculum.test.ts
