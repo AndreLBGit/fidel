@@ -178,6 +178,7 @@ web/src/app/addis/city-streets.ts
 web/src/app/addis/city-windows.ts
 web/src/app/addis/city.ts
 web/src/app/addis/drive.ts
+web/src/app/addis/greeting.ts
 web/src/app/addis/journey.ts
 web/src/app/addis/navigation.ts
 web/src/app/addis/past-aksum.ts

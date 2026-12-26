@@ -168,7 +168,7 @@ function Adventure({ profile, initial, revision, failed }: {
     if (how === 'bus' && current.era === 'today') {
       engine.place(dropOff(site))
       checkpoint()
-      notify('Arrived · ' + locationAt(current.era, site).place)
+      setDash(engine.snapshot(allSites.current))
     } else if (distance(here(), site) <= radius) interact(site)
     else if (!engine.guide(site)) notify('Path blocked. Move into the street or use the map.')
   }
@@ -221,7 +221,6 @@ function Adventure({ profile, initial, revision, failed }: {
           engine.render(state.current, sites, Math.max(0, replay.current - .42))
         } else if (!paused.current && !document.hidden) {
           const event = engine.tick(state.current, sites, input.current, dt)
-          if (event === 'arrived') notify('You’ve arrived')
           if (event === 'blocked') notify('Route blocked. Try the map.')
           engine.render(state.current, sites)
           if (now - report > 90 || event) {
@@ -345,7 +344,7 @@ function Adventure({ profile, initial, revision, failed }: {
         {target ? <button class="ride-objective"
           onClick={() => dash.guiding ? drive.current?.stop() : visit(target, 'guide')}>
           <Pin site={target} />
-          <span><small>{dash.guiding ? 'Stop guidance' : 'Guide me to'}</small>
+          <span><small>{dash.guiding ? 'Stop guidance' : available?.id === target.id ? 'Nearby' : 'Guide me to'}</small>
             <b>{target.name}</b></span>
           <span class="ride-distance">{meters} m</span>
         </button> : <button class="ride-objective" onClick={() => show({ kind: 'map' })}><Symbol name="map" /> Explore the city</button>}
@@ -373,7 +372,7 @@ function Adventure({ profile, initial, revision, failed }: {
       }} onPointerMove={stick} onLostPointerCapture={releaseStick} onPointerCancel={releaseStick}>
         <i /><span />
       </button>
-      <div class="ride-bottom">
+      <div class="ride-bottom" aria-live="polite">
         {available ? <button class="ride-interact" aria-keyshortcuts="E" onClick={() => interact()}>
           <kbd aria-hidden="true">E</kbd><Symbol name={available.kind === 'talk' ? 'chat' : 'radio'} /> {available.label}
         </button> : dash.guiding ? <button class="ride-interact" onClick={halt}>Stop guidance</button>

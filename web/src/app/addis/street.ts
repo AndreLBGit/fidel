@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { makeCity } from './city'
+import { makeGreeting, gestureFor } from './greeting'
 import { makePast } from './past'
 import { makePerson } from './people'
 import { makeTraffic, makeTrain } from './traffic'
@@ -156,8 +157,10 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
     const actor = makePerson(site.seed, 'walk')
     actor.root.position.set(site.x, .045, site.z)
     scene.add(actor.root)
-    return [{ actor, site }]
+    return [{ actor, site, greetAt: null as number | null }]
   })
+  const greeting = makeGreeting()
+  scene.add(greeting.balloon)
   const pins = new Map<string, ReturnType<typeof badge>>()
   const bystanders = {
     today: [], adwa: [[-5,7], [5.2,9], [-6,1], [4.8,-10]],
@@ -212,11 +215,22 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
       else track(body, heading, s.mode, places, time)
       sky.position.copy(camera.position)
 
-      for (const { actor, site } of cast) {
-        actor.root.visible = replay === undefined && distance(body, site) < 90
+      greeting.balloon.visible = false
+      let speaking: string | undefined
+      for (const member of cast) {
+        const { actor, site } = member
+        const dist = distance(body, site)
+        if (dist > 12) member.greetAt = null
+        actor.root.visible = replay === undefined && dist < 90
         if (!actor.root.visible) continue
         actor.root.rotation.y = -angle(site, body)
-        actor.animate(reduced ? 0 : time + site.x, 0, 0)
+        const kind = gestureFor(s.bonds[site.id] ?? 0)
+        if (dist < 7) {
+          member.greetAt ??= time
+          if (greeting.show(camera, site, kind, s.hints, w, h)) speaking = site.id
+        }
+        const gesture = reduced || member.greetAt === null ? undefined : { kind, elapsed: time - member.greetAt }
+        actor.animate(reduced ? 0 : time + site.x, 0, 0, gesture)
       }
       const target = objective(s, places)
       for (const site of places) {
@@ -232,7 +246,7 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
           }
         }
         const dist = distance(site, body)
-        pin.group.visible = replay === undefined && dist <= 60 && dist > .55
+        pin.group.visible = replay === undefined && site.id !== speaking && dist <= 60 && dist > .55
         if (!pin.group.visible) continue
         pin.group.position.y = pin.height + (reduced ? 0 : .075 * Math.sin(time * 2.4))
         pin.group.quaternion.copy(camera.quaternion)
