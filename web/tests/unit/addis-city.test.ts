@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { Box3, Frustum, Matrix4, Mesh, PerspectiveCamera, Raycaster, Vector3 } from 'three'
 import { makeCity } from '../../src/app/addis/city'
+import { uv, type Tile } from '../../src/app/addis/city-atlas'
+import { shops } from '../../src/app/addis/city-windows'
+import { walkable } from '../../src/app/addis/navigation'
+import { memories, residents } from '../../src/app/addis/stories'
 
 const { root, blocks } = makeCity()
 root.updateMatrixWorld()
@@ -62,6 +66,41 @@ describe('Addis Ababa', () => {
     const sign = new Vector3(113.42, 5.78, 135.38)
     const first = hits(eye, sign.clone().sub(eye))[0]!
     expect(first.point.distanceTo(sign)).toBeLessThan(0.05)
+  })
+
+  it('shows the coffee shop from the bike lane and a separate mall entrance from the pavement', () => {
+    function sees(eye: Vector3, target: Vector3, tile: Tile) {
+      const first = hits(eye, target.sub(eye))[0]!
+      const [left, bottom, right, top] = uv(tile)
+      expect(first.uv?.x, tile).toBeGreaterThan(left)
+      expect(first.uv?.x, tile).toBeLessThan(right)
+      expect(first.uv?.y, tile).toBeGreaterThan(bottom)
+      expect(first.uv?.y, tile).toBeLessThan(top)
+    }
+    const approach = new Vector3(106.6, 2.55, 162.2)
+    sees(approach, new Vector3(114.14, 3.81, 147.98), 'jebena')
+    sees(approach, new Vector3(115.35, 1.89, 144.96), 'coffeeWindow')
+    sees(new Vector3(109, 1.7, 126), new Vector3(116, 2, 126), 'store')
+  })
+
+  it('keeps every shop sign and display separate from the street textures', () => {
+    const tiles: Tile[] = [...shops, ...shops.map(name => `${name}Window` as const),
+      'store', 'doors', 'jebena', 'woven', 'pavers', 'cycle', 'bikeLane', 'clock', 'asphalt',
+      'bark', 'arch', 'windows', 'glass', 'curb', 'rustStripe', 'jadeStripe', 'goldStripe']
+    for (const [i, tile] of tiles.entries()) {
+      const [l, b, r, t] = uv(tile)
+      expect(l >= 0 && l < r && r <= 1 && b >= 0 && b < t && t <= 1, tile).toBe(true)
+      for (const other of tiles.slice(0, i)) {
+        const [x, y, right, top] = uv(other)
+        expect(l >= right || r <= x || b >= top || t <= y, `${tile} overlaps ${other}`).toBe(true)
+      }
+    }
+  })
+
+  it('keeps every contact and radio stop clear of shop displays', () => {
+    for (const point of [...residents, ...memories]) {
+      expect(walkable(point, blocks, 238, 0.66), point.id).toBe(true)
+    }
   })
 
   it('has finite indexed geometry, with no low obstacles in the street mesh', () => {

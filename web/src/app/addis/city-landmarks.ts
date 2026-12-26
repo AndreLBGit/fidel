@@ -1,4 +1,4 @@
-import { canopy, plaque, tower } from './city-buildings'
+import { canopy, coffeeCounter, coffeeSign, plaque, tower } from './city-buildings'
 import { flowers, tree } from './city-gardens'
 import type { City, Point, Site } from './city-mesh'
 
@@ -58,11 +58,20 @@ function ednaMall(city: City) {
   flowers(s.at(-10, 24.72), 4.2)
   const cafe = s.at(-2.45, 18.96)
   cafe.solid(0, 0, 24.3, 7.4, 5.5, 0xefa258)
-  cafe.front(0, 0.15, 3.77, 23.72, 3.6, 0xffffff, 'store')
+  cafe.front(0, 0.15, 3.77, 3.32, 3.33, 0xffffff, 'doors')
+  for (const side of [-1, 1]) {
+    cafe.front(side * 5.21, 0.15, 3.77, 6.54, 3.33, 0xffffff, side === 1 ? 'teaWindow' : 'coffeeWindow')
+    for (const x of [1.79, 8.67, 11.84]) cafe.box(side * x, 0, 3.77, 0.29, 3.5, 0.32, 0x613827)
+    cafe.front(side * 10.26, 0.15, 3.77, 2.92, 3.33, 0x965439)
+    for (let i = 0; i < 6; i++) cafe.box(side * (9 + i * 0.5), 0.15, 3.82, 0.21, 3.31, 0.24, 0xd28a49)
+    cafe.front(side * 10.26, 1.13, 3.96, 2.7, 1.43, 0xffffff, 'jebena')
+  }
   canopy(cafe.at(0, 3.76), 23.9, 2.8, 0xc95b3e)
   plaque(cafe.at(0, 3.8), 'coffee', 7.96, 3.55, 1.62)
   const west = cafe.at(-12.15, 0, -1)
-  west.front(0, 0.21, 0.051, 7.04, 3.37, 0xffffff, 'store')
+  west.front(0, 0.21, 0.051, 7.04, 3.37, 0xffffff, 'coffeeWindow')
+  coffeeSign(west.at(2.94, 0))
+  coffeeCounter(west.at(0.57, 0))
   canopy(west, 7.32, 2.7, 0xc95b3e)
   plaque(west, 'coffee', 6.8, 3.49, 1.69)
   tree(s.at(15.7, 13), 'palm')
