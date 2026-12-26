@@ -13,7 +13,7 @@ async function minibus(page: Page, destination: string) {
 }
 
 async function guide(page: Page, place: string) {
-  await page.getByRole('button', { name: 'Guide me to ' + place, exact: true }).click()
+  await page.getByRole('button', { name: 'Guide me to ' + place }).click()
 }
 
 const journal = (page: Page) => page.getByRole('button', { name: /Rider journal/ })
@@ -25,7 +25,7 @@ test('start in Today, hear and correct a greeting, leave and resume the ride', a
   await openApp(page)
   await page.getByRole('link', { name: /Explore Addis/ }).click()
   await expect(page).toHaveURL(/#\/addis$/)
-  await expect(journal(page)).toHaveAccessibleName(/10 game XP/)
+  await expect(journal(page)).toHaveAccessibleName(/10 XP/)
   await guide(page, 'Hana')
   await page.getByRole('button', { name: 'Talk to Hana', exact: true }).click({ timeout: 20000 })
   await expect(page.getByRole('dialog')).toContainText('Say hello to Hana')
@@ -48,7 +48,7 @@ test('start in Today, hear and correct a greeting, leave and resume the ride', a
   expect(await totalXP(page)).toBe(4)
   await openApp(page, 'practice')
   await page.getByRole('link', { name: /Explore Addis/ }).click()
-  await expect(journal(page)).toHaveAccessibleName(/31 game XP/)
+  await expect(journal(page)).toHaveAccessibleName(/31 XP/)
   await page.getByRole('button', { name: 'Talk to Hana', exact: true }).click()
   await expect(page.getByRole('dialog')).toContainText('Invite Hana for coffee')
   await page.getByRole('button', { name: /ቡና እንጠጣ/ }).click()
@@ -59,7 +59,7 @@ test('start in Today, hear and correct a greeting, leave and resume the ride', a
   await expect(page.getByRole('button', { name: /Owned Touring gears/ })).toBeDisabled()
   await close(page)
   await page.reload()
-  await expect(journal(page)).toHaveAccessibleName(/19 game XP/)
+  await expect(journal(page)).toHaveAccessibleName(/19 XP/)
   await journal(page).click()
   await expect(page.getByRole('button', { name: /Owned Touring gears/ })).toBeDisabled()
   expect(errors).toEqual([])
@@ -83,7 +83,7 @@ test('a trip into 1963 survives reload and awards the broadcast only once', asyn
   await expect(page.getByRole('dialog')).toContainText('Broadcast restored')
   await page.getByRole('button', { name: 'See the moment' }).click()
   await page.reload()
-  await expect(journal(page)).toHaveAccessibleName(/44 game XP/)
+  await expect(journal(page)).toHaveAccessibleName(/44 XP/)
   await page.getByRole('button', { name: 'Read the charter', exact: true }).click()
   await expect(page.getByRole('dialog')).toContainText('Broadcast restored')
   await close(page)

@@ -68,7 +68,7 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
     <div class="ride-eyebrow">{resident?.role ?? story?.role}</div>
     <h2>{name}</h2>
     <div class="ride-bond"><Symbol name="heart" /> {status}
-      <span aria-label={'Bond ' + bond}>{Array.from({ length: 6 }, (_, n) =>
+      <span role="img" aria-label={'Bond ' + bond}>{Array.from({ length: 6 }, (_, n) =>
         <i key={n} class={n < bond ? 'filled' : ''} />)}</span>
     </div>
       </div>

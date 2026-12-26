@@ -330,8 +330,8 @@ function Adventure({ profile, initial, revision, failed }: {
     {panel?.kind !== 'moment' && <div class="ride-top">
       <a class="ride-circle" href={href()} aria-label="Exit to Fidel" title="Exit to Fidel" onClick={checkpoint}><Symbol name="back" /></a>
       <div class="ride-location"><b>{at.place}</b><span lang="am">{at.am}</span>{!today && <span>{flashback(s.era).date}</span>}</div>
-      <button class="ride-level" aria-label={'Rider journal, level ' + level(s) + ', ' + s.xp + ' game XP'} onClick={() => show({ kind: 'journal' })}>
-        <Symbol name="award" /><span><small>LV {level(s)}</small><b>{s.xp} XP</b></span>
+      <button class="ride-level" onClick={() => show({ kind: 'journal' })}>
+        <Symbol name="award" /><span><span class="visually-hidden">Rider journal</span><small>LV {level(s)}</small> <b>{s.xp} XP</b></span>
       </button>
       <button class="ride-circle" aria-label="How to play" onClick={() => show({ kind: 'help' })}><Symbol name="gear" /></button>
     </div>}
@@ -342,21 +342,21 @@ function Adventure({ profile, initial, revision, failed }: {
       <p>We couldn’t draw this view.</p><a href={href()}>Return to Fidel</a>
     </> : <><Symbol name="bike" /><span>Opening {at.place}…</span></>}</div> : <>
       <div class="ride-track">
-        {target ? <button class="ride-objective" aria-label={dash.guiding ? 'Stop guidance' : 'Guide me to ' + target.name}
+        {target ? <button class="ride-objective"
           onClick={() => dash.guiding ? drive.current?.stop() : visit(target, 'guide')}>
           <Pin site={target} />
-          <span><small>{dash.guiding ? 'Stop guidance' : today ? 'Next stop' : 'On the air'}</small>
+          <span><small>{dash.guiding ? 'Stop guidance' : 'Guide me to'}</small>
             <b>{target.name}</b></span>
           <span class="ride-distance">{meters} m</span>
         </button> : <button class="ride-objective" onClick={() => show({ kind: 'map' })}><Symbol name="map" /> Explore the city</button>}
-        {today && <button class="ride-broadcasts" aria-label="Open map" onClick={() => show({ kind: 'map' })}>
+        {today && <button class="ride-broadcasts" aria-label={'Open map · ' + archive + '/' + memories.length + ' broadcasts'} onClick={() => show({ kind: 'map' })}>
           <Symbol name="radio" /> {archive}/{memories.length}
         </button>}
         {!today && <button class="ride-broadcasts" onClick={() => transfer()}><Symbol name="back" /> Return to Addis</button>}
       </div>
-      <button class="ride-radar" aria-label="City map" onClick={() => show({ kind: 'map' })}>
+      <button class="ride-radar" aria-label="City map" aria-keyshortcuts="M" title="City map · M" onClick={() => show({ kind: 'map' })}>
         <Radar dash={dash} sites={sites} past={!today} target={target} />
-        <span class="ride-map-key">M · Map</span>
+        <span class="ride-map-key">City map</span>
       </button>
       <div class="ride-under">
         <div class="ride-tach"><b>{Math.round(Math.abs(dash.body.speed) * 3.6)}</b><small>km/h</small></div>
