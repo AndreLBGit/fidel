@@ -135,7 +135,7 @@ export function Source({ story }: { story: Memory }) {
   return <a class="ride-source" target="_blank" rel="noopener noreferrer" href={story.url}>{story.source} ↗</a>
 }
 
-export function Witness({ s, close, save }: SceneProps) {
+export function Witness({ s, close, save, watch }: SceneProps & { watch: () => void }) {
   const story = memories.find(m => m.id === s.era)!
   const [result, setResult] = useState<Outcome | null>(null)
   const recorded = s.done.includes(story.id)
@@ -145,7 +145,7 @@ export function Witness({ s, close, save }: SceneProps) {
     {recorded ? <>
       <p>{story.result}</p>
       {result && <Changes result={result} />}
-      <button class="ride-primary" onClick={close}>See the moment <Symbol name="eye" /></button>
+      <button class="ride-primary" onClick={watch}>See the moment <Symbol name="eye" /></button>
       <Source story={story} />
     </> : result ? <>
       <p>{story.briefing}</p>
@@ -161,4 +161,30 @@ export function Witness({ s, close, save }: SceneProps) {
         }}>{option}</button>)}</div>
     </>}
   </Panel>
+}
+
+export function Moment({ story, close, leave, repeat }: {
+  story: Memory; close: () => void; leave: () => void; repeat?: () => void
+}) {
+  const back = useRef<HTMLButtonElement>(null)
+  useEffect(() => { back.current?.focus({ preventScroll: true }) }, [])
+  const caption = {
+    assembly: 'African leaders adopt the OAU Charter in Addis Ababa.',
+    adwa: 'A messenger carries word of Ethiopia’s victory at Adwa.',
+    aksum: 'The final section of the obelisk settles into place.',
+  }[story.id]
+  return <section class="ride-moment" aria-label={story.title}>
+    <div class="ride-reel">
+      <span><Symbol name="radio" /> {story.place} · {story.date}</span>
+      <button class="ride-circle" aria-label="Keep exploring" ref={back} onClick={close}><Symbol name="x" /></button>
+    </div>
+    <div class="ride-subtitles">
+      <h2>{story.title}</h2>
+      <p>{caption}</p>
+      <div class="ride-actions">
+        {repeat && <button onClick={repeat}>Play again</button>}
+        <button onClick={leave}>Return to Addis <Symbol name="arrow" /></button>
+      </div>
+    </div>
+  </section>
 }

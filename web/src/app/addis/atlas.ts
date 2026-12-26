@@ -107,7 +107,7 @@ export function makeAtlas(canvas: HTMLCanvasElement, era: Era) {
   const blocks: Block[] = scene.blocks
   const edge = limit(era)
 
-  const draw = (s: Journey, body: Motion, sites: Spot[], time: number, heading: number) => {
+  const draw = (s: Journey, body: Motion, sites: Spot[], time: number, heading: number, replay?: number) => {
     const width = canvas.clientWidth, height = canvas.clientHeight
     if (!width || !height) return
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1)
@@ -118,6 +118,17 @@ export function makeAtlas(canvas: HTMLCanvasElement, era: Era) {
     pen.setTransform(w / width, 0, 0, h / height, 0, 0)
     pen.fillStyle = '#698c6b'
     pen.fillRect(0, 0, width, height)
+    if (replay !== undefined && 'replay' in scene) {
+      const zoom = Math.min(2.1, width / height < .75 ? 1.95 : 1.45)
+      pen.translate(width * .5, height * .5)
+      pen.scale(zoom, zoom)
+      pen.translate(-width * .5, -height * .5)
+      const center = era === 'assembly' ? { x: 7.8, z: -11 } : { x: era === 'adwa' ? -8 : 10, z: -10 }
+      const shot = new Frame(pen, { ...body, ...center }, time + replay, 0, width, height)
+      scene.replay(shot, replay)
+      pen.restore()
+      return
+    }
     const a = new Frame(pen, body, time, heading, width, height)
     scene.paint(a, s.done.includes(era), sites)
     for (let i = 0; i < 4; i++) a.local(0, 0, i * Math.PI / 2, () => {

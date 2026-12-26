@@ -6,7 +6,7 @@ import { makeTraffic, makeTrain } from './traffic'
 import { coats } from './journey'
 import { angle, objective, streets, type Spot } from './navigation'
 import { distance, type Era } from './stories'
-import { followCamera } from './camera'
+import { broadcastCamera, followCamera } from './camera'
 import type { View } from './view'
 
 function release(root: T.Object3D) {
@@ -180,7 +180,7 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
 
   return {
     blocks: terrain.blocks, vehicles: traffic?.vehicles,
-    draw(s, body, places, time, heading) {
+    draw(s, body, places, time, heading, replay) {
       if (glDisposed) return
       const w = canvas.clientWidth, h = canvas.clientHeight
       if (!w || !h) return
@@ -207,11 +207,13 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
       sun.position.set(body.x - 21, 30, body.z + 13.5)
       rider.root.rotation.y = -body.heading
       rider.animate(time, body.speed, body.turn)
-      track(body, heading, s.mode, places, time)
+      rider.root.visible = replay === undefined
+      if (replay !== undefined && era !== 'today') broadcastCamera(camera, era, replay)
+      else track(body, heading, s.mode, places, time)
       sky.position.copy(camera.position)
 
       for (const { actor, site } of cast) {
-        actor.root.visible = distance(body, site) < 90
+        actor.root.visible = replay === undefined && distance(body, site) < 90
         if (!actor.root.visible) continue
         actor.root.rotation.y = -angle(site, body)
         actor.animate(reduced ? 0 : time + site.x, 0, 0)
@@ -230,7 +232,7 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
           }
         }
         const dist = distance(site, body)
-        pin.group.visible = dist <= 60 && dist > .55
+        pin.group.visible = replay === undefined && dist <= 60 && dist > .55
         if (!pin.group.visible) continue
         pin.group.position.y = pin.height + (reduced ? 0 : .075 * Math.sin(time * 2.4))
         pin.group.quaternion.copy(camera.quaternion)
@@ -255,7 +257,7 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
       })
       traffic?.animate(t, body, camera.position)
       train?.animate(t)
-      past?.animate(time, s.done.includes(era))
+      past?.animate(reduced ? 0 : time + (replay ?? 0), s.done.includes(era), replay ?? (reduced && s.done.includes(era) ? 5 : undefined))
       renderer.render(scene, camera)
     },
     dispose() {

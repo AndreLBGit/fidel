@@ -9,9 +9,10 @@ export function makePast(era: 'adwa' | 'assembly' | 'aksum') {
   stage.finish()
 
   let started: number | undefined
-  function animate(time: number, complete: boolean) {
+  function animate(time: number, complete: boolean, replay?: number) {
     if (!complete) started = undefined
-    event(time, complete ? time - (started ??= time) : 0)
+    if (replay !== undefined) started = -5
+    event(time, replay ?? (complete ? time - (started ??= time) : 0))
   }
   animate(0, false)
   return { root: stage.root, blocks: stage.blocks, animate }
@@ -23,7 +24,6 @@ function highlands(stage: Stage, adwa: boolean) {
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
   land.quad(adwa ? 0xc99053 : 0xcca465, [-100, 0, -100], [-100, 0, 100], [100, 0, 100], [100, 0, -100])
 
-  // Tapered basalt buttresses, with broken bands of sunlit rock below the rim.
   for (let i = 0; i < 30; i++) {
     const angle = tau * i / 30, far = i % 2
     const distance = (far ? 79 : 59) + 13 * Math.sin(2 * angle) ** 2

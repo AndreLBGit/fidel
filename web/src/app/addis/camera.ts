@@ -75,3 +75,19 @@ export function followCamera(camera: PerspectiveCamera, blocks: Block[], era: Er
     camera.lookAt(focus)
   }
 }
+
+export function broadcastCamera(camera: PerspectiveCamera, era: Exclude<Era, 'today'>, elapsed: number) {
+  const portrait = camera.aspect < .85
+  const t = Math.min(elapsed / 4.5, 1)
+  const glide = t * t * (3 - 2 * t)
+  if (era === 'assembly') {
+    camera.position.set(1.25 - glide * 1.4, 3.34 - glide * .44, (portrait ? -8.94 : -10.6) - glide * .36)
+    camera.lookAt(0, 2.01, -14.54)
+  } else if (era === 'adwa') {
+    camera.position.set(-3.6 + glide * 2.1, 2.1 + glide, portrait ? -5.3 : -6.8)
+    camera.lookAt(-.55, 3.03 + 1.24 * glide, -15)
+  } else {
+    camera.position.set(7.1 - glide * 4.5, 6.6 + glide * 2.8, (portrait ? 10 : 13) - glide * 3.2)
+    camera.lookAt(0, 13.55, -29)
+  }
+}

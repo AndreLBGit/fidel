@@ -8,13 +8,13 @@ import { begin, chooseRide, enter, leave, level, restored, type Journey } from '
 import { dropOff, locationAt, markers, nearby, nextStop, objective, radius, still, type Spot } from './navigation'
 import { distance, flashback, memories, type Past } from './stories'
 import { clearInputs, controls, createDrive, type Dashboard, type Drive } from './drive'
-import { Talk, Tune, Witness } from './Conversations'
+import { Moment, Talk, Tune, Witness } from './Conversations'
 import { HowTo, Journal, MapPanel } from './Journal'
 import { Pin, Radar, Symbol } from './ui'
 import type { View, ViewMode } from './view'
 import './addis.css'
 
-type Overlay = { kind: 'map' | 'journal' | 'help' | 'event' } | { kind: 'tune'; era: Past } | { kind: 'talk'; id: string }
+type Overlay = { kind: 'map' | 'journal' | 'help' | 'event' | 'moment' } | { kind: 'tune'; era: Past } | { kind: 'talk'; id: string }
 
 function safeRide(entry?: Ride) {
   const state = entry?.state
@@ -62,6 +62,7 @@ function Adventure({ profile, initial, revision, failed }: {
   const usable = useRef(!failed)
   const state = useRef(initial)
   const paused = useRef(false)
+  const replay = useRef<number>()
   const messageTimer = useRef(0)
   const sites = useMemo(() => markers(s), [s])
   const allSites = useRef(sites)
@@ -126,6 +127,7 @@ function Adventure({ profile, initial, revision, failed }: {
     stop()
     if (p) checkpoint()
     paused.current = !!p
+    replay.current = p?.kind === 'moment' ? 0 : undefined
     overlay(p)
   }
 
@@ -214,7 +216,10 @@ function Adventure({ profile, initial, revision, failed }: {
       last = now
       const sites = allSites.current
       try {
-        if (!paused.current && !document.hidden) {
+        if (replay.current !== undefined && !document.hidden) {
+          replay.current = reduced ? 5 : Math.min(12, replay.current + Math.min(dt, .1))
+          engine.render(state.current, sites, Math.max(0, replay.current - .42))
+        } else if (!paused.current && !document.hidden) {
           const event = engine.tick(state.current, sites, input.current, dt)
           if (event === 'arrived') notify('You’ve arrived')
           if (event === 'blocked') notify('Route blocked. Try the map.')
@@ -261,6 +266,10 @@ function Adventure({ profile, initial, revision, failed }: {
   useEffect(() => {
     const reset = () => { halt(); checkpoint() }
     const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && replay.current !== undefined) {
+        close()
+        return
+      }
       if (e.altKey || e.metaKey || e.ctrlKey || paused.current || !drive.current) return
       const k = e.key.toLowerCase()
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 's', 'a', 'd', 'shift'].includes(k)) {
@@ -318,15 +327,18 @@ function Adventure({ profile, initial, revision, failed }: {
       if (angleDrag.current !== undefined) input.current.look = (angleDrag.current - e.clientX) * .009
     }} onLostPointerCapture={() => { angleDrag.current = undefined; input.current.look = 0 }} />
     <div class="ride-shade" />
-    <div class="ride-top">
+    {panel?.kind !== 'moment' && <div class="ride-top">
       <a class="ride-circle" href={href()} aria-label="Exit to Fidel" title="Exit to Fidel" onClick={checkpoint}><Symbol name="back" /></a>
       <div class="ride-location"><b>{at.place}</b><span lang="am">{at.am}</span>{!today && <span>{flashback(s.era).date}</span>}</div>
       <button class="ride-level" aria-label={'Rider journal, level ' + level(s) + ', ' + s.xp + ' game XP'} onClick={() => show({ kind: 'journal' })}>
         <Symbol name="award" /><span><small>LV {level(s)}</small><b>{s.xp} XP</b></span>
       </button>
       <button class="ride-circle" aria-label="How to play" onClick={() => show({ kind: 'help' })}><Symbol name="gear" /></button>
-    </div>
-    {!ready ? <div class="ride-loading" role="status">{fatal ? <>
+    </div>}
+    {panel?.kind === 'moment' && s.era !== 'today'
+      ? <Moment story={flashback(s.era)} close={close} repeat={reduced ? undefined : () => { replay.current = 0 }}
+        leave={() => transfer()} />
+      : !ready ? <div class="ride-loading" role="status">{fatal ? <>
       <p>We couldn’t draw this view.</p><a href={href()}>Return to Fidel</a>
     </> : <><Symbol name="bike" /><span>Opening {at.place}…</span></>}</div> : <>
       <div class="ride-track">
@@ -383,6 +395,6 @@ function Adventure({ profile, initial, revision, failed }: {
     }} reduced={reduced} setReduced={value => { checkpoint(); reduce(value); close() }} />}
     {panel?.kind === 'talk' && <Talk s={s} id={panel.id} close={close} save={save} guide={next} />}
     {panel?.kind === 'tune' && <Tune story={flashback(panel.era)} close={close} travel={() => transfer(panel.era)} />}
-    {panel?.kind === 'event' && <Witness s={s} close={close} save={save} />}
+    {panel?.kind === 'event' && <Witness s={s} close={close} save={save} watch={() => show({ kind: 'moment' })} />}
   </div>
 }

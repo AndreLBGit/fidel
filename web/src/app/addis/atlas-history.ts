@@ -218,9 +218,16 @@ export function historyScene(era: Past) {
   let completedAt: number | undefined
   function paint(a: Frame, done: boolean) {
     completedAt = done ? completedAt ?? a.time : undefined
-    const progress = completedAt === undefined ? 0 : Math.min(1, Math.max(0, (a.time - completedAt) / 1.5))
+    draw(a, completedAt === undefined ? 0 : a.time - completedAt)
+  }
+  function replay(a: Frame, elapsed: number) {
+    completedAt = -5
+    draw(a, elapsed)
+  }
+  function draw(a: Frame, elapsed: number) {
+    const progress = Math.min(1, Math.max(0, elapsed / 1.5))
     if (era === 'assembly') assembly(a, blocks, progress)
     else field(a, blocks, progress, era === 'adwa')
   }
-  return { blocks, paint }
+  return { blocks, paint, replay }
 }
