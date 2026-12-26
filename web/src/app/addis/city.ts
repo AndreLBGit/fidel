@@ -10,8 +10,8 @@ const landmarkLots = [
   [-25, 25], [-75, 25], [-25, 75], [-75, 75],
 ] as const
 
-export function makeCity(): { root: Group; blocks: Block[] } {
-  const city = new City()
+export function makeCity(evening = false): { root: Group; blocks: Block[] } {
+  const city = new City(evening)
   roads(city)
   for (const x of streets) for (const z of streets) {
     for (const [turn, [dx, dz]] of ([[25, -25], [-25, -25], [-25, 25], [25, 25]] as const).entries()) {

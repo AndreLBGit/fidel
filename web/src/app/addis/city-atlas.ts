@@ -1,5 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
-import { display, shops } from './city-windows'
+import { display, shops, lightPane } from './city-windows'
 
 const labels = {
   edna: ['ኤድና ሞል', 'EDNA MALL', '#b42e38'],
@@ -28,10 +28,15 @@ const labels = {
 } as const
 export type Sign = keyof typeof labels
 const names = Object.keys(labels) as Sign[]
-const panels = [...shops.map(name => `${name}Window` as const), 'store', 'doors', 'pavers', 'cycle'] as const
-export type Tile = Sign | typeof panels[number] | 'white' | 'glass' | 'windows' | 'arch'
+const displays = [...shops.map(name => `${name}Window` as const), 'store', 'doors'] as const
+const panels = [...displays, 'pavers', 'cycle'] as const
+export type Tile = Sign | typeof panels[number] | 'white' | 'light' | 'glass' | 'windows' | 'arch'
   | 'bikeLane' | 'clock' | 'asphalt' | 'curb' | 'woven' | 'bark' | 'jebena'
   | 'rustStripe' | 'jadeStripe' | 'goldStripe'
+
+export const backlit: ReadonlySet<Tile> = new Set<Tile>([
+  ...names, ...displays, 'light', 'glass', 'windows', 'arch', 'clock', 'jebena',
+])
 
 const size = 2048
 function region(tile: Tile) {
@@ -61,6 +66,7 @@ function region(tile: Tile) {
 
 const coordinates = new Map<Tile, readonly [number, number, number, number]>()
 export function uv(tile: Tile) {
+  if (tile === 'light') tile = 'white'
   let tex = coordinates.get(tile)
   if (!tex) {
     const [x, y, w, h] = region(tile)
@@ -71,7 +77,7 @@ export function uv(tile: Tile) {
   return tex
 }
 
-function paint(c: CanvasRenderingContext2D) {
+function paint(c: CanvasRenderingContext2D, evening: boolean) {
   const rect = (x: number, y: number, w: number, h: number, color: string | CanvasGradient) => {
     c.fillStyle = color
     c.fillRect(x, y, w, h)
@@ -88,6 +94,13 @@ function paint(c: CanvasRenderingContext2D) {
     const [am, en, bg] = labels[name]
     const [x, y] = region(name)
     rect(x, y, 512, 128, bg)
+    if (evening) {
+      rect(x, y, 512, 128, '#18113147')
+      for (const edge of [y + 7, y + 117]) rect(x + 9, edge, 494, 4, '#ffcd78')
+      c.save()
+      c.shadowColor = '#ffad52'
+      c.shadowBlur = 8
+    }
     for (const side of [x + 21, x + 491]) {
       rect(side - 1, y + 19, 2, 90, '#efc977')
       rect(side - 5, y + 59, 10, 10, '#ffdc8a')
@@ -97,22 +110,23 @@ function paint(c: CanvasRenderingContext2D) {
     c.fillText(am, x + 256, y + 64, 424)
     c.font = 'bold 38px Arial, sans-serif'
     c.fillText(en, x + 256, y + 109, 424)
+    if (evening) c.restore()
   }
 
   for (const name of [...shops, 'store', 'doors'] as const) {
     const [x, y] = region(name === 'store' || name === 'doors' ? name : `${name}Window`)
     c.save()
     c.translate(x, y)
-    display(c, name)
+    display(c, name, evening)
     c.restore()
   }
   for (const tile of ['windows', 'glass', 'arch'] as const) {
     const [x, y, w, h] = region(tile)
     const glass = tile === 'glass'
     const sky = c.createLinearGradient(x, y, x, y + h)
-    sky.addColorStop(0, glass ? '#ade2eb' : '#355268')
-    sky.addColorStop(0.53, glass ? '#5496ad' : '#192e42')
-    sky.addColorStop(1, glass ? '#235572' : '#475667')
+    sky.addColorStop(0, evening ? '#455486' : glass ? '#ade2eb' : '#355268')
+    sky.addColorStop(0.53, evening ? '#1a284c' : glass ? '#5496ad' : '#192e42')
+    sky.addColorStop(1, evening ? '#463a59' : glass ? '#235572' : '#475667')
     rect(x, y, w, h, sky)
     for (const offset of [0.23, 0.8]) {
       c.beginPath()
@@ -132,18 +146,19 @@ function paint(c: CanvasRenderingContext2D) {
         const left = x + i * pane
         if (rows > 1) {
           rect(left, top, pane, h / rows, (i * 23 + row * 19) % 7 < 2 ? '#b6e2ee36' : '#17274018')
-          if (tile === 'windows') {
+          if (!evening && tile === 'windows') {
             if ((i + row * 3) % 5 === 0) rect(left, top, pane, 73, '#e9b572')
             rect(left + pane * 0.5, top, 4, 128, '#a7afa9')
             rect(left, top, pane, 28, '#15283c99')
           }
         }
+        if (evening) lightPane(c, left, top, pane, h / rows, i, row)
         rect(left, top, glass ? 6 : 10, h / rows, '#183347')
-        rect(left + 9, top, 3, h / rows, '#a2b9c3')
+        rect(left + 9, top, 3, h / rows, evening ? '#576083' : '#a2b9c3')
       }
       rect(x, top, w, glass ? 11 : 15, '#193648')
-      rect(x, top + 15, w, 3, '#b7cdd2')
-      if (tile === 'windows') rect(x, top + 92, w, 36, '#ddcdaf')
+      rect(x, top + 15, w, 3, evening ? '#697197' : '#b7cdd2')
+      if (tile === 'windows') rect(x, top + 92, w, 36, evening ? '#5d5263' : '#ddcdaf')
     }
     if (tile === 'arch') {
       c.lineWidth = 36
@@ -262,7 +277,7 @@ function paint(c: CanvasRenderingContext2D) {
   rect(cx + 126, cy + 121, 61, 14, '#333a40')
 }
 
-export function cityAtlas() {
+export function cityAtlas(evening: boolean) {
   if (typeof document === 'undefined') return null
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
@@ -271,11 +286,11 @@ export function cityAtlas() {
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
   texture.anisotropy = 4
-  paint(context)
+  paint(context, evening)
   const font = '60px "Noto Sans Ethiopic"'
   if (document.fonts && !document.fonts.check(font, 'አዲስ')) {
     void document.fonts.load(font, 'አዲስ').then(() => {
-      paint(context)
+      paint(context, evening)
       texture.needsUpdate = true
     }, () => {})
   }

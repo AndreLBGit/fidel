@@ -8,7 +8,25 @@ const red = '#db523d'
 const teal = '#35a48b'
 const colors = [red, gold, teal, cream, '#9e6ab5']
 
-export function display(c: CanvasRenderingContext2D, name: Shop | 'store' | 'doors') {
+const occupied = [[1, 4, 8, 9], [0, 2, 3, 7], [2, 5, 9], [0, 4, 7, 8]]
+
+export function lightPane(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, col: number, row: number) {
+  if (!occupied[row]!.includes(col)) return
+  const cool = (row + col) % 4 === 0
+  const light = c.createLinearGradient(x, y, x, y + h)
+  light.addColorStop(0, cool ? '#86bbd8' : '#e78247')
+  light.addColorStop(0.24, cool ? '#cefff3' : '#fff1b7')
+  light.addColorStop(1, cool ? '#336274' : '#9e4c35')
+  c.fillStyle = light
+  c.fillRect(x, y, w, h)
+  c.fillStyle = '#fffbe3'
+  c.fillRect(x + w * 0.21, y + h * 0.2, w * 0.6, h * 0.045)
+  c.fillStyle = '#281b3680'
+  c.fillRect(x + w * 0.6, y, 4, h)
+  if (col % 2) c.fillRect(x + w * 0.73, y, w * 0.27, h)
+}
+
+export function display(c: CanvasRenderingContext2D, name: Shop | 'store' | 'doors', evening: boolean) {
   const rect = (color: string, x: number, y: number, w: number, h: number) => {
     c.fillStyle = color
     c.fillRect(x, y, w, h)
@@ -33,17 +51,29 @@ export function display(c: CanvasRenderingContext2D, name: Shop | 'store' | 'doo
   }
   const wall = c.createLinearGradient(0, 0, 0, 192)
   wall.addColorStop(0, '#1c2a39')
-  wall.addColorStop(0.58, name === 'coffee' || name === 'bread' || name === 'tea' ? '#bc7141' : '#446475')
+  const warm = name === 'coffee' || name === 'bread' || name === 'tea'
+  const interior = name === 'bike' || name === 'music' || name === 'book' ? '#358c99' : '#f39c56'
+  wall.addColorStop(0.58, evening ? interior : warm ? '#bc7141' : '#446475')
   wall.addColorStop(1, '#223447')
   c.fillStyle = wall
   c.fillRect(0, 0, 384, 192)
+  if (evening) {
+    for (const x of [59, 192, 325]) {
+      const halo = c.createRadialGradient(x, 35, 4, x, 35, 90)
+      halo.addColorStop(0, '#fffad3')
+      halo.addColorStop(0.35, '#ffcc78a6')
+      halo.addColorStop(1, '#ff993300')
+      c.fillStyle = halo
+      c.fillRect(0, 0, 384, 192)
+    }
+  }
   if (name === 'store' || name === 'doors') {
     const count = name === 'store' ? 6 : 2
     const w = 384 / count
     for (let i = 0; i < count; i++) {
       const x = i * w
       rect('#182a3b', x, 0, w, 31)
-      rect('#7597a1', x + 3, 5, w - 6, 20)
+      rect(evening ? '#e4934a' : '#7597a1', x + 3, 5, w - 6, 20)
       rect('#172438', x, 31, 6, 161)
       rect('#876747', x, 169, w, 20)
       rect(gold, x + (i % 2 ? 11 : w - 13), 87, count === 6 ? 4 : 10, 46)
@@ -167,8 +197,8 @@ export function display(c: CanvasRenderingContext2D, name: Shop | 'store' | 'doo
         }
     }
   }
-  path('#daffff22', 0, 96, 0, 166, 0, 73, 192, 3, 192)
-  path('#daffff18', 0, 326, 0, 349, 0, 256, 192, 233, 192)
+  path(evening ? '#feeec51c' : '#daffff22', 0, 96, 0, 166, 0, 73, 192, 3, 192)
+  path(evening ? '#feeec512' : '#daffff18', 0, 326, 0, 349, 0, 256, 192, 233, 192)
   for (const x of [4, 375]) rect('#162e40', x, 0, 6, 192)
   rect('#1b2939', 0, 0, 384, 12)
 }

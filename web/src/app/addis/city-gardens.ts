@@ -90,7 +90,7 @@ export function tree(s: Site, kind: 'palm' | 'jacaranda' | 'green', rise = 0) {
   s.floor(0, 0, 1.48, 1.48, 0.024, 0x967857)
   s.pool(0, 0, 1.42, 1.41, 0.58)
   const h = rise + 5.17 + s.random() * 2.5
-  s.pool(0, 0, 4.72, 4.56, 0.38, h)
+  if (!s.city.evening) s.pool(0, 0, 4.72, 4.56, 0.38, h)
   if (kind === 'palm') {
     palm(s, h + 2.8)
     return
@@ -128,7 +128,10 @@ export function boulevard(s: Site, bole: boolean, mall: boolean) {
 }
 
 export function horizon(city: City) {
-  for (const [radius, height, color] of [[385, 64, 0xacc2d3], [370, 47, 0x8bb3ba], [353, 26, 0x73a092]] as const) {
+  for (const [radius, height, day, dusk] of [
+    [385, 64, 0xacc2d3, 0x746b91], [370, 47, 0x8bb3ba, 0x524f78], [353, 26, 0x73a092, 0x323857],
+  ] as const) {
+    const color = city.evening ? dusk : day
     const count = 141
     const rim = Array.from({ length: count }, (_, i): Point => {
       const a = i * Math.PI * 2 / count
