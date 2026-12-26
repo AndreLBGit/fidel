@@ -129,6 +129,17 @@ web/plugins/content.ts
 web/plugins/guide.ts
 web/plugins/subset-font.d.ts
 web/privacy/index.html
+web/public/addis/adwa.webp
+web/public/addis/aksum.webp
+web/public/addis/almaz.webp
+web/public/addis/assembly.webp
+web/public/addis/dawit.webp
+web/public/addis/eli.webp
+web/public/addis/hana.webp
+web/public/addis/lily.webp
+web/public/addis/nahom.webp
+web/public/addis/rahel.webp
+web/public/addis/saba.webp
 web/public/apple-touch-icon.png
 web/public/favicon.png
 web/public/highlands.svg
@@ -140,6 +151,8 @@ web/public/screenshots/chart.jpg
 web/public/screenshots/learn.jpg
 web/public/screenshots/practice.jpg
 web/public/screenshots/today.jpg
+web/scripts/addis-portraits.mjs
+web/scripts/addis-portraits.py
 web/scripts/scene-posters.mjs
 web/src/app/AccountPanel.tsx
 web/src/app/App.tsx
