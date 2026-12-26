@@ -20,12 +20,10 @@ export interface Snapshot {
 export type SavedEvent = LearningEvent & { seq: number }
 export type Ride = { revision: string; state: Journey }
 
-const name = 'fidel'
-
 export class Database {
   private constructor(private db: IDBPDatabase) {}
 
-  static async open(): Promise<Database> {
+  static async open(name: 'fidel' | 'echoes-of-addis-offline' = 'fidel'): Promise<Database> {
     const db = await openDB(name, 1, {
       upgrade(db) {
         db.createObjectStore('kv')

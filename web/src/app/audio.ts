@@ -32,6 +32,7 @@ const loadTimeout = 8000
  * <audio> element requests), so the service worker keeps it for offline use.
  */
 function clipUrl(path: string): Promise<string> {
+  if (path.startsWith('data:audio/')) return Promise.resolve(path)
   if (!blobs.has(path)) {
     blobs.set(
       path,

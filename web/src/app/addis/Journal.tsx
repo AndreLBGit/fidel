@@ -8,6 +8,7 @@ import { mapPins } from './pins'
 import { streets, type Spot } from './navigation'
 import { Panel, Pin, Symbol } from './ui'
 import { Source } from './Conversations'
+import { portrait } from './art'
 import type { ViewMode } from './view'
 import type { Drive } from './drive'
 
@@ -174,7 +175,7 @@ export function Journal({ s, close, save, go }: Close & {
         const completed = n.outing && s.done.includes(n.outing.task.id)
         const plan = s.invitations?.[n.id]
         return <div key={n.id}>
-          <img width="42" height="42" alt="" src={import.meta.env.BASE_URL + 'addis/' + n.id + '.webp'} />
+          <img width="42" height="42" alt="" src={portrait(n.id)} />
           <span><strong>{n.name} · {n.role}</strong><small>{going?.place ?? n.place}</small>
             <small>{amount ? relationship(s, n) + ' · ' + amount : 'New acquaintance'} · {n.tasks.filter(t => s.done.includes(t.id)).length}/{n.tasks.length}</small>
             {plan && <small>{completed ? '✓ ' : ''}{n.outing?.activity} · {plan === 'date' ? 'Date' : 'Friends'}</small>}

@@ -4,6 +4,7 @@ import { requireContent } from '../store'
 import { answer, bondLabel, canInvite, finishMemory, investigate, invite, question, rehearse, relationship, type Invitation, type Journey, type Outcome } from './journey'
 import { contact, flashback, memories, signOff, type Memory } from './stories'
 import { Panel, SaveState, Symbol } from './ui'
+import { portrait } from './art'
 
 interface SceneProps {
   s: Journey
@@ -91,7 +92,7 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
     : resident?.reunion
   return <Panel label={'Talking to ' + name} close={close}>
     <div class="ride-speaker">
-      <img width="76" height="76" alt="" src={import.meta.env.BASE_URL + 'addis/' + id + '.webp'} />
+      <img width="76" height="76" alt="" src={portrait(id)} />
       <div>
         <div class="ride-eyebrow">{resident?.role ?? story?.role}</div>
         <h2>{name}</h2>
@@ -111,7 +112,7 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
       <p>{feedback.result.right ? '“' + feedback.text + '”' : feedback.text}</p>
       <Changes result={feedback.result} />
       {broadcast && <div class="ride-final">
-        {memories.map(m => <span key={m.id}><img src={import.meta.env.BASE_URL + 'addis/' + m.id + '.webp'} alt={m.voice} />
+        {memories.map(m => <span key={m.id}><img src={portrait(m.id)} alt={m.voice} />
           <b>{m.place}</b>{m.date.slice(-4)}</span>)}
       </div>}
       {broadcast && <button class="ride-link" onClick={() => { save({ ...s, evening: true }); close() }}>

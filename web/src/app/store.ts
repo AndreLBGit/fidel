@@ -49,7 +49,7 @@ export function hydrate(database: Database, snapshot: Snapshot) {
 
 export function onQueued(handler: () => void) { scheduleSync = handler }
 
-export const loadRide = (uid: string | null) => db.loadRide(uid)
+export const loadRide = async (uid: string | null) => db.loadRide(uid)
 
 export async function saveRide(uid: string | null, previous: string | undefined, ride: Ride, reward: number) {
   const saved = await db.saveRide(uid, previous, ride, reward)
