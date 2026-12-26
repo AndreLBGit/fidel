@@ -1,4 +1,4 @@
-import { Group, Vector3, type Bone } from 'three'
+import { Group, MathUtils, Vector3, type Bone } from 'three'
 import { Figure, sides, tau } from './people-geometry'
 import { appearance, head, trunk, type Outfit } from './people-style'
 import { vehicle } from './people-vehicles'
@@ -8,6 +8,13 @@ const arm = .31
 const leg = .428
 const ink = 0x1c2739
 const cream = 0xffefcf
+
+/** Seconds from the start of a greeting. Only stationary pedestrians respond. */
+export type Gesture = { kind: 'wave' | 'nod' | 'welcome', elapsed: number }
+
+function pulse(t: number, rise: number, hold: number, end: number) {
+  return MathUtils.smoothstep(t, 0, rise) * (1 - MathUtils.smoothstep(t, hold, end))
+}
 
 function limbs(g: Figure, s: number, look: Outfit, riding: boolean) {
   const { top, trim, pants, skin, historical, cut } = look
@@ -89,9 +96,11 @@ export function makePerson(seed: number, mode: 'walk' | 'bike' | 'moto', jacket?
   const figure = new Figure()
   const ride = mode === 'walk' ? null : vehicle(figure, moto)
   const { torso, hem } = trunk(figure, look, !ride)
-  const face = head(figure, look, moto)
+  const eyes = ride ? null : figure.joint('eyes')
+  const face = head(figure, look, moto, eyes)
   const limbsBySide = sides.map(s => limbs(figure, s, look, !!ride))
   const mesh = figure.finish()
+  if (eyes) face.add(eyes)
   if (!ride) {
     mesh.scale.setScalar(look.height)
     if (look.cut === 'tunic' || look.style === 'braids') mesh.scale.x *= .91
@@ -101,10 +110,12 @@ export function makePerson(seed: number, mode: 'walk' | 'bike' | 'moto', jacket?
 
   const axis = new Vector3()
   const pole = new Vector3()
+  const blinkPeriod = 3.1 + id % 5 * .32
+  const firstBlink = 1.2 + (id * .618 % 1) * 1.5
   let distance = 0
   let phase = id * 1.79
   let lastTime = 0
-  function animate(time: number, speed: number, turn: number) {
+  function animate(time: number, speed: number, turn: number, gesture?: Gesture) {
     const dt = time - lastTime
     lastTime = time
     const magnitude = Math.abs(speed)
@@ -135,14 +146,38 @@ export function makePerson(seed: number, mode: 'walk' | 'bike' | 'moto', jacket?
         .934 - dip + .002 * breath, 0)
       torso.rotation.set(-.023 - .058 * pace - .107 * run, .118 * pace * step, .018 * Math.sin(phase) * pace)
     }
-    face.position.set(0, .673, -.019).applyQuaternion(torso.quaternion).add(torso.position)
     face.rotation.set(-.021 + .022 * breath, -.33 * steer + glance * (1 - pace), -.029 * steer)
+    let wave = 0, sway = 0, welcome = 0
+    if (!ride && speed === 0 && gesture && gesture.elapsed > 0 && gesture.elapsed < 2.8) {
+      const { kind, elapsed: t } = gesture
+      const nod = kind === 'nod' ? pulse(t, .34, .41, .93) : 0
+      const bow = kind === 'welcome' ? pulse(t - .26, .54, 1.05, 1.7) : 0
+      if (kind === 'wave') {
+        wave = pulse(t, .54, 1.94, 2.57)
+        sway = Math.sin((t - .52) * (10 + id % 3 * .6)) * pulse(t - .32, .36, 1.31, 1.75)
+      } else if (kind === 'welcome') {
+        welcome = pulse(t, .68, 1.86, 2.7)
+      }
+      torso.position.x -= .014 * wave
+      torso.position.y -= .013 * bow + .006 * nod
+      torso.rotation.set(torso.rotation.x - .13 * bow - .067 * nod, .1 * wave + .07 * welcome, .056 * wave + .022 * sway)
+      face.rotation.set(face.rotation.x - .32 * nod - .2 * bow + .065 * wave,
+        face.rotation.y - glance * (wave + welcome + nod), face.rotation.z - .081 * wave - .045 * welcome)
+    }
+    face.position.set(0, .673, -.019).applyQuaternion(torso.quaternion).add(torso.position)
+    if (eyes) {
+      const cycle = (time - firstBlink) / blinkPeriod
+      const seconds = Math.abs(cycle - Math.round(cycle)) * blinkPeriod
+      eyes.scale.y = .07 + .93 * MathUtils.smoothstep(seconds, 0, .105)
+      eyes.position.y = .004 * (1 - eyes.scale.y)
+    }
 
     for (let i = 0; i < limbsBySide.length; i++) {
       const { s, upperArm, lowerArm, hand, thigh, calf, foot } = limbsBySide[i]!
       upperArm.position.set(s * .194, .464, 0).applyQuaternion(torso.quaternion).add(torso.position)
       thigh.position.copy(torso.position)
       thigh.position.x += s * (ride ? (moto ? .153 : .112) : .091)
+      pole.set(s * (ride ? .47 : .32), ride ? -.6 : 0, 1)
       if (ride) {
         ride.contacts(s, hand, foot)
       } else {
@@ -157,9 +192,24 @@ export function makePerson(seed: number, mode: 'walk' | 'bike' | 'moto', jacket?
         const sweep = -Math.cos(fraction * tau) * pace
         hand.position.set(s * .247, upperArm.position.y - .612 + .064 * sweep * sweep + run * .232,
           upperArm.position.z - (.07 + .22 * sweep + run * (.084 + .112 * sweep)))
-        hand.rotation.x = .16 + .39 * sweep + run * .54
+        hand.rotation.set(.16 + .39 * sweep + run * .54, 0, 0, 'ZXY')
+        // Follow the torso at full extension, arcing forward on the way up and down.
+        if (s === 1 && wave) {
+          axis.set(.49 + .115 * sway, .69 - .025 * sway * sway, -.215)
+          hand.position.lerp(axis.applyQuaternion(torso.quaternion).add(torso.position), wave)
+          hand.position.z -= .7 * wave * (1 - wave)
+          hand.rotation.set(.16 + 2.82 * wave, 1.5 * wave, -.52 * sway)
+          pole.set(.32 + .52 * wave, -wave, 1 - .76 * wave)
+        } else if (s === 1 && welcome) {
+          const arc = welcome * (1 - welcome)
+          axis.set(-.027, .407, look.cut === 'tunic' ? -.164 : -.174)
+          hand.position.lerp(axis.applyQuaternion(torso.quaternion).add(torso.position), welcome)
+          hand.position.x += .25 * arc
+          hand.position.z -= .92 * arc
+          hand.rotation.set(.16 + 2.7 * arc - .55 * welcome ** 3, 1.55 * welcome, -2.28 * welcome)
+          pole.set(.32 + .38 * welcome, -welcome, 1 - 2.2 * welcome)
+        }
       }
-      pole.set(s * (ride ? .47 : .32), ride ? -.6 : 0, 1)
       bend(upperArm, lowerArm, hand, arm, pole, axis)
       pole.set(s * (moto ? .157 : .035), 0, -1)
       bend(thigh, calf, foot, leg, pole, axis)

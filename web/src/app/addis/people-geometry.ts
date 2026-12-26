@@ -15,20 +15,25 @@ export class Figure {
   private positions: number[] = []
   private colors: number[] = []
   private joints: number[] = []
+  private activeJoint = -1
   private indices: number[] = []
   private paint = new Color()
 
   joint(name: string) {
     const bone = new Bone()
     bone.name = name
-    this.bones.push(bone)
+    this.activeJoint = this.bones.push(bone) - 1
     return bone
+  }
+
+  useJoint(bone: Bone) {
+    this.activeJoint = this.bones.indexOf(bone)
   }
 
   private vertex(x: number, y: number, z: number) {
     this.positions.push(x, y, z)
     this.colors.push(this.paint.r, this.paint.g, this.paint.b)
-    this.joints.push(this.bones.length - 1, 0, 0, 0)
+    this.joints.push(this.activeJoint, 0, 0, 0)
   }
 
   private join(start: number, count: number, closed = true) {

@@ -1,4 +1,4 @@
-import { Color } from 'three'
+import { Color, type Bone } from 'three'
 import { type Figure, sides, tau } from './people-geometry'
 
 const hair = 0x211921
@@ -70,7 +70,7 @@ function helmet(g: Figure, top: number) {
   g.box(red, 0, -.018, .153, .053, .013, .006)
 }
 
-export function head(g: Figure, look: Outfit, moto: boolean) {
+export function head(g: Figure, look: Outfit, moto: boolean, eyes: Bone | null = null) {
   const bone = g.joint('head')
   if (moto) {
     helmet(g, look.top)
@@ -93,10 +93,12 @@ export function head(g: Figure, look: Outfit, moto: boolean) {
     if (slim) g.oval(gold, s * .088, -.045, -.006, .008, .013, .007)
     g.rod(locks, [s * .013, brow, -.093], [s * .041, .029, -.087], slim ? .0035 : .0048, 5)
     g.rod(locks, [s * .041, .029, -.087], [s * .059, .021, -.074], .0048, 5, .002)
+    if (eyes) g.useJoint(eyes)
     g.oval(0xf6dfbd, s * .033, .004, -.085, .018, .0073, .007)
     g.oval(0x23181c, s * .031, .004, -.091, .007, .0076, .004)
     g.oval(cream, s * .031 + .002, .006, -.095, .0019, .0019, .001, 4)
     g.rod(locks, [s * .016, .009, -.091], [s * .051, .01, -.083], .0025, 5)
+    if (eyes) g.useJoint(bone)
   }
   g.form(skin, [[-.039, .012, .012, -.099], [-.03, .019, .016, -.102], [.018, .008, .007, -.092]], 7)
   g.oval(0x693026, 0, -.061, -.092, .023, .007, .006)
