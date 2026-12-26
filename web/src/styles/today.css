@@ -244,43 +244,48 @@
 }
 
 .addis-invite {
-  display: flex;
-  align-items: center;
-  gap: clamp(12px, 2vw, 20px);
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 12px;
+  min-height: 148px;
   padding: 18px clamp(16px, 3vw, 30px);
   border-radius: 20px;
-  background: linear-gradient(95deg, #123634 3%, #123634e6 46%, #12363455 86%),
-    url('/highlands.svg') right 45% / 70% auto no-repeat, #306055;
+  background: #123634;
   color: #fffaf0;
   text-decoration: none;
   line-height: 1.35;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
 }
-.addis-invite .addis-emblem {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border: 1px solid #ffdc8670;
-  color: #ffda78;
-  border-radius: 50%;
-  flex-shrink: 0;
+.addis-invite::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(64%, 420px);
+  z-index: -1;
+  background: linear-gradient(90deg, #123634, transparent 46%), url('/addis/cover.webp') 74% 44% / cover no-repeat;
 }
-.addis-invite strong { font-size: 21px; letter-spacing: -.025em; }
+.addis-invite strong { font-size: 22px; letter-spacing: -.025em; }
 .addis-invite small { display: block; font-size: 14px; margin-top: 3px; max-width: 34ch; }
+.addis-invite > span:first-child { width: 47%; }
 .addis-invite .addis-play {
   display: flex;
+  white-space: nowrap;
   align-items: center;
-  margin-left: auto;
-  gap: 7px;
+  gap: 6px;
   background: #ffcf61;
   color: #162e2a;
-  padding: 10px 16px;
+  padding: 7px 16px;
   font-weight: 700;
   border-radius: 40px;
 }
 .addis-play svg { width: 16px; height: 16px; fill: currentColor; }
 .addis-invite:hover .addis-play { background: #ffe6a1; }
 @media (max-width: 550px) {
-  .addis-invite .addis-emblem { display: none; }
-  .addis-invite .addis-play { padding: 10px 13px; }
+  .addis-invite { min-height: 162px; gap: 10px; padding-block: 14px; }
+  .addis-invite strong { font-size: 20px; }
+  .addis-invite > span:first-child { width: 52%; }
+  .addis-invite::before { width: 60%; background-position: 0 0, 83% 50%; }
 }
