@@ -83,6 +83,28 @@ export function walkable(p: Point, blocks: Block[], edge: number, margin = 0.48)
     !blocks.some(b => Math.abs(p.x - b.x) < b.w / 2 + margin && Math.abs(p.z - b.z) < b.d / 2 + margin)
 }
 
+const footprints = new WeakMap<Block[], Map<number, Block[]>>()
+
+function district(blocks: Block[]) {
+  const saved = footprints.get(blocks)
+  if (saved) return saved
+  const cells = new Map<number, Block[]>()
+  for (const b of blocks) {
+    const minX = Math.floor((b.x - b.w / 2 - 1) / 8)
+    const minZ = Math.floor((b.z - b.d / 2 - 1) / 8)
+    for (let x = minX; x <= Math.floor((b.x + b.w / 2 + 1) / 8); x++) {
+      for (let z = minZ; z <= Math.floor((b.z + b.d / 2 + 1) / 8); z++) {
+        const key = x + z * 128
+        const entries = cells.get(key)
+        if (entries) entries.push(b)
+        else cells.set(key, [b])
+      }
+    }
+  }
+  footprints.set(blocks, cells)
+  return cells
+}
+
 export interface Motion extends Pose {
   speed: number
   turn: number
@@ -117,17 +139,23 @@ export function move(body: Motion, mode: Mode, owned: Journey['owned'], thrust: 
   }
 }
 
-function clear(a: Point, b: Point, blocks: Block[], edge: number) {
+const empty: Block[] = []
+
+function clear(a: Point, b: Point, cells: Map<number, Block[]>, edge: number) {
   const count = Math.ceil(distance(a, b) / 0.5)
   for (let i = 1; i <= count; i++) {
-    if (!walkable({ x: a.x + (b.x - a.x) * i / count, z: a.z + (b.z - a.z) * i / count }, blocks, edge, 0.66)) return false
+    const x = a.x + (b.x - a.x) * i / count
+    const z = a.z + (b.z - a.z) * i / count
+    const nearby = cells.get(Math.floor(x / 8) + Math.floor(z / 8) * 128)
+    if (!walkable({ x, z }, nearby ?? empty, edge, .66)) return false
   }
   return true
 }
 
 // Route guides use the same collision footprints as the rider. Shortcuts stay open in plazas.
 export function routeTo(from: Point, to: Point, blocks: Block[], edge: number): Point[] {
-  if (clear(from, to, blocks, edge)) return [to]
+  const cells = district(blocks)
+  if (clear(from, to, cells, edge)) return [to]
   const step = 2
   const size = Math.floor(edge * 2 / step) + 1
   const cell = (p: Point) => Math.round((p.z + edge) / step) * size + Math.round((p.x + edge) / step)
@@ -146,13 +174,13 @@ export function routeTo(from: Point, to: Point, blocks: Block[], edge: number): 
     open.delete(key)
     seen.add(key)
     const here = key === origin ? from : point(key)
-    if (distance(here, to) <= 3 && clear(here, to, blocks, edge)) {
+    if (distance(here, to) <= 3 && clear(here, to, cells, edge)) {
       const chain: Point[] = [to]
       for (let k = key; k !== origin; k = prior[k]!) chain.push(point(k))
       const path: Point[] = []
       let last = from
       for (let i = chain.length - 1; i >= 0;) {
-        while (i > 0 && clear(last, chain[i - 1]!, blocks, edge)) i--
+        while (i > 0 && clear(last, chain[i - 1]!, cells, edge)) i--
         last = chain[i--]!
         path.push(last)
       }
@@ -164,7 +192,7 @@ export function routeTo(from: Point, to: Point, blocks: Block[], edge: number): 
       const there = point(next)
       const stride = distance(here, there)
       const tentative = cost[key]! + stride
-      if (stride > 4.5 || tentative >= cost[next]! || !clear(here, there, blocks, edge)) continue
+      if (stride > 4.5 || tentative >= cost[next]! || !clear(here, there, cells, edge)) continue
       prior[next] = key
       cost[next] = tentative
       open.set(next, tentative + distance(there, to) * 1.15)

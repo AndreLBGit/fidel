@@ -45,3 +45,24 @@ it('guides visitors to a person in the past before offering the event', () => {
   expect(objective(s, markers(s))?.name).toBe('Mekdes')
   expect(markers(s).some(p => p.kind === 'witness')).toBe(false)
 })
+
+import { controls, createDrive } from '../../src/app/addis/drive'
+
+it('cycles through a detour, stops by the character and supports manual override', () => {
+  const rider = begin()
+  const sites = markers(rider)
+  const target = sites[0]!
+  const drive = createDrive({
+    blocks: [{ x: 106, z: 150, w: 5, d: 2 }], draw() {}, dispose() {},
+  }, rider, false)
+  const input = controls()
+  expect(drive.guide(target)).toBe(true)
+  input.keys.add('s')
+  drive.tick(rider, sites, input, .04)
+  expect(drive.snapshot(sites).guiding).toBe(false)
+  input.keys.clear()
+  expect(drive.guide(target)).toBe(true)
+  for (let i = 0; i < 300; i++) drive.tick(rider, sites, input, 1 / 30)
+  expect(drive.snapshot(sites).near?.name).toBe('Hana')
+  expect(drive.snapshot(sites).guiding).toBe(false)
+})
