@@ -303,7 +303,10 @@ function Adventure({ profile, initial, revision, failed }: {
       if (k === 'p' && mode === 'street') show({ kind: 'camera' })
       if (k === 'j') show({ kind: 'journal' })
       if (k === 'escape' || k === '?') show({ kind: 'help' })
-      if (k === 'e') interact()
+      if (k === 'e') {
+        if (drive.current.snapshot(allSites.current).guiding) halt()
+        else interact()
+      }
       if (k === 'b') swapRide()
     }
     const up = (e: KeyboardEvent) => input.current.keys.delete(e.key.toLowerCase())

@@ -99,3 +99,16 @@ it('rests only when guidance, manual movement, and camera turns have settled', (
   drive.guide(sites[0]!)
   expect(drive.atRest(input)).toBe(false)
 })
+
+it('keeps the stop control available when passing a different contact during guidance', () => {
+  const s = { ...begin(), follow: 'almaz' }
+  const drive = createDrive({ blocks, draw() {}, dispose() {} }, s, false)
+  const target = sites.find(p => p.id === 'almaz')!
+  const dawit = sites.find(p => p.id === 'dawit')!
+  drive.place(dropOff(dawit))
+  expect(drive.snapshot(sites).near?.id).toBe('dawit')
+  expect(drive.guide(target)).toBe(true)
+  expect(drive.snapshot(sites).near).toBeUndefined()
+  drive.stop()
+  expect(drive.snapshot(sites).near?.id).toBe('dawit')
+})

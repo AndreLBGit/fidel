@@ -42,7 +42,7 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
   const viaCrossings = view.vehicles ? view.blocks.concat(lanesBetweenCrossings) : view.blocks
   const pose = (): Pose => ({ x: body.x, z: body.z, heading: body.heading })
   const snapshot = (sites: Spot[]): Dashboard => ({
-    body: { ...body }, heading, near: nearby(body, sites), guiding, path: [...trail],
+    body: { ...body }, heading, near: guiding ? undefined : nearby(body, sites), guiding, path: [...trail],
   })
   const stop = () => {
     guiding = false
