@@ -86,10 +86,10 @@ function bend(upper: Bone, lower: Bone, end: Bone, length: number, pole: Vector3
 }
 
 /** Local metres, Y up, forward -Z. The caller owns the root transform. */
-export function makePerson(seed: number, mode: 'walk' | 'bike' | 'moto', jacket?: string) {
+export function makePerson(seed: number, mode: 'walk' | 'bike' | 'moto', jacket?: string, styleIndex = 0) {
   const root = new Group()
   const id = Math.abs(Math.trunc(seed))
-  const look = appearance(id, jacket)
+  const look = appearance(id, jacket, styleIndex)
   const moto = mode === 'moto'
   const figure = new Figure()
   const ride = mode === 'walk' ? null : vehicle(figure, moto)
@@ -101,7 +101,7 @@ export function makePerson(seed: number, mode: 'walk' | 'bike' | 'moto', jacket?
   if (eyes) face.add(eyes)
   if (!ride) {
     mesh.scale.setScalar(look.height)
-    if (look.cut === 'tunic' || look.style === 'braids') mesh.scale.x *= .91
+    if (look.cut === 'tunic' || (!look.hero && look.style === 'braids')) mesh.scale.x *= .91
     else if (look.cut === 'coat') mesh.scale.x *= 1.05
   }
   root.add(mesh)
@@ -220,5 +220,12 @@ export function makePerson(seed: number, mode: 'walk' | 'bike' | 'moto', jacket?
   }
   animate(0, 0, 0)
   root.updateMatrixWorld(true)
-  return { root, animate }
+  return {
+    root, animate,
+    dispose() {
+      root.removeFromParent()
+      mesh.geometry.dispose()
+      mesh.material.dispose()
+    },
+  }
 }
