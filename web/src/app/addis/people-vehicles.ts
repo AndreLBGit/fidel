@@ -173,8 +173,8 @@ export function vehicle(g: Figure, moto: boolean) {
       bars.rotation.y = -steer * (moto ? .26 : .34)
       bars.position.set(0, 0, -.16).applyQuaternion(bars.quaternion)
       bars.position.z += .16 - base
-      // Turning shifts the front axle off the centreline around which the bike leans.
-      bars.position.y = -bars.position.x * Math.tan(lean)
+      const axleLift = -bars.position.x * Math.tan(lean)
+      bars.position.y = axleLift
       front.position.copy(bars.position)
       front.position.y += radius
       rear.rotation.x = roll

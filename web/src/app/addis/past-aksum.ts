@@ -7,7 +7,6 @@ const site = -29, joint = 15.4
 
 function stela(stage: Stage) {
   const base = new Batch(), crown = new Batch()
-  // Three stone sections. Carved lintels, recessed windows and projecting beam ends.
   for (const [section, y0, y1, w] of [[base, 0, 7.8, 3.14], [base, 7.8, joint, 2.96], [crown, joint, 22.6, 2.78]] as const) {
     section.box(stone, 0, (y0 + y1) / 2, 0, w, y1 - y0, 1.94)
     section.box(cut, 0, y0 + .034, 0, w + .03, .068, 2)

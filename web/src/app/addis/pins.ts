@@ -1,6 +1,5 @@
 import type { Point } from './stories'
 
-// Centers sit on the stop or the nearest free space. A leader points to the exact location.
 export function mapPins(stops: Point[], player: Point, width: number) {
   const placed: Point[] = []
   const inset = 23

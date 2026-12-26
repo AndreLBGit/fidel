@@ -75,8 +75,6 @@ function pointAt(bone: Bone, target: Vector3, length: number, axis: Vector3) {
   bone.quaternion.setFromUnitVectors(down, axis.normalize())
 }
 
-/** Two equal links. Project the preferred bend direction onto the plane
- * perpendicular to the shoulder-to-hand or hip-to-ankle line. */
 function bend(upper: Bone, lower: Bone, end: Bone, length: number, pole: Vector3, axis: Vector3) {
   axis.subVectors(end.position, upper.position)
   const height = Math.sqrt(Math.max(0, length * length - axis.lengthSq() / 4))
@@ -134,7 +132,6 @@ export function makePerson(seed: number, mode: 'walk' | 'bike' | 'moto', jacket?
       torso.rotation.set((moto ? -.286 : -.554) + .009 * breath, -.095 * steer + .036 * pedal, -.056 * steer + .029 * pedal)
     } else {
       if (stride) {
-        // Shorten ground contact at running speeds while the planted shoe travels at road speed.
         const contact = 2 * stride * look.height / magnitude
         stance = Math.min(.5, contact * (1.32 + .105 * magnitude))
         phase += Math.sign(speed) * tau * dt * stance / contact
@@ -193,7 +190,6 @@ export function makePerson(seed: number, mode: 'walk' | 'bike' | 'moto', jacket?
         hand.position.set(s * .247, upperArm.position.y - .612 + .064 * sweep * sweep + run * .232,
           upperArm.position.z - (.07 + .22 * sweep + run * (.084 + .112 * sweep)))
         hand.rotation.set(.16 + .39 * sweep + run * .54, 0, 0, 'ZXY')
-        // Follow the torso at full extension, arcing forward on the way up and down.
         if (s === 1 && wave) {
           axis.set(.49 + .115 * sway, .69 - .025 * sway * sway, -.215)
           hand.position.lerp(axis.applyQuaternion(torso.quaternion).add(torso.position), wave)

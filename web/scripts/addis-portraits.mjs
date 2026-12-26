@@ -1,4 +1,3 @@
-// Run from web with BLENDER pointing to a Blender 5 executable.
 import { build } from 'esbuild'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'

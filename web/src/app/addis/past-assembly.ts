@@ -15,7 +15,6 @@ function chamber(stage: Stage) {
     }
   }
 
-  // Each bay shares its facet with a gallery and a rib of the shallow dome.
   const bay = new Batch(), glass = new Batch()
   const width = 58 * Math.tan(Math.PI / 32)
   bay.box(walnut, 0, 7, 0, width + .06, 14, .5)
@@ -29,7 +28,6 @@ function chamber(stage: Stage) {
   bay.box(brass, 0, 10.83, -2.02, width, .14, .21)
   bay.box(deep, 0, 12.75, -.34, width, 1.24, .07)
 
-  // Original abstract glass, with a gold lozenge nested inside each fan.
   for (const s of sides) {
     for (let j = 0; j < 2; j++) {
       const x = 1.17 * s, y = 5.18 + j * 3.64
@@ -137,16 +135,22 @@ function dais(stage: Stage) {
   stage.root.add(rays)
 
   const green = 0x15904d, red = 0xdc332a, blue = 0x2297d2, white = 0xfff7da
-  // Ethiopia, Gabon, Sierra Leone, Upper Volta, Mali, Nigeria, Côte d'Ivoire and Guinea.
-  const flags = [[green, brass, red], [green, brass, blue], [green, white, blue], [ink, white, red],
-  [green, brass, red], [green, white, green], [0xf27b27, white, green], [red, brass, green]]
-  flags.forEach((bands, i) => {
+  const flags = {
+    Ethiopia: { vertical: false, bands: [green, brass, red] },
+    Gabon: { vertical: false, bands: [green, brass, blue] },
+    'Sierra Leone': { vertical: false, bands: [green, white, blue] },
+    'Upper Volta': { vertical: false, bands: [ink, white, red] },
+    Mali: { vertical: true, bands: [green, brass, red] },
+    Nigeria: { vertical: true, bands: [green, white, green] },
+    'Côte d’Ivoire': { vertical: true, bands: [0xf27b27, white, green] },
+    Guinea: { vertical: true, bands: [red, brass, green] },
+  }
+  Object.values(flags).forEach(({ bands, vertical }, i) => {
     const s = i % 2 ? 1 : -1, x = s * (4.13 + Math.floor(i / 2) * 1.21), z = -19.58 + Math.floor(i / 2) * .7
     hall.round(brass, x, z, .6, .8, .35, .23)
     hall.round(brass, x, z, .8, 6.52, .046, .046)
     hall.round(brass, x, z, 6.52, 6.8, .13, 0)
     bands.forEach((color, j) => {
-      const vertical = i >= 4
       const stripe = s > 0 ? j : 2 - j
       const point = (u: number, v: number): Point => {
         const t = vertical ? (stripe + u) / 3 : u
@@ -171,7 +175,6 @@ export function assembly(stage: Stage) {
     table.beam(ink, [s * 2.2, 1.68, -14.71], [s * 1.75, 2.44, -14.96], .05)
     table.box(deep, s * 1.75, 2.44, -14.96, .24, .12, .12)
   }
-  // Tilt the open charter toward the aisle so the new ink remains visible at eye level.
   const page = (x: number, y: number, lift = 0): Point => [x, 1.7 + y, -14.15 - y * .86 + lift]
   table.quad(teal, page(-1.4, 0), page(1.4, 0), page(1.4, 1.46), page(-1.4, 1.46))
   for (const s of sides) {

@@ -4,7 +4,6 @@ import { answer, begin, enter, finishMemory, type Journey } from '../../src/app/
 import { limit, markers, move, nearby, routeTo, still, streets, walkable } from '../../src/app/addis/navigation'
 import { memories, pastEvent, pastGate, pastGuide, start } from '../../src/app/addis/stories'
 
-// Vitest runs in Node. Track the canvas transform so we can check text placement on screen.
 function surface() {
   const labels = new Map<string, { x: number; y: number }>()
   const shapes: number[][] = []

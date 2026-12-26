@@ -21,7 +21,6 @@ function checkAisle(root: THREE.Group) {
   })
 }
 
-// Frontmost surface when looking north from the interaction point.
 function surface(root: THREE.Group, x: number, y: number) {
   root.updateMatrixWorld()
   const ray = new THREE.Raycaster(new THREE.Vector3(x, y, -7), new THREE.Vector3(0, 0, -1))

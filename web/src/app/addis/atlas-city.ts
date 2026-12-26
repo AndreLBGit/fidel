@@ -103,7 +103,6 @@ function van(a: Frame, minibus: boolean, color: string) {
 }
 
 function traffic(a: Frame) {
-  // The crossing streams are half a block apart, even when the frame rate changes.
   for (const road of streets) for (let i = 0; i < 40; i++) {
     const across = i >= 20
     const side = i % 2 ? 1 : -1

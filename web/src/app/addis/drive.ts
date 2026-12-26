@@ -1,4 +1,4 @@
-import { angle, limit, move, nearby, objective, routeTo, still, topSpeed, trafficLanes, walkable, wrap } from './navigation'
+import { angle, limit, move, nearby, objective, routeTo, still, topSpeed, lanesBetweenCrossings, walkable, wrap } from './navigation'
 import type { Block, Motion, Spot } from './navigation'
 import { distance, pastGate, start, type Point, type Pose } from './stories'
 import type { Journey } from './journey'
@@ -39,7 +39,7 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
   let tracking = 0
   let latest = { x: body.x, z: body.z }
   const edge = limit(initial.era)
-  const lanes = view.vehicles ? view.blocks.concat(trafficLanes) : view.blocks
+  const viaCrossings = view.vehicles ? view.blocks.concat(lanesBetweenCrossings) : view.blocks
   const pose = (): Pose => ({ x: body.x, z: body.z, heading: body.heading })
   const snapshot = (sites: Spot[]): Dashboard => ({
     body: { ...body }, heading, near: nearby(body, sites), guiding, path: [...trail],
@@ -58,7 +58,7 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
   if (!walkable(body, view.blocks, edge)) place(initial.era === 'today' ? start : { ...pastGate, heading: 0 })
 
   function route(target: Spot, avoid: Block[] = []) {
-    const blocks = walkable(body, trafficLanes, edge, .66) ? lanes : view.blocks
+    const blocks = walkable(body, lanesBetweenCrossings, edge, .66) ? viaCrossings : view.blocks
     const path = routeTo(body, target, avoid.length ? blocks.concat(avoid) : blocks, edge)
     if (path.length || blocks === view.blocks) return path
     return routeTo(body, target, avoid.length ? view.blocks.concat(avoid) : view.blocks, edge)

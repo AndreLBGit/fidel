@@ -7,7 +7,6 @@ export const tau = Math.PI * 2
 export const sides = [-1, 1]
 export const ease = (n: number) => THREE.MathUtils.smoothstep(n, 0, 1)
 
-// Bake local models into one vertex-coloured mesh per independently moving part.
 export class Batch {
   private positions: number[] = []
   private colors: number[] = []
@@ -50,17 +49,16 @@ export class Batch {
     }
   }
 
-  // Radii at the bottom and top. A zero top makes a point.
   round(color: number, x: number, z: number, bottom: number, top: number,
-    base: number, cap: number, depth = 1, count = 8) {
+    bottomRadius: number, topRadius: number, depth = 1, count = 8) {
     const rim = (i: number, y: number, radius: number): Point => [
       x + radius * Math.sin(tau * i / count), y, z + depth * radius * Math.cos(tau * i / count),
     ]
     for (let i = 0; i < count; i++) {
-      const a = rim(i, bottom, base), b = rim(i + 1, bottom, base)
-      const c = rim(i + 1, top, cap), d = rim(i, top, cap)
-      if (base) this.tri(color, a, b, c)
-      if (cap) {
+      const a = rim(i, bottom, bottomRadius), b = rim(i + 1, bottom, bottomRadius)
+      const c = rim(i + 1, top, topRadius), d = rim(i, top, topRadius)
+      if (bottomRadius) this.tri(color, a, b, c)
+      if (topRadius) {
         this.tri(color, a, c, d)
         this.tri(color, [x, top, z], d, c)
       }

@@ -28,8 +28,7 @@ export function dropOff(site: Point): Pose {
   return { ...point, heading: angle(point, site) }
 }
 
-// Guides stay in the cycle lanes and use crossings. Free riding can go anywhere.
-export const trafficLanes: Block[] = streets.flatMap(road =>
+export const lanesBetweenCrossings: Block[] = streets.flatMap(road =>
   [-250, -150, -50, 50, 150, 250].flatMap(center => [
     { x: road, z: center, w: 10.3, d: 79 },
     { x: center, z: road, w: 79, d: 10.3 },
@@ -171,7 +170,6 @@ function clear(a: Point, b: Point, cells: Map<number, Block[]>, edge: number) {
   return true
 }
 
-// Route guides use the same collision footprints as the rider. Shortcuts stay open in plazas.
 export function routeTo(from: Point, to: Point, blocks: Block[], edge: number): Point[] {
   const cells = district(blocks)
   if (clear(from, to, cells, edge)) return [to]
