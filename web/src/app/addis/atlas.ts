@@ -131,6 +131,17 @@ export function makeAtlas(canvas: HTMLCanvasElement, era: Era, _sites?: Spot[], 
     }
     const a = new Frame(pen, body, reduced ? 0 : time, heading, width, height)
     scene.paint(a, s.done.includes(era), sites)
+    if (s.era === 'today' && s.evening) {
+      a.rect('rgba(31,26,81,.44)', -260, -260, 520, 520)
+      for (const site of sites) {
+        if (!a.visible(site.x, site.z, 8)) continue
+        const light = pen.createRadialGradient(site.x, site.z, 0, site.x, site.z, 6)
+        light.addColorStop(0, 'rgba(255,186,78,.45)')
+        light.addColorStop(1, 'rgba(255,186,78,0)')
+        pen.fillStyle = light
+        pen.fillRect(site.x - 6, site.z - 6, 12, 12)
+      }
+    }
     for (let i = 0; i < 4; i++) a.local(0, 0, i * Math.PI / 2, () => {
       a.rect(shade, -edge, edge, 2 * edge + 250, 250)
       a.rect(ink, -edge, edge, 2 * edge, 0.47)

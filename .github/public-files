@@ -266,6 +266,7 @@ web/tests/e2e/reference-you.spec.ts
 web/tests/e2e/scenes.spec.ts
 web/tests/e2e/tracing.spec.ts
 web/tests/unit/addis-atlas.test.ts
+web/tests/unit/addis-city-night.test.ts
 web/tests/unit/addis-city.test.ts
 web/tests/unit/addis-clues.test.ts
 web/tests/unit/addis-navigation.test.ts

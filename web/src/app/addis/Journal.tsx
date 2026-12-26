@@ -158,6 +158,16 @@ export function Journal({ s, close, save, go }: Close & {
             <Symbol name={mode} />{mode === 'moto' ? 'Moto' : mode === 'bike' ? 'Cycle' : 'Walk'}
           </button>)}
       </div>}
+      {s.era === 'today' && (s.done.includes(signOff.id)
+        ? <div class="ride-actions" role="group" aria-label="City lighting">
+            <button class="ride-secondary" aria-pressed={!s.evening} onClick={() => save({ ...s, evening: false })}>
+              <Symbol name="sun" /> Daylight
+            </button>
+            <button class="ride-secondary" aria-pressed={!!s.evening} onClick={() => save({ ...s, evening: true })}>
+              <Symbol name="moon" /> Evening
+            </button>
+          </div>
+        : <p class="ride-note">Go on air with Hana to unlock evening rides.</p>)}
       <p class="ride-note">Your ride, friendships and gear stay in this browser. Lesson backups include your Fidel XP only.</p>
     </> : page === 'People' ? <>
       <p class="ride-note">A good reply adds two bond points. A miss costs one. Return to practice after the conversation to rebuild your bond, one point at a time. Practice leaves XP unchanged.</p>
@@ -230,7 +240,7 @@ export function HowTo({ close, view, setView, reduced, setReduced }: Close & {
   return <Panel label="How to play" close={close}>
     <div class="ride-eyebrow">Echoes of Addis</div>
     <h2>How to play</h2>
-    <p>Hana needs help recovering three lost broadcasts. Follow the gold line to a person or a turquoise radio. Any order works.</p>
+    <p>Find three lost broadcasts for Hana. Follow the gold line on your map to a person or a turquoise radio. In the past, look for lilac clues to earn extra XP.</p>
     <dl class="ride-keys">
       <dt>Ride</dt><dd>WASD, arrows or the thumbstick. Left and right steer. Hold Shift to speed up.</dd>
       <dt>Look</dt><dd>Drag the street view. Let go to face forward.</dd>

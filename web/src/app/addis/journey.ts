@@ -23,6 +23,7 @@ interface Progress {
   pose: Pose
   follow: string | null
   hints: boolean
+  evening?: boolean
 }
 
 export type Journey = Progress & (

@@ -114,6 +114,9 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
         {memories.map(m => <span key={m.id}><img src={import.meta.env.BASE_URL + 'addis/' + m.id + '.webp'} alt={m.voice} />
           <b>{m.place}</b>{m.date.slice(-4)}</span>)}
       </div>}
+      {broadcast && <button class="ride-link" onClick={() => { save({ ...s, evening: true }); close() }}>
+        <Symbol name="moon" /> Evening ride unlocked · Try it now
+      </button>}
       <div class="ride-actions">
         {!feedback.result.right || more || practice !== undefined
           ? <button class="ride-primary" onClick={advance}>

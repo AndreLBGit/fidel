@@ -47,7 +47,7 @@ it('resumes a valid trip with all its choices and protects unfamiliar data from 
   expect(resumeRide(valid)).toEqual({ ride: rider, revision: 'A' })
   expect(resumeRide(undefined)).toEqual({ ride: begin() })
   for (const changes of [
-    { era: 'another-era' }, { v: 2 }, { pose: null }, { origin: { ...rider.pose, x: Infinity } },
+    { evening: true }, { evening: 'night' }, { era: 'another-era' }, { v: 2 }, { pose: null }, { origin: { ...rider.pose, x: Infinity } },
     { earned: -4 }, { xp: NaN }, { done: [1] }, { hints: 1 }, { ride: 'moto' },
     { owned: ['invalid'] }, { bonds: { hana: 7 } }, { bonds: [] }, { jacket: 3 },
     { invitations: { dawit: 'unrecognized' } }, { invitations: { nahom: 'date' } },

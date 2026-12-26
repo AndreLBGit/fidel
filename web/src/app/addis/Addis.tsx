@@ -36,6 +36,7 @@ function Adventure({ profile, initial, revision, failed }: {
   const [panel, overlay] = useState<Overlay | null>(null)
   const [mode, viewMode] = useState<ViewMode>('street')
   const [reduced, reduce] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const evening = s.era === 'today' && !!s.evening
   const [ready, setReady] = useState(false)
   const [fatal, setFatal] = useState(false)
   const [notice, message] = useState('')
@@ -258,7 +259,7 @@ function Adventure({ profile, initial, revision, failed }: {
     async function run() {
       const create = mode === 'street' ? (await import('./street')).makeStreet : (await import('./atlas')).makeAtlas
       if (!active) return
-      const view: View = create(canvas, state.current.era, allSites.current, reduced)
+      const view: View = create(canvas, state.current.era, allSites.current, reduced, evening)
       engine = createDrive(view, state.current, reduced)
       drive.current = engine
       engine.render(state.current, allSites.current)
@@ -277,7 +278,7 @@ function Adventure({ profile, initial, revision, failed }: {
       drive.current = undefined
       host.replaceChildren()
     }
-  }, [mode, s.era, reduced])
+  }, [mode, s.era, reduced, evening])
 
   useEffect(() => {
     const reset = () => { halt(); checkpoint() }
@@ -333,7 +334,7 @@ function Adventure({ profile, initial, revision, failed }: {
     joystick.current?.style.removeProperty('--dy')
   }
 
-  return <SaveState.Provider value={saving}><div class="ride" data-view={mode} data-era={s.era}
+  return <SaveState.Provider value={saving}><div class="ride" data-view={mode} data-era={s.era} data-light={evening ? 'evening' : 'day'}
     data-x={dash.body.x.toFixed(1)} data-z={dash.body.z.toFixed(1)}>
     <h1 class="visually-hidden">Echoes of Addis</h1>
     <div class="ride-world" ref={mount} onPointerDown={e => {

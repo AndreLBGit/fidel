@@ -26,13 +26,14 @@ function release(root: T.Object3D) {
   root.removeFromParent()
 }
 
-function atmosphere(era: Era) {
+function atmosphere(era: Era, evening: boolean) {
   const warm = era === 'adwa'
   const sky = new T.Mesh(new T.SphereGeometry(550, 40, 20), new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false,
+    defines: evening ? { EVENING: 1 } : {},
     uniforms: {
-      high: { value: new T.Color(warm ? '#75a8d3' : '#318ed0') },
-      low: { value: new T.Color(warm ? '#ffdaac' : '#ffefd7') },
+      high: { value: new T.Color(evening ? '#182450' : warm ? '#75a8d3' : '#318ed0') },
+      low: { value: new T.Color(evening ? '#e18c80' : warm ? '#ffdaac' : '#ffefd7') },
     },
     vertexShader: `
       varying vec3 ray;
@@ -61,9 +62,21 @@ function atmosphere(era: Era) {
         vec2 cloud=n.xz/(h+.12)*2.5;
         float shape=noise(cloud)*.63 + noise(cloud*2.2)*.28 + noise(cloud*5.3)*.09;
         float rim=smoothstep(.52,.76,shape)*smoothstep(.02,.32,h);
-        col=mix(col,vec3(1.,.98,.93),rim*.78);
-        float sun=max(0.,dot(n,normalize(vec3(-.83,.53,.29))));
-        col+=vec3(1.,.74,.38)*(.26*pow(sun,14.)+.6*pow(sun,150.)+3.*smoothstep(.998,.999,sun));
+        #ifdef EVENING
+          float sun=max(0.,dot(n,normalize(vec3(-.14,.165,-1.))));
+          vec3 dusk=mix(low,vec3(.145,.116,.305),smoothstep(-.04,.24,h));
+          col=mix(dusk,high,smoothstep(.15,.58,h));
+          vec3 cloudLight=mix(vec3(.14,.1,.23),vec3(1.,.38,.18),pow(sun,5.));
+          col=mix(col,cloudLight,rim*.63);
+          col+=vec3(1.,.38,.1)*(.33*pow(sun,22.)+.54*pow(sun,165.)+2.8*smoothstep(.9992,.99945,sun));
+          vec2 star=n.xz/(h+.2)*133.;
+          float core=1.-smoothstep(.018,.13,length(fract(star)-.5));
+          col+=core*step(.992,hash(floor(star)))*smoothstep(.3,.86,h)*.46;
+        #else
+          col=mix(col,vec3(1.,.98,.93),rim*.78);
+          float sun=max(0.,dot(n,normalize(vec3(-.83,.53,.29))));
+          col+=vec3(1.,.74,.38)*(.26*pow(sun,14.)+.6*pow(sun,150.)+3.*smoothstep(.998,.999,sun));
+        #endif
         gl_FragColor=vec4(col,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -121,14 +134,14 @@ function radioPost() {
   return post
 }
 
-export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], reduced: boolean): View {
+export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], reduced: boolean, evening = false): View {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' })
   if (!gl) throw new Error('Street view requires WebGL 2')
   const renderer = new T.WebGLRenderer({ canvas, context: gl, antialias: true, alpha: false })
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(57, 1, .065, 700)
-  const sky = atmosphere(era)
-  const city = era === 'today' ? makeCity() : null
+  const sky = atmosphere(era, evening)
+  const city = era === 'today' ? makeCity(evening) : null
   const past = era !== 'today' ? makePast(era) : null
   const terrain = city ?? past!
   const traffic = city ? makeTraffic() : null
@@ -137,8 +150,9 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
     scene.add(traffic.root, train.root)
     train.root.position.set(0, 8.52, -1.55)
   }
-  scene.fog = new T.Fog(era === 'adwa' ? '#f8d9b6' : '#d1e3ea', city ? 62 : 42, city ? 258 : 180)
-  const sun = new T.DirectionalLight('#fff2d4', 2.05)
+  const haze = evening ? '#a47b93' : era === 'adwa' ? '#f8d9b6' : '#d1e3ea'
+  scene.fog = new T.Fog(haze, evening ? 38 : city ? 62 : 42, city ? 258 : 180)
+  const sun = evening ? new T.DirectionalLight('#ffad72', 1.7) : new T.DirectionalLight('#fff2d4', 2.05)
   const shade = new T.Mesh(new T.PlaneGeometry(32, 32).rotateX(-Math.PI / 2),
     new T.ShadowMaterial({ color: '#1c2039', opacity: era === 'assembly' ? .29 : .47, depthWrite: false }))
   shade.receiveShadow = true
@@ -150,7 +164,10 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.radius = 2
   sun.shadow.bias = -.00012
-  const bounce = new T.HemisphereLight('#fff9ef', '#c0ac9c', 1.73)
+  const bounce = evening ? new T.HemisphereLight('#b0c9ff', '#b9839c', 1.32)
+    : new T.HemisphereLight('#fff9ef', '#c0ac9c', 1.73)
+  const glow = evening ? new T.PointLight('#ffcf94', 6.5, 8) : null
+  if (glow) scene.add(glow)
   scene.add(sky, terrain.root, sun, sun.target, shade, bounce)
   const cast = new Map<string, { actor: ReturnType<typeof makePerson>; greetAt: number | null }>()
   for (const site of sites) {
@@ -207,7 +224,10 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
       rider.root.position.set(body.x, .05, body.z)
       shade.position.set(body.x, .04, body.z)
       sun.target.position.copy(shade.position)
-      sun.position.set(body.x - 21, 30, body.z + 13.5)
+      if (glow) {
+        sun.position.set(body.x - 6, 18, body.z - 32)
+        glow.position.set(body.x - Math.sin(heading) * 1.4, 3, body.z + Math.cos(heading) * 1.4)
+      } else sun.position.set(body.x - 21, 30, body.z + 13.5)
       rider.root.rotation.y = -body.heading
       rider.animate(reduced && !body.speed ? 0 : time, body.speed, body.turn)
       rider.root.visible = replay === undefined
@@ -229,6 +249,12 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
         actor.root.rotation.y = -angle(site, body)
         const kind = gestureFor(s.bonds[site.id] ?? 0)
         if (dist < 7) {
+          if (glow) {
+            const blend = .58 * (1 - T.MathUtils.smoothstep(dist, 3, 7))
+            glow.position.x += (site.x - glow.position.x) * blend
+            glow.position.z += (site.z - glow.position.z) * blend
+            glow.position.y -= blend
+          }
           member.greetAt ??= time
           if (greeting.show(camera, site, kind, s.hints, w, h)) speaking = site.id
         }
