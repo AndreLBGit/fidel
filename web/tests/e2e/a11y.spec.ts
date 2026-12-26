@@ -75,4 +75,15 @@ test('the Addis street, map, conversation and journal have accessible controls',
   await button(/Rider journal/).click()
   await button('People').click()
   await audit()
+  await button('Gear').click()
+  await button('Customize rider').click()
+  await audit()
+  await button('Close').click()
+  if (await button('Photo mode').count()) {
+    await button('Photo mode').click()
+    await audit()
+    await button('Take photo').click()
+    await audit()
+    await button('Close camera').click()
+  }
 })
