@@ -5,6 +5,10 @@ import type { City, Point, Site } from './city-mesh'
 const ivory = 0xffebc2
 const brick = 0xba5d43
 const dark = 0x214255
+const gold = 0xffb535
+const jade = 0x14716a
+const wood = 0x824325
+const ink = 0x272239
 
 function flag(s: Site, h = 9) {
   s.solid(0, 0, 0.17, 0.17, h, 0x607279)
@@ -246,6 +250,155 @@ function meskelSquare(city: City) {
   s.front(-32, 3.13, 15.03, 21, 3.71, 0xffffff, 'meskel')
 }
 
+function circle(s: Site, x: number, y: number, z: number, radius: number, color: number, hole = 0, depth = 0) {
+  const rim = (i: number, r: number): Point =>
+    [x + r * Math.cos(i * Math.PI / 10), y + r * Math.sin(i * Math.PI / 10), z]
+  const back = ([u, v]: Point): Point => [u, v, z - depth]
+  if (!hole) {
+    s.face(Array.from({ length: 20 }, (_, i) => rim(i, radius)), color)
+    return
+  }
+  for (let i = 0; i < 20; i++) {
+    const a = rim(i, radius), b = rim(i + 1, radius), c = rim(i + 1, hole), d = rim(i, hole)
+    s.face([a, b, c, d], color)
+    if (!depth) continue
+    s.face([back(d), back(c), back(b), back(a)], color)
+    s.face([back(a), back(b), b, a], color)
+    s.face([back(c), back(d), d, c], color)
+  }
+}
+
+function pottery(s: Site, color: number, ...profile: [height: number, radius: number, offset?: number][]) {
+  let lower: Point[] = []
+  for (const [y, r, x = 0] of profile) {
+    const rim = Array.from({ length: 12 }, (_, i): Point =>
+      [x + r * Math.sin(i * Math.PI / 6), y, r * Math.cos(i * Math.PI / 6)])
+    for (const [i, a] of lower.entries()) {
+      const j = (i + 1) % rim.length
+      s.face([a, lower[j]!, rim[j]!, rim[i]!], color)
+    }
+    lower = rim
+  }
+  s.face(lower, color)
+}
+
+function jebena(s: Site) {
+  const clay = 0x482531
+  pottery(s, gold, [.82, .16], [.88, .13])
+  pottery(s, clay, [.88, .13], [.96, .2], [1.07, .225], [1.18, .19], [1.28, .073], [1.54, .05])
+  pottery(s, 0xd26432, [1.07, .227], [1.105, .216])
+  pottery(s, clay, [1.13, .07, .13], [1.37, .036, .33], [1.44, .04, .36])
+  circle(s, -.17, 1.29, .022, .14, clay, .098, .044)
+  pottery(s, gold, [1.54, .05], [1.58, .084])
+  pottery(s, clay, [1.58, .081], [1.63, .03])
+}
+
+function coffeeStand(s: Site) {
+  s.block(0, 0, 1.06, 1.18)
+  s.pool(0, 0, 1.12, 1, .52)
+  for (const side of [-1, 1]) {
+    s.box(0, 0, side * .46, .84, .71, .11, wood)
+    s.front(0, .4, side * .52, .84, .21, 0xffffff, 'woven')
+    s.box(-.47, 0, side * .53, .082, 2.87, .082, wood)
+  }
+  for (const stool of [s.at(-.21, 1.53), s.at(.21, -1.08)]) {
+    stool.block(0, 0, .5, .5)
+    stool.pool(0, 0, .52, .52, .57)
+    pottery(stool, wood, [.02, .22], [.12, .16], [.29, .091], [.41, .23])
+    pottery(stool, gold, [.41, .24], [.45, .255])
+    pottery(stool, jade, [.45, .255], [.49, .224])
+  }
+  s.box(0, .7, 0, 1.06, .06, 1.18, 0xd99245)
+  s.box(0, .76, 0, .94, .06, 1.06, jade)
+  jebena(s.at(.18, -.13))
+  for (const x of [-.07, .265]) {
+    const cup = s.at(x, .28)
+    pottery(cup, ivory, [.82, .113], [.845, .145], [.85, .064], [.94, .094], [.99, .11])
+    pottery(cup, 0xd94328, [.965, .104], [.987, .112])
+    pottery(cup, 0x4a241e, [.992, .085])
+  }
+  s.box(-.47, 2.8, 0, .085, .08, 1.72, wood)
+  for (let i = 0; i < 7; i++) {
+    const z = i * .25 - .875
+    const cloth = i % 2 ? ivory : 0xc44329
+    s.face([[-.74, 2.95, z], [.58, 2.62, z], [.58, 2.62, z + .25], [-.74, 2.95, z + .25]], cloth)
+    s.at(.58, z + .125, 1).front(0, 2.44, 0, .25, .18, cloth)
+  }
+  s.box(.12, 2.55, .875, .92, .28, .078, jade)
+  s.front(.12, 2.58, .92, .86, .22, 0xffffff, 'coffee')
+}
+
+function stroke(s: Site, z: number, color: number, width: number, ...points: [x: number, y: number][]) {
+  for (let i = 1; i < points.length; i++) {
+    const [x, y] = points[i - 1]!, [u, v] = points[i]!
+    const r = width / (2 * Math.hypot(u - x, v - y))
+    const dx = (y - v) * r, dy = (u - x) * r
+    const edge = (side: number, depth: number): Point[] =>
+      [[x + dx * side, y + dy * side, depth], [u + dx * side, v + dy * side, depth]]
+    s.face([...edge(-1, z), ...edge(1, z).reverse()], color)
+    s.face([...edge(1, z - width), ...edge(-1, z - width).reverse()], color)
+    for (const side of [-1, 1]) s.face([...edge(side, z), ...edge(side, z - width).reverse()], color)
+  }
+}
+
+function recordSleeve(s: Site) {
+  circle(s, .31, 1.32, 0, .326, ink)
+  for (const r of [.22, .26, .3]) circle(s, .31, 1.32, .004, r, 0x63557c, r - .01)
+  circle(s, .31, 1.32, .006, .117, gold)
+  s.box(0, .96, 0, .72, .72, .03, ivory)
+  s.front(0, .994, .02, .655, .655, 0xe64e30)
+  circle(s, .09, 1.42, .026, .175, gold)
+  s.face([[-.328, 1.25, .03], [.1, 1.25, .03], [.1, 1.31, .03], [-.12, 1.48, .03], [-.328, 1.37, .03]], jade)
+  s.face([[.1, 1.25, .03], [.328, 1.25, .03], [.328, 1.44, .03], [.1, 1.31, .03]], jade)
+  for (let i = 0; i < 3; i++) s.front(0, 1.01 + i * .046, .035, .656, .032, ink)
+  s.front(0, 1.14, .04, .656, .13, gold)
+  for (const x of [-.16, .14]) {
+    for (const side of [-1, 1]) circle(s, x + side * .076, 1.217, .05, .067, ink, .047)
+    stroke(s, .054, ink, .021, [x - .076, 1.22], [x, 1.29], [x + .076, 1.22])
+    stroke(s, .058, x < 0 ? ivory : 0xff7544, .049, [x - .03, 1.27], [x, 1.36], [x + .07, 1.31])
+    circle(s, x + .02, 1.415, .06, .044, ink)
+  }
+}
+
+function cycleRack(s: Site) {
+  s.block(-.84, -.15, .99, .32)
+  s.pool(-.84, -.15, .8, .44, .5)
+  for (const x of [-1.2, -.45]) {
+    s.box(x, 0, -.18, .085, .92, .085, jade)
+    s.box(x, .02, -.18, .21, .09, .21, ink)
+    s.box(x, .68, -.18, .09, .115, .09, gold)
+  }
+  s.box(-.825, .91, -.18, .84, .08, .32, jade)
+  recordSleeve(s.at(-.92, -.08))
+  parkedBike(s.at(.58, .18))
+}
+
+function parkedBike(s: Site) {
+  s.block(0, 0, 1.84, .6)
+  s.pool(0, 0, 1.45, .46, .5)
+  for (const x of [-.57, .57]) {
+    circle(s, x, .37, .025, .35, ink, .307, .05)
+    circle(s, x, .37, 0, .307, ivory, .291)
+    for (let i = 0; i < 6; i++) {
+      const dx = Math.sin(i * Math.PI / 6) * .298, dy = Math.cos(i * Math.PI / 6) * .298
+      stroke(s, .002, 0x758895, .008, [x - dx, .37 - dy], [x + dx, .37 + dy])
+    }
+    circle(s, x, .37, .014, .05, ink)
+    circle(s, x, .37, .022, .023, gold)
+  }
+  stroke(s, .012, 0xa43625, .041, [-.57, .37], [-.16, .8], [.44, .85], [.57, .37])
+  stroke(s, .018, 0xe85026, .056, [-.57, .37], [0, .32], [.465, .74])
+  stroke(s, .022, 0xe85026, .048, [0, .32], [-.21, .94])
+  stroke(s, .024, ink, .036, [.44, .85], [.39, 1.03], [.5, 1.11])
+  stroke(s, 0, ink, .025, [0, .32], [-.16, .02])
+  circle(s, 0, .32, .03, .1, ink, .062)
+  stroke(s, .033, ink, .027, [0, .32], [.09, .2])
+  s.box(.09, .18, .1, .09, .034, .15, ink)
+  s.box(-.21, .93, 0, .26, .064, .17, wood)
+  s.box(.5, 1.09, 0, .038, .038, .59, 0x525f6d)
+  for (const side of [-1, 1]) s.box(.45, 1.08, side * .27, .16, .056, .063, ink)
+}
+
 export function landmarks(city: City) {
   ednaMall(city)
   africaHall(city)
@@ -255,4 +408,6 @@ export function landmarks(city: City) {
   skylight(city)
   merkato(city)
   meskelSquare(city)
+  coffeeStand(city.site(132.68, 189.4, -1))
+  cycleRack(city.site(-11.72, 39.8, 2))
 }

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { Box3, Frustum, Matrix4, Mesh, PerspectiveCamera, Raycaster, Vector3 } from 'three'
+import { followCamera } from '../../src/app/addis/camera'
 import { makeCity } from '../../src/app/addis/city'
 import { uv, type Tile } from '../../src/app/addis/city-atlas'
 import { shops } from '../../src/app/addis/city-windows'
-import { walkable } from '../../src/app/addis/navigation'
+import { begin } from '../../src/app/addis/journey'
+import { angle, markers, still, walkable } from '../../src/app/addis/navigation'
 import { memories, residents } from '../../src/app/addis/stories'
 
 const { root, blocks } = makeCity()
@@ -100,6 +102,35 @@ describe('Addis Ababa', () => {
   it('keeps every contact and radio stop clear of shop displays', () => {
     for (const point of [...residents, ...memories]) {
       expect(walkable(point, blocks, 238, 0.66), point.id).toBe(true)
+    }
+  })
+
+  it.each([
+    { id: 'hana', prop: 'jebena', approach: { x: 131.25, z: 190.76 }, target: new Vector3(132.81, 1.08, 189.58) },
+    { id: 'dawit', prop: 'record sleeve', approach: { x: -9.12, z: 36.25 }, target: new Vector3(-10.8, 1.35, 39.84) },
+  ])('shows the $prop beside $id on the guided mobile approach', ({ id, approach, target }) => {
+    const stops = markers({ ...begin(), invitations: { [id]: 'friends' } })
+    const stop = stops.find(s => s.id === id)!
+    const camera = new PerspectiveCamera(68, 412 / 839, .065, 700)
+    const heading = angle(approach, stop)
+    followCamera(camera, blocks, 'today', false)(still({ ...approach, heading }), heading, 'bike', stops, 0)
+    camera.updateMatrixWorld()
+    const eye = camera.position
+    const face = new Vector3(stop.x, 1.6, stop.z)
+    const prop = target.clone().project(camera)
+    expect(Math.max(Math.abs(prop.x), Math.abs(prop.y))).toBeLessThan(.9)
+    expect(Math.abs(face.clone().project(camera).x - prop.x)).toBeGreaterThan(.22)
+    expect(hits(eye, target.clone().sub(eye))[0]!.point.distanceTo(target)).toBeLessThan(.26)
+    expect(hits(eye, face.clone().sub(eye))[0]?.distance ?? Infinity).toBeGreaterThan(eye.distanceTo(face))
+    expect(walkable(target, blocks, 238, 0)).toBe(false)
+    for (const p of [approach, stop]) expect(walkable(p, blocks, 238, .66)).toBe(true)
+  })
+
+  it('keeps both stools and the parked bicycle solid off the sidewalk', () => {
+    for (const [x, z, height] of [[131.15, 189.19, .49], [133.76, 189.61, .49], [-12.09, 39.62, 1]] as const) {
+      const seat = hits(new Vector3(x, 2, z), new Vector3(0, -1, 0))[0]!
+      expect(Math.abs(seat.point.y - height)).toBeLessThan(.07)
+      expect(walkable({ x, z }, blocks, 238, 0)).toBe(false)
     }
   })
 
