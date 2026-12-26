@@ -165,6 +165,7 @@ web/src/app/addis/atlas-art.ts
 web/src/app/addis/atlas-city.ts
 web/src/app/addis/atlas-history.ts
 web/src/app/addis/atlas.ts
+web/src/app/addis/camera.ts
 web/src/app/addis/city-atlas.ts
 web/src/app/addis/city-buildings.ts
 web/src/app/addis/city-gardens.ts
@@ -259,6 +260,7 @@ web/tests/unit/addis-navigation.test.ts
 web/tests/unit/addis-past.test.ts
 web/tests/unit/addis-people.test.ts
 web/tests/unit/addis-save.test.ts
+web/tests/unit/addis-street.test.ts
 web/tests/unit/addis-traffic.test.ts
 web/tests/unit/addis.test.ts
 web/tests/unit/artwork.ts

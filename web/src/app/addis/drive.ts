@@ -1,5 +1,5 @@
-import { angle, limit, move, nearby, objective, routeTo, still, walkable, wrap } from './navigation'
-import type { Motion, Spot } from './navigation'
+import { angle, limit, move, nearby, objective, routeTo, still, topSpeed, trafficLanes, walkable, wrap } from './navigation'
+import type { Block, Motion, Spot } from './navigation'
 import { distance, pastGate, start, type Point, type Pose } from './stories'
 import type { Journey } from './journey'
 import type { View } from './view'
@@ -39,6 +39,7 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
   let tracking = 0
   let latest = { x: body.x, z: body.z }
   const edge = limit(initial.era)
+  const lanes = view.vehicles ? view.blocks.concat(trafficLanes) : view.blocks
   const pose = (): Pose => ({ x: body.x, z: body.z, heading: body.heading })
   const snapshot = (sites: Spot[]): Dashboard => ({
     body: { ...body }, heading, near: nearby(body, sites), guiding, path: [...trail],
@@ -56,9 +57,16 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
   }
   if (!walkable(body, view.blocks, edge)) place(initial.era === 'today' ? start : { ...pastGate, heading: 0 })
 
+  function route(target: Spot, avoid: Block[] = []) {
+    const blocks = walkable(body, trafficLanes, edge, .66) ? lanes : view.blocks
+    const path = routeTo(body, target, avoid.length ? blocks.concat(avoid) : blocks, edge)
+    if (path.length || blocks === view.blocks) return path
+    return routeTo(body, target, avoid.length ? view.blocks.concat(avoid) : view.blocks, edge)
+  }
+
   function plan(target: Spot | undefined) {
     planned = target?.id ?? null
-    trail = target ? routeTo(body, target, view.blocks, edge) : []
+    trail = target ? route(target) : []
     latest = { x: body.x, z: body.z }
     tracking = 0
   }
@@ -79,7 +87,7 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
     if (throttle || steer || !target) guiding = false
     if (planned !== (target?.id ?? null) || (!guiding && distance(latest, body) > 12)) plan(target)
     if (guiding && target) {
-      while (trail.length > 1 && distance(body, trail[0]!) < .18) trail.shift()
+      while (trail.length > 1 && distance(body, trail[0]!) < .01) trail.shift()
       const next = trail[0]
       if (!next || distance(body, target) <= 2.8) {
         stop()
@@ -89,13 +97,15 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
       const change = Math.max(-dt * 3, Math.min(dt * 3, turn))
       body.heading = wrap(body.heading + change)
       body.turn = change / Math.max(.001, dt * 3)
-      const desired = s.mode === 'walk' ? (s.owned.includes('shoes') ? 5.3 : 3.7)
-        : s.mode === 'bike' ? (s.owned.includes('gears') ? 11.2 : 8) : 16
-      const step = Math.min(distance(body, next), Math.min(desired, body.speed + dt * 14) * dt)
+      const junction = Math.abs(body.x - Math.round(body.x / 100) * 100) < 16 &&
+        Math.abs(body.z - Math.round(body.z / 100) * 100) < 16
+      const desired = Math.min(topSpeed(s.mode, s.owned), junction ? 7 : Infinity)
+      const remaining = Math.min(distance(body, next), distance(body, target) - 2.65)
+      const step = Math.min(remaining, Math.min(desired, Math.sqrt(24 * remaining), body.speed + dt * 14) * dt)
       const pos = { x: body.x + Math.sin(body.heading) * step, z: body.z - Math.cos(body.heading) * step }
       if (Math.abs(turn - change) > .001) {
         body.speed = 0
-      } else if (walkable(pos, view.blocks, edge) && (!view.vehicles || walkable(pos, view.vehicles, edge, .34))) {
+      } else if (walkable(pos, view.blocks, edge) && (!view.vehicles || walkable(pos, view.vehicles, edge))) {
         Object.assign(body, pos)
         body.speed = step / Math.max(dt, .001)
         tracking = 0
@@ -103,7 +113,7 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
         tracking += dt
         body.speed = 0
         if (tracking > 2) {
-          const detour = routeTo(body, target, view.blocks.concat(view.vehicles ?? []), edge)
+          const detour = route(target, view.vehicles)
           if (!detour.length) { stop(); return 'blocked' }
           trail = detour
           tracking = 0

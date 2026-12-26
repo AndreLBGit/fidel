@@ -4,8 +4,9 @@ import { makePast } from './past'
 import { makePerson } from './people'
 import { makeTraffic, makeTrain } from './traffic'
 import { coats } from './journey'
-import { angle, objective, streets, type Block, type Spot } from './navigation'
-import { distance, type Era, type Point } from './stories'
+import { angle, objective, streets, type Spot } from './navigation'
+import { distance, type Era } from './stories'
+import { followCamera } from './camera'
 import type { View } from './view'
 
 function release(root: T.Object3D) {
@@ -119,21 +120,6 @@ function radioPost() {
   return post
 }
 
-function cameraDistance(body: Point, sin: number, cos: number, target: number, blocks: Block[]) {
-  for (const b of blocks) {
-    const dx = b.x - body.x, dz = b.z - body.z
-    const x = b.w / 2 + .22, z = b.d / 2 + .22
-    if (Math.abs(dx) > x + target || Math.abs(dz) > z + target) continue
-    const invX = 1 / (-sin || 1e-8), invZ = 1 / (cos || 1e-8)
-    const a = (dx - x) * invX, b1 = (dx + x) * invX
-    const c = (dz - z) * invZ, d = (dz + z) * invZ
-    const near = Math.max(Math.min(a, b1), Math.min(c, d))
-    const far = Math.min(Math.max(a, b1), Math.max(c, d))
-    if (near > 0 && near < far) target = Math.min(target, near)
-  }
-  return Math.max(.6, target)
-}
-
 export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], reduced: boolean): View {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' })
   if (!gl) throw new Error('Street view requires WebGL 2')
@@ -152,9 +138,19 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
   }
   scene.fog = new T.Fog(era === 'adwa' ? '#f8d9b6' : '#d1e3ea', city ? 62 : 42, city ? 258 : 180)
   const sun = new T.DirectionalLight('#fff2d4', 2.05)
-  sun.position.set(-70, 100, 45)
+  const shade = new T.Mesh(new T.PlaneGeometry(32, 32).rotateX(-Math.PI / 2),
+    new T.ShadowMaterial({ color: '#1c2039', opacity: era === 'assembly' ? .29 : .47, depthWrite: false }))
+  shade.receiveShadow = true
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFShadowMap
+  sun.castShadow = true
+  sun.shadow.mapSize.set(1024, 1024)
+  Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 90 })
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.radius = 2
+  sun.shadow.bias = -.00012
   const bounce = new T.HemisphereLight('#fff9ef', '#c0ac9c', 1.73)
-  scene.add(sky, terrain.root, sun, bounce)
+  scene.add(sky, terrain.root, sun, sun.target, shade, bounce)
   const cast = sites.flatMap(site => {
     if (site.kind !== 'talk' || site.seed === undefined) return []
     const actor = makePerson(site.seed, 'walk')
@@ -179,7 +175,7 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
   let width = 0, height = 0
   let rider: ReturnType<typeof makePerson> | undefined
   let appearance = ''
-  const focus = new T.Vector3()
+  const track = followCamera(camera, terrain.blocks, era, reduced)
   let glDisposed = false
 
   return {
@@ -206,16 +202,12 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
         appearance = look
       }
       rider.root.position.set(body.x, .05, body.z)
+      shade.position.set(body.x, .04, body.z)
+      sun.target.position.copy(shade.position)
+      sun.position.set(body.x - 21, 30, body.z + 13.5)
       rider.root.rotation.y = -body.heading
       rider.animate(time, body.speed, body.turn)
-      const sin = Math.sin(heading), cos = Math.cos(heading)
-      const ride = s.mode !== 'walk'
-      const desired = ride ? 5.2 : 3.9
-      const span = cameraDistance(body, sin, cos, desired, terrain.blocks)
-      camera.position.set(body.x - sin * span, (ride ? 2.55 : 2.23) + Math.max(0, 2 - span) * .46, body.z + cos * span)
-      const tilt = era === 'aksum' ? Math.max(0, Math.min(1, (17 - body.z) / 22)) : 0
-      focus.set(body.x + sin * 4, 1.23 + tilt * 3.95, body.z - cos * 4)
-      camera.lookAt(focus)
+      track(body, heading, s.mode, places, time)
       sky.position.copy(camera.position)
 
       for (const { actor, site } of cast) {
@@ -261,7 +253,7 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
         root.visible = distance(root.position, body) < 54
         if (root.visible) person.animate(t + i, city && !reduced ? 1.2 : 0, 0)
       })
-      traffic?.animate(t, body)
+      traffic?.animate(t, body, camera.position)
       train?.animate(t)
       past?.animate(time, s.done.includes(era))
       renderer.render(scene, camera)
@@ -269,6 +261,7 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
     dispose() {
       glDisposed = true
       release(scene)
+      sun.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
     },

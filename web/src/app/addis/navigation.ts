@@ -19,6 +19,22 @@ export const limit = (era: Era) => era === 'today' ? 238 : 34
 export const angle = (a: Point, b: Point) => Math.atan2(b.x - a.x, a.z - b.z)
 export const wrap = (radians: number) => Math.atan2(Math.sin(radians), Math.cos(radians))
 
+export function dropOff(site: Point): Pose {
+  const dx = site.x - Math.round(site.x / 100) * 100
+  const dz = site.z - Math.round(site.z / 100) * 100
+  const point = Math.abs(dx) <= Math.abs(dz)
+    ? { x: site.x - Math.sign(dx) * 2.4, z: site.z + 1.6 }
+    : { x: site.x + 1.6, z: site.z - Math.sign(dz) * 2.4 }
+  return { ...point, heading: angle(point, site) }
+}
+
+// Guides stay in the cycle lanes and use crossings. Free riding can go anywhere.
+export const trafficLanes: Block[] = streets.flatMap(road =>
+  [-250, -150, -50, 50, 150, 250].flatMap(center => [
+    { x: road, z: center, w: 10.3, d: 79 },
+    { x: center, z: road, w: 79, d: 10.3 },
+  ]))
+
 export function markers(s: Journey): Spot[] {
   if (s.era === 'today') return [
     ...residents.map((r): Spot => ({
@@ -111,11 +127,14 @@ export interface Motion extends Pose {
 }
 export const still = (pose: Pose): Motion => ({ ...pose, speed: 0, turn: 0 })
 
+export function topSpeed(mode: Mode, owned: Journey['owned']) {
+  return mode === 'walk' ? (owned.includes('shoes') ? 5.3 : 3.7)
+    : mode === 'bike' ? (owned.includes('gears') ? 11.2 : 8) : 16
+}
+
 export function move(body: Motion, mode: Mode, owned: Journey['owned'], thrust: number, steer: number,
   boost: boolean, elapsed: number, blocks: Block[], edge: number) {
-  const top = mode === 'walk' ? (owned.includes('shoes') ? 5.3 : 3.7)
-    : mode === 'bike' ? (owned.includes('gears') ? 11.2 : 8) : 16
-  const desired = thrust * (thrust < 0 ? 3.2 : top * (boost ? 1.38 : 1))
+  const desired = thrust * (thrust < 0 ? 3.2 : topSpeed(mode, owned) * (boost ? 1.38 : 1))
   const dt = Math.min(elapsed, 0.1)
   const accel = thrust === 0 || thrust * body.speed < 0 ? 30 : mode === 'moto' ? 13 : 10
   body.speed += Math.max(-dt * accel, Math.min(dt * accel, desired - body.speed))

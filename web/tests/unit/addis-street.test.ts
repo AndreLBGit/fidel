@@ -1,0 +1,61 @@
+import { PerspectiveCamera, Vector3 } from 'three'
+import { expect, it } from 'vitest'
+import { followCamera } from '../../src/app/addis/camera'
+import { makeCity } from '../../src/app/addis/city'
+import { controls, createDrive } from '../../src/app/addis/drive'
+import { begin, type Journey } from '../../src/app/addis/journey'
+import { dropOff, markers, still, walkable } from '../../src/app/addis/navigation'
+import { makeFleet } from '../../src/app/addis/traffic-engine'
+import { start, type Mode } from '../../src/app/addis/stories'
+
+const { blocks } = makeCity()
+const sites = markers(begin())
+
+it('drops riders on a clear surface facing each stop, with both people in frame', () => {
+  for (const site of sites) {
+    const pose = dropOff(site)
+    expect(walkable(pose, blocks, 238), site.name).toBe(true)
+    for (const [width, height] of [[390, 844], [1280, 720]] as const) {
+      const camera = new PerspectiveCamera(width < height ? 68 : 55, width / height, .065, 700)
+      const view = followCamera(camera, blocks, 'today', false)
+      view(still(pose), pose.heading, 'bike', sites, 0)
+      camera.updateMatrixWorld()
+      const here = new Vector3(pose.x, 1.48, pose.z).project(camera)
+      const there = new Vector3(site.x, 1.55, site.z).project(camera)
+      expect(Math.abs(here.x - there.x) * width / 2, site.name).toBeGreaterThan(65)
+      for (const point of [here, there]) {
+        expect(Math.abs(point.x), site.name).toBeLessThan(.88)
+        expect(Math.abs(point.y), site.name).toBeLessThan(.73)
+      }
+    }
+  }
+})
+
+it.each([
+  ['bike', 'lily', 'nahom', 20],
+  ['bike', 'spawn', 'saba', 60],
+  ['moto', 'spawn', 'dawit', 30],
+  ['moto', 'rahel', 'nahom', 30],
+  ['moto', 'lily', 'aksum', 60],
+  ['walk', 'dawit', 'eli', 10],
+] as const)('guides a %s from %s to %s through traffic at %i Hz', (mode: Mode, from, to, hz) => {
+  const origin = sites.find(site => site.id === from)
+  const target = sites.find(site => site.id === to)!
+  const s: Journey = { ...begin(), era: 'today', mode, follow: to, pose: origin ? dropOff(origin) : start }
+  const { advance, cars } = makeFleet()
+  const vehicles = cars.map(c => c.block)
+  const input = controls()
+  const engine = createDrive({
+    blocks, vehicles, draw: (_, body, __, time) => advance(time, body), dispose() {},
+  }, s, false)
+  engine.render(s, sites)
+  expect(engine.guide(target)).toBe(true)
+  let status
+  for (let i = 0; i < hz * 170 && !status; i++) {
+    status = engine.tick(s, sites, input, 1 / hz)
+    engine.render(s, sites)
+    if (!walkable(engine.pose(), vehicles, 238, .31)) throw new Error('A vehicle crossed the rider')
+  }
+  expect(status).toBe('arrived')
+  expect(engine.snapshot(sites).near?.id).toBe(to)
+})

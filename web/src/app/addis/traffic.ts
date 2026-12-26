@@ -50,6 +50,17 @@ function shadow() {
   return new THREE.MeshBasicMaterial({ map, color: 0x172331, transparent: true, opacity: 0.48, depthWrite: false })
 }
 
+function obstructsCamera(rider: Point, camera: Point, block: Block) {
+  const x = block.x - rider.x, z = block.z - rider.z
+  const w = block.w / 2 + .16, d = block.d / 2 + .16
+  const dx = camera.x - rider.x || 1e-8
+  const dz = camera.z - rider.z || 1e-8
+  const left = (x - w) / dx, right = (x + w) / dx
+  const front = (z - d) / dz, back = (z + d) / dz
+  return Math.max(0, Math.min(left, right), Math.min(front, back)) <
+    Math.min(1, Math.max(left, right), Math.max(front, back))
+}
+
 export function makeTraffic() {
   const root = new THREE.Group()
   const vehicles: Block[] = []
@@ -95,7 +106,7 @@ export function makeTraffic() {
     mesh.setMatrixAt(mesh.count++, world.multiplyMatrices(frame, part.matrix))
   }
 
-  function draw(rider: Point) {
+  function draw(rider: Point, camera?: Point) {
     vehicles.length = 0
     for (const mesh of batches) mesh.count = 0
     for (const car of cars) {
@@ -103,6 +114,7 @@ export function makeTraffic() {
       const distanceSq = (block.x - rider.x) ** 2 + (block.z - rider.z) ** 2
       if (distanceSq > 180 ** 2) continue
       if (distanceSq < 36 ** 2) vehicles.push(block)
+      if (camera && distanceSq < 12 ** 2 && obstructsCamera(rider, camera, block)) continue
       const { width, length, axle, radius } = models[model]
       frame.makeRotationY(yaw).setPosition(block.x, 0, block.z)
       const shell = shells.get(model)!
@@ -128,9 +140,9 @@ export function makeTraffic() {
   }
 
   draw(start)
-  function animate(time: number, rider: Point) {
+  function animate(time: number, rider: Point, camera?: Point) {
     advance(time, rider)
-    draw(rider)
+    draw(rider, camera)
   }
   return { root, animate, vehicles }
 }

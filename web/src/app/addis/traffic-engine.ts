@@ -72,7 +72,7 @@ function makeLanes() {
   return { lanes, junctions: junctions.flat() }
 }
 
-function drive(lane: Lane, car: Vehicle, ahead: Vehicle, rider: Point, time: number, dt: number) {
+function drive(lane: Lane, car: Vehicle, ahead: Vehicle, rider: Point & { speed?: number }, time: number, dt: number) {
   const { along, across, sign } = lane
   const { block } = car
   const { length, width, cruise, radius } = models[car.model]
@@ -90,7 +90,10 @@ function drive(lane: Lane, car: Vehicle, ahead: Vehicle, rider: Point, time: num
   const junction = lane.crossings[street + 2]!
   const line = sign * (street * 100 - position) - stopLine - bumper
   const green = Math.floor((time + junction.phase) / 9) % 2 === 0 ? 'x' : 'z'
-  if (line >= -1e-6 && (green !== along || (junction.occupied && junction.occupied !== along))) {
+  const yieldDistance = 24 + Math.abs(rider.speed ?? 0)
+  const crosswalk = Math.abs(rider[along] - street * 100) < yieldDistance &&
+    Math.abs(rider[across] - block[across]) < yieldDistance + 3.5
+  if (line >= -1e-6 && (crosswalk || green !== along || (junction.occupied && junction.occupied !== along))) {
     clearance = Math.min(clearance, line)
   }
 

@@ -5,7 +5,7 @@ import { href } from '../router'
 import { loadRide, saveRide } from '../store'
 import type { Ride } from '../db'
 import { begin, chooseRide, enter, leave, level, restored, type Journey } from './journey'
-import { angle, locationAt, markers, nearby, nextStop, objective, radius, still, type Spot } from './navigation'
+import { dropOff, locationAt, markers, nearby, nextStop, objective, radius, still, type Spot } from './navigation'
 import { distance, flashback, memories, type Past } from './stories'
 import { clearInputs, controls, createDrive, type Dashboard, type Drive } from './drive'
 import { Talk, Tune, Witness } from './Conversations'
@@ -164,11 +164,7 @@ function Adventure({ profile, initial, revision, failed }: {
     if (current.era === 'today') save({ ...current, follow: site.id })
     if (how === 'pin') return
     if (how === 'bus' && current.era === 'today') {
-      const vertical = Math.abs(site.x % 100) < 10 || Math.abs(site.x % 100) > 90
-      const offset = vertical ? { x: -Math.sign(site.x - Math.round(site.x / 100) * 100) * 2.4, z: 1.6 }
-        : { z: -Math.sign(site.z - Math.round(site.z / 100) * 100) * 2.4, x: 1.6 }
-      const pos = { x: site.x + offset.x, z: site.z + offset.z }
-      engine.place({ ...pos, heading: angle(pos, site) })
+      engine.place(dropOff(site))
       checkpoint()
       notify('Arrived · ' + locationAt(current.era, site).place)
     } else if (distance(here(), site) <= radius) interact(site)
