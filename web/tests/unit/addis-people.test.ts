@@ -15,6 +15,11 @@ function relative(root: Group, name: string, origin: string) {
   return root.getObjectByName(origin)!.worldToLocal(point(root, name))
 }
 
+function pose(root: Group) {
+  root.updateMatrixWorld(true)
+  return (root.children[0] as SkinnedMesh).skeleton.bones.map(bone => bone.matrixWorld.toArray())
+}
+
 function palette(root: Group) {
   const colors = new Set<number>()
   const color = new Color()
@@ -69,6 +74,107 @@ describe('Addis residents', () => {
     expect(right.y - left.y).toBeGreaterThan(.06)
     animate(1.22, 1.4, 0)
     expect(point(root, 'foot-1').y - point(root, 'foot1').y).toBeGreaterThan(.06)
+  })
+
+  it('blinks briefly and keeps both eyes open for the portrait', () => {
+    const { root, animate } = makePerson(1, 'walk')
+    const mesh = root.children[0] as SkinnedMesh
+    const face = root.getObjectByName('head')!
+    const colors = mesh.geometry.getAttribute('color')
+    const color = new Color()
+    const whites = []
+    for (let i = 0; i < colors.count; i++) {
+      if (color.fromBufferAttribute(colors, i).getHex() === 0xf6dfbd) whites.push(i)
+    }
+    const heights = []
+    for (let frame = 0; frame < 80; frame++) {
+      animate(frame / 20, 0, 0)
+      root.updateMatrixWorld(true)
+      const points = whites.map(i => face.worldToLocal(mesh.getVertexPosition(i, new Vector3()).applyMatrix4(mesh.matrixWorld)))
+      heights.push(new Box3().setFromPoints(points).getSize(new Vector3()).y)
+    }
+    expect(heights[10]).toBeGreaterThan(.01)
+    expect(Math.min(...heights)).toBeLessThan(.004)
+    expect(heights.filter(h => h < .01).length).toBeLessThan(5)
+    expect(heights.at(-1)).toBeCloseTo(heights[10]!, 5)
+  })
+
+  it('waves above the shoulder with the palm facing out and shifts weight on planted feet', () => {
+    const { root, animate } = makePerson(1, 'walk')
+    const foot = point(root, 'foot1')
+    const sideways: number[] = []
+    for (let frame = 0; frame <= 32; frame++) {
+      const elapsed = .6 + frame / 25
+      animate(13 + elapsed, 0, 0, { kind: 'wave', elapsed })
+      const wrist = point(root, 'hand1')
+      expect(wrist.y).toBeGreaterThan(point(root, 'shoulder1').y + .14)
+      expect(wrist.x).toBeGreaterThan(point(root, 'head').x + .21)
+      const palm = new Vector3(-1, 0, 0).transformDirection(root.getObjectByName('hand1')!.matrixWorld)
+      expect(palm.z).toBeLessThan(-.8)
+      expect(point(root, 'foot1')).toEqual(foot)
+      sideways.push(wrist.x)
+    }
+    const peaks = sideways.slice(1, -1).filter((x, i) => x > sideways[i]! && x > sideways[i + 2]!)
+    expect(peaks.length).toBeGreaterThanOrEqual(2)
+    expect(Math.max(...sideways) - Math.min(...sideways)).toBeGreaterThan(.14)
+    expect(Math.abs(point(root, 'head').x)).toBeGreaterThan(.02)
+  })
+
+  it('nods briefly and brings the right hand across the chest for a longer welcome', () => {
+    const { root, animate } = makePerson(7, 'walk')
+    const face = root.getObjectByName('head')!
+    const resting = point(root, 'head')
+    animate(8, 0, 0, { kind: 'nod', elapsed: .4 })
+    expect(face.rotation.x).toBeLessThan(-.24)
+    expect(point(root, 'head').z).toBeLessThan(resting.z - .03)
+    expect(point(root, 'hand1').y).toBeLessThan(1)
+    animate(8.8, 0, 0, { kind: 'nod', elapsed: 1.2 })
+    expect(Math.abs(face.rotation.x)).toBeLessThan(.05)
+    for (const elapsed of [.8, 1.6]) {
+      animate(9 + elapsed, 0, 0, { kind: 'welcome', elapsed })
+      const hand = relative(root, 'hand1', 'torso')
+      expect(hand.x).toBeLessThan(0)
+      expect(hand.x).toBeGreaterThan(-.09)
+      expect(hand.y).toBeGreaterThan(.34)
+      expect(hand.y).toBeLessThan(.44)
+      expect(hand.z).toBeLessThan(-.15)
+      expect(hand.z).toBeGreaterThan(-.2)
+      expect(point(root, 'head').z).toBeLessThan(resting.z - .04)
+    }
+  })
+
+  it.each(['wave', 'welcome', 'nod'] as const)('keeps both arms in reach throughout the %s and settles into idle', kind => {
+    const { root, animate } = makePerson(3, 'walk')
+    const idle = makePerson(3, 'walk')
+    const length = point(root, 'elbow1').distanceTo(point(root, 'hand1'))
+    let previous = point(root, 'hand1')
+    for (let frame = 0; frame <= 84; frame++) {
+      const elapsed = frame / 30
+      animate(elapsed, 0, 0, { kind, elapsed })
+      const wrist = point(root, 'hand1')
+      expect(wrist.distanceTo(previous)).toBeLessThan(.1)
+      previous = wrist
+      for (const s of [-1, 1]) {
+        const elbow = point(root, 'elbow' + s)
+        expect(elbow.distanceTo(point(root, 'shoulder' + s))).toBeCloseTo(length, 5)
+        expect(elbow.distanceTo(point(root, 'hand' + s))).toBeCloseTo(length, 5)
+        expect(point(root, 'hand' + s).distanceTo(point(root, 'head'))).toBeGreaterThan(.23)
+      }
+      if (frame === 0 || frame === 84) {
+        idle.animate(elapsed, 0, 0)
+        expect(pose(root)).toEqual(pose(idle.root))
+      }
+    }
+  })
+
+  it.each(['walk', 'bike', 'moto'] as const)('preserves the %s pose during travel', mode => {
+    const actor = makePerson(4, mode)
+    const control = makePerson(4, mode)
+    for (const [time, speed] of [[.5, 0], [.9, 1.7], [1.2, -4]] as const) {
+      actor.animate(time, speed, .6, { kind: 'wave', elapsed: time })
+      control.animate(time, speed, .6)
+      if (speed || mode !== 'walk') expect(pose(actor.root)).toEqual(pose(control.root))
+    }
   })
 
   it.each(['walk', 'bike', 'moto'] as const)('keeps %s poses finite, grounded and recolorable', mode => {
