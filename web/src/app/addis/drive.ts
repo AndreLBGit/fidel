@@ -2,7 +2,7 @@ import { angle, limit, move, nearby, objective, routeTo, still, topSpeed, lanesB
 import type { Block, Motion, Spot } from './navigation'
 import { distance, pastGate, start, type Point, type Pose } from './stories'
 import type { Journey } from './journey'
-import type { View } from './view'
+import type { Lens, View } from './view'
 
 export type Dashboard = {
   body: Motion
@@ -133,7 +133,8 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
       return !guiding && !body.speed && !body.turn && !input.keys.size && !input.stick.x && !input.stick.y &&
         Math.abs(wrap(heading - body.heading - input.look)) < .0005
     },
-    render: (s: Journey, sites: Spot[], replay?: number) => view.draw(s, body, sites, seconds, heading, replay),
+    render: (s: Journey, sites: Spot[], replay?: number, lens?: Lens) =>
+      view.draw(s, body, sites, seconds, heading, replay, lens),
     dispose: view.dispose,
   }
 }

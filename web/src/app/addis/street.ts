@@ -7,7 +7,7 @@ import { makeTraffic, makeTrain } from './traffic'
 import { coats } from './journey'
 import { angle, objective, streets, type Spot } from './navigation'
 import { distance, type Era } from './stories'
-import { broadcastCamera, followCamera } from './camera'
+import { broadcastCamera, followCamera, photoCamera } from './camera'
 import type { View } from './view'
 
 function release(root: T.Object3D) {
@@ -200,7 +200,7 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
 
   return {
     blocks: terrain.blocks, vehicles: traffic?.vehicles,
-    draw(s, body, places, time, heading, replay) {
+    draw(s, body, places, time, heading, replay, lens) {
       if (glDisposed) return
       const w = canvas.clientWidth, h = canvas.clientHeight
       if (!w || !h) return
@@ -230,8 +230,13 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
       } else sun.position.set(body.x - 21, 30, body.z + 13.5)
       rider.root.rotation.y = -body.heading
       rider.animate(reduced && !body.speed ? 0 : time, body.speed, body.turn)
-      rider.root.visible = replay === undefined
-      if (replay !== undefined && era !== 'today') broadcastCamera(camera, era, replay)
+      rider.root.visible = replay === undefined && (!lens || lens.portrait)
+      if (camera.zoom !== (lens?.zoom ?? 1)) {
+        camera.zoom = lens?.zoom ?? 1
+        camera.updateProjectionMatrix()
+      }
+      if (lens) photoCamera(camera, body, terrain.blocks, lens)
+      else if (replay !== undefined && era !== 'today') broadcastCamera(camera, era, replay)
       else track(body, heading, s.mode, places, time)
       sky.position.copy(camera.position)
 
@@ -256,7 +261,7 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
             glow.position.y -= blend
           }
           member.greetAt ??= time
-          if (greeting.show(camera, site, kind, s.hints, w, h)) speaking = site.id
+          if (!lens && greeting.show(camera, site, kind, s.hints, w, h)) speaking = site.id
         }
         const gesture = reduced || member.greetAt === null ? undefined : { kind, elapsed: time - member.greetAt }
         actor.animate(reduced ? 0 : time + site.x, 0, 0, gesture)
@@ -275,7 +280,7 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
           }
         }
         const dist = distance(site, body)
-        pin.group.visible = replay === undefined && site.id !== speaking && dist <= 60 && dist > .55
+        pin.group.visible = !lens && replay === undefined && site.id !== speaking && dist <= 60 && dist > .55
         if (!pin.group.visible) continue
         pin.group.position.set(site.x, pin.height + (reduced ? 0 : .075 * Math.sin(time * 2.4)), site.z)
         pin.group.quaternion.copy(camera.quaternion)

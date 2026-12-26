@@ -163,6 +163,7 @@ web/src/app/account.ts
 web/src/app/addis/Addis.tsx
 web/src/app/addis/Conversations.tsx
 web/src/app/addis/Journal.tsx
+web/src/app/addis/Postcard.tsx
 web/src/app/addis/addis.css
 web/src/app/addis/atlas-art.ts
 web/src/app/addis/atlas-city.ts
@@ -254,6 +255,7 @@ web/tests/e2e/a11y.spec.ts
 web/tests/e2e/addis-art.spec.ts
 web/tests/e2e/addis-clues.spec.ts
 web/tests/e2e/addis-history.spec.ts
+web/tests/e2e/addis-photo.spec.ts
 web/tests/e2e/addis-save.spec.ts
 web/tests/e2e/addis-social.spec.ts
 web/tests/e2e/addis.spec.ts

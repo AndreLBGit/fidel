@@ -6,6 +6,7 @@ import { streets, type Spot } from './navigation'
 import type { Dashboard } from './drive'
 
 const glyphs = {
+  camera: 'M2 7h5l2-3h6l2 3h5v13H2zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   moon: 'M20.5 13A9 9 0 0 1 11 3.5 8.7 8.7 0 1 0 20.5 13Z',
   sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
   bike: 'M5 18a3.5 3.5 0 1 1 0-7 3.5 3.5 0 1 1 0 7Zm14 0a3.5 3.5 0 1 1 0-7 3.5 3.5 0 1 1 0 7ZM5 14.5 9 7l3 7.5 4-7.5h-7m-2-2h3m2 9.5H5M14 4h2l3 10.5',

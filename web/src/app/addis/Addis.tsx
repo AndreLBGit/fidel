@@ -10,11 +10,12 @@ import { distance, flashback, memories, type Past } from './stories'
 import { clearInputs, controls, createDrive, type Dashboard, type Drive } from './drive'
 import { Moment, Talk, Tune, Witness } from './Conversations'
 import { HowTo, Journal, MapPanel } from './Journal'
+import { Postcard } from './Postcard'
 import { Pin, Radar, SaveAlert, SaveState, Symbol } from './ui'
 import type { View, ViewMode } from './view'
 import './addis.css'
 
-type Overlay = { kind: 'map' | 'journal' | 'help' | 'event' | 'clue' | 'moment' } | { kind: 'tune'; era: Past } | { kind: 'talk'; id: string }
+type Overlay = { kind: 'map' | 'journal' | 'help' | 'event' | 'clue' | 'moment' | 'camera' } | { kind: 'tune'; era: Past } | { kind: 'talk'; id: string }
 
 export default function Addis({ profile }: { profile: string | null }) {
   const [loaded, setLoaded] = useState<{ ride: Journey; revision?: string; failed?: boolean }>()
@@ -34,6 +35,7 @@ function Adventure({ profile, initial, revision, failed }: {
 }) {
   const [s, update] = useState(initial)
   const [panel, overlay] = useState<Overlay | null>(null)
+  const photo = useRef(false)
   const [mode, viewMode] = useState<ViewMode>('street')
   const [reduced, reduce] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const evening = s.era === 'today' && !!s.evening
@@ -116,6 +118,7 @@ function Adventure({ profile, initial, revision, failed }: {
     stop()
     if (p) checkpoint()
     paused.current = !!p
+    photo.current = p?.kind === 'camera'
     replay.current = p?.kind === 'moment' ? 0 : undefined
     overlay(p)
   }
@@ -205,6 +208,7 @@ function Adventure({ profile, initial, revision, failed }: {
       if (!active) return
       checkpoint()
       if (mode === 'street') {
+        if (photo.current) close()
         notify('Street view unavailable. Switched to aerial view.')
         viewMode('atlas')
       } else setFatal(true)
@@ -296,6 +300,7 @@ function Adventure({ profile, initial, revision, failed }: {
       }
       if (e.repeat) return
       if (k === 'm') show({ kind: 'map' })
+      if (k === 'p' && mode === 'street') show({ kind: 'camera' })
       if (k === 'j') show({ kind: 'journal' })
       if (k === 'escape' || k === '?') show({ kind: 'help' })
       if (k === 'e') interact()
@@ -315,7 +320,7 @@ function Adventure({ profile, initial, revision, failed }: {
       window.removeEventListener('pagehide', reset)
       document.removeEventListener('visibilitychange', reset)
     }
-  }, [])
+  }, [mode])
 
   function stick(e: JSX.TargetedPointerEvent<HTMLButtonElement>) {
     const el = e.currentTarget
@@ -343,8 +348,8 @@ function Adventure({ profile, initial, revision, failed }: {
     }} onPointerMove={e => {
       if (angleDrag.current !== undefined) input.current.look = (angleDrag.current - e.clientX) * .009
     }} onLostPointerCapture={() => { angleDrag.current = undefined; input.current.look = 0 }} />
-    <div class="ride-shade" />
-    {panel?.kind !== 'moment' && <div class="ride-top">
+    {panel?.kind !== 'camera' && <div class="ride-shade" />}
+    {panel?.kind !== 'moment' && panel?.kind !== 'camera' && <div class="ride-top">
       <a class="ride-circle" href={href()} aria-label="Exit to Fidel" title="Exit to Fidel" onClick={checkpoint}><Symbol name="back" /></a>
       <div class="ride-location"><b>{at.place}</b><span lang="am">{at.am}</span>{!today && <span>{flashback(s.era).date}</span>}</div>
       <button class="ride-level" onClick={() => show({ kind: 'journal' })}>
@@ -352,7 +357,12 @@ function Adventure({ profile, initial, revision, failed }: {
       </button>
       <button class="ride-circle" aria-label="How to play" onClick={() => show({ kind: 'help' })}><Symbol name="gear" /></button>
     </div>}
-    {panel?.kind === 'moment' && s.era !== 'today'
+    {panel?.kind === 'camera'
+      ? <Postcard place={at} close={close} draw={lens => {
+          drive.current?.render(state.current, allSites.current, undefined, lens)
+          return mount.current?.querySelector('canvas') ?? null
+        }} />
+      : panel?.kind === 'moment' && s.era !== 'today'
       ? <Moment story={flashback(s.era)} close={close} repeat={reduced ? undefined : () => { replay.current = 0 }}
         leave={() => transfer()} />
       : !ready ? <div class="ride-loading" role="status">{fatal ? <>
@@ -376,6 +386,8 @@ function Adventure({ profile, initial, revision, failed }: {
         <span class="ride-map-key">City map</span>
       </button>
       <div class="ride-under">
+        {mode === 'street' && <button class="ride-circle" aria-label="Photo mode" title="Photo mode · P"
+          aria-keyshortcuts="P" onClick={() => show({ kind: 'camera' })}><Symbol name="camera" /></button>}
         <div class="ride-tach"><b>{Math.round(Math.abs(dash.body.speed) * 3.6)}</b><small>km/h</small></div>
         {today && <button class="ride-circle" aria-label={onFoot ? 'Ride bicycle' : s.mode === 'bike' && s.owned.includes('motor') ? 'Ride motorcycle' : 'Dismount'}
           title="Change ride · B" onClick={swapRide}><Symbol name={onFoot ? 'bike' : s.mode === 'bike' && s.owned.includes('motor') ? 'moto' : 'walk'} /></button>}

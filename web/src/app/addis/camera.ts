@@ -1,4 +1,5 @@
 import { Vector3, type PerspectiveCamera } from 'three'
+import type { Lens } from './view'
 import { angle, nearby, wrap, type Block, type Motion, type Spot } from './navigation'
 import { distance, type Era, type Mode, type Point } from './stories'
 
@@ -73,6 +74,19 @@ export function followCamera(camera: PerspectiveCamera, blocks: Block[], era: Er
     const ahead = Math.max(.35, depth - lift * 1.6)
     focus.set(body.x + Math.sin(gaze) * ahead, 1.23 + tilt * 1.85 - lift * .18, body.z - Math.cos(gaze) * ahead)
     camera.lookAt(focus)
+  }
+}
+
+export function photoCamera(camera: PerspectiveCamera, body: Motion, blocks: Block[], lens: Lens) {
+  const yaw = body.heading + lens.yaw
+  const sin = Math.sin(yaw), cos = Math.cos(yaw)
+  if (lens.portrait) {
+    const radius = cameraDistance(body, -sin, -cos, 3.4, blocks)
+    camera.position.set(body.x + sin * radius, Math.max(.38, 1.55 - Math.sin(lens.pitch) * radius), body.z - cos * radius)
+    camera.lookAt(body.x, radius < 1.5 ? 1.52 : 1.05, body.z)
+  } else {
+    camera.position.set(body.x, 1.68, body.z)
+    camera.lookAt(body.x + sin, 1.68 + Math.tan(lens.pitch), body.z - cos)
   }
 }
 

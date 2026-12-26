@@ -247,6 +247,7 @@ export function HowTo({ close, view, setView, reduced, setReduced }: Close & {
       <dt>Talk</dt><dd>Press E or tap the prompt nearby. Listen before you answer.</dd>
       <dt>Map</dt><dd>M selects a destination. Guide me travels there. Steer to take over.</dd>
       <dt>Gear</dt><dd>J opens your journal. B switches between walking and riding.</dd>
+      {view === 'street' && <><dt>Camera</dt><dd>Tap the camera or press P. Drag or use the arrows to frame a postcard.</dd></>}
     </dl>
     <div class="ride-actions">
       <button class="ride-secondary" onClick={() => setView(view === 'atlas' ? 'street' : 'atlas')}>

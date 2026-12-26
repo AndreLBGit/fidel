@@ -601,3 +601,59 @@
 @media (max-width: 380px) {
   .ride .ride-subtitles button { padding-inline: 12px; font-size: 14px; }
 }
+
+.ride-photo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--pad-t) max(var(--pad-x), env(safe-area-inset-right)) var(--pad-b) max(var(--pad-x), env(safe-area-inset-left));
+  outline: none;
+}
+.ride-photo .ride-reel, .ride-camera-controls { position: relative; }
+.ride-photo .ride-reel { pointer-events: none; }
+.ride-photo .ride-reel button { pointer-events: auto; }
+.ride-photo .ride-reel span { background: var(--ride-glass); padding: 10px 16px; border-radius: 24px; }
+.ride-framing { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+.ride-framing:active { cursor: grabbing; }
+.ride-framing::after {
+  position: absolute;
+  content: "";
+  inset: 13% 8% 17%;
+  border: 1px solid #fff9;
+  background: linear-gradient(90deg, transparent 33%, #fff5 33%, transparent 33.3%, transparent 66%, #fff5 66%, transparent 66.3%),
+    linear-gradient(transparent 33%, #fff5 33%, transparent 33.3%, transparent 66%, #fff5 66%, transparent 66.3%);
+}
+.ride-camera-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  background: var(--ride-glass);
+  border-radius: 34px;
+  padding: 7px 14px;
+  color: white;
+}
+.ride-camera-controls label { display: grid; justify-items: center; font-size: 13px; font-weight: bold; }
+.ride-camera-controls input { accent-color: var(--ride-gold); width: clamp(55px, 18vw, 108px); height: 26px; }
+.ride .ride-camera-controls button, .ride .ride-camera-controls a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  border-radius: 28px;
+  padding: 0 12px;
+}
+.ride .ride-camera-controls .ride-shutter {
+  width: 52px;
+  height: 52px;
+  background: white;
+  color: var(--ride-ink);
+  box-shadow: inset 0 0 0 3px white, inset 0 0 0 6px var(--ride-ink);
+}
+.ride .ride-camera-controls .ride-primary { text-decoration: none; background: var(--ride-gold); color: var(--ride-ink); }
+.ride-print { position: absolute; inset: 0; width: 100%; height: 100%; padding: 80px 14px 104px; object-fit: contain; background: #091c20eb; }
