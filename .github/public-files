@@ -179,6 +179,7 @@ web/src/app/addis/city-streets.ts
 web/src/app/addis/city-windows.ts
 web/src/app/addis/city.ts
 web/src/app/addis/drive.ts
+web/src/app/addis/fitting.ts
 web/src/app/addis/greeting.ts
 web/src/app/addis/journey.ts
 web/src/app/addis/navigation.ts
@@ -191,6 +192,7 @@ web/src/app/addis/people-style.ts
 web/src/app/addis/people-vehicles.ts
 web/src/app/addis/people.ts
 web/src/app/addis/pins.ts
+web/src/app/addis/rider-style.ts
 web/src/app/addis/stories.ts
 web/src/app/addis/street.ts
 web/src/app/addis/traffic-engine.ts

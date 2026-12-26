@@ -1,5 +1,6 @@
 import { Color, type Bone } from 'three'
 import { type Figure, sides, tau } from './people-geometry'
+import { riderStyles } from './rider-style'
 
 const hair = 0x211921
 const gold = 0xf5b642
@@ -10,7 +11,11 @@ const red = 0xb62f31
 type Hair = 'fade' | 'braids' | 'puff' | 'beard' | 'scarf' | 'coils' | 'silver' | 'bald'
 type Look = [hair: Hair, skin: number, top: number, pants: number, trim: number, height: number, cut: 'sport' | 'coat' | 'tunic' | 'wrap']
 
-const courier: Look = ['fade', 0x8d4a30, 0xef661e, ink, gold, 1, 'sport']
+function courier(styleIndex: number): Look {
+  const { style, skin } = riderStyles[styleIndex] ?? riderStyles[0]
+  return [style, skin, 0xef661e, ink, gold, 1, 'sport']
+}
+
 const neighbours: Look[] = [
   ['braids', 0x844029, teal, 0x283b59, gold, .95, 'tunic'],
   ['beard', 0x713722, 0x31549c, 0xba915b, cream, 1.05, 'coat'],
@@ -25,10 +30,10 @@ const neighbours: Look[] = [
 ]
 const elders: Hair[] = ['scarf', 'beard', 'silver', 'braids', 'bald', 'coils']
 
-export function appearance(seed: number, jacket?: string) {
+export function appearance(seed: number, jacket?: string, styleIndex = 0) {
   const historical = seed >= 11 && seed <= 16
   const index = (seed - 1) % neighbours.length
-  const [style, skin, top, pants, trim, height, cut] = seed === 0 ? courier : neighbours[index]!
+  const [style, skin, top, pants, trim, height, cut] = seed === 0 ? courier(styleIndex) : neighbours[index]!
   const crowd = seed > 16
   const colors = crowd ? neighbours[Math.floor(seed / 7) % neighbours.length]! : null
   const coat = historical ? 0xfff7e4 : colors?.[2] ?? top

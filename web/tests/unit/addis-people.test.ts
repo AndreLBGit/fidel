@@ -1,13 +1,14 @@
-import { Box3, Color, Mesh, SkinnedMesh, Vector3, type Group } from 'three'
+import { Box3, Color, Mesh, SkinnedMesh, Vector3, type Camera, type Group, type Object3D, type Scene } from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import { makePerson } from '../../src/app/addis/people'
+import { riderStyles } from '../../src/app/addis/rider-style'
 
 function bounds(root: Group) {
   root.updateMatrixWorld(true)
   return new Box3().setFromObject(root, true)
 }
 
-function point(root: Group, name: string) {
+function point(root: Object3D, name: string) {
   return root.getObjectByName(name)!.getWorldPosition(new Vector3())
 }
 
@@ -28,6 +29,83 @@ function palette(root: Group) {
   for (let i = 0; i < attribute.count; i++) colors.add(color.fromBufferAttribute(attribute, i).getHex())
   return colors
 }
+
+describe('Rider styles', () => {
+  it.each(['walk', 'bike', 'moto'] as const)('keeps the jacket, pack and %s motion in every style', mode => {
+    const original = makePerson(0, mode)
+    original.animate(.83, 1.6, .4)
+    expect(palette(original.root)).toContain(0x8d4a30)
+    for (const [index, style] of riderStyles.entries()) {
+      const rider = makePerson(0, mode, '#127b74', index)
+      const colors = palette(rider.root)
+      expect(colors, style.name).toContain(style.skin)
+      expect(colors, style.name).toContain(0x127b74)
+      expect(colors, style.name).toContain(0x913f30)
+      if (mode === 'moto') {
+        expect(colors).toContain(0x73c6cc)
+        expect(colors).not.toContain(0xf6dfbd)
+      } else {
+        expect(colors).toContain(0xf6dfbd)
+      }
+      rider.animate(.83, 1.6, .4)
+      for (const joint of ['shoulder1', 'foot1', 'hand-1', 'head']) {
+        expect(point(rider.root, joint), style.name).toEqual(point(original.root, joint))
+      }
+    }
+  })
+
+  it('ignores the rider style for neighbours, historical figures and the crowd', () => {
+    for (const seed of [1, 4, 12, 19]) {
+      const original = makePerson(seed, 'walk').root
+      const styled = makePerson(seed, 'walk', undefined, 3).root
+      expect(palette(styled)).toEqual(palette(original))
+      expect(bounds(styled)).toEqual(bounds(original))
+    }
+  })
+
+  it('frames each hairstyle and both shoulders, then releases the portrait on replacement or close', async () => {
+    const render = vi.fn<(scene: Scene, camera: Camera) => void>()
+    vi.doMock('three', async original => ({
+      ...await original<typeof import('three')>(),
+      WebGLRenderer: class {
+        render = render
+        setPixelRatio() {}
+        setSize() {}
+        dispose() {}
+        forceContextLoss() {}
+      },
+    }))
+    const { makeFitting } = await import('../../src/app/addis/fitting')
+    vi.doUnmock('three')
+    const getContext = vi.fn().mockReturnValueOnce(null).mockReturnValue({})
+    const canvas = { getContext } as unknown as HTMLCanvasElement
+    expect(() => makeFitting(canvas)).toThrow(/WebGL/)
+    const mirror = makeFitting(canvas)
+    const disposed = vi.fn()
+    for (const [index, style] of riderStyles.entries()) {
+      mirror.draw(index, '#127b74', 0)
+      expect(disposed).toHaveBeenCalledTimes(index)
+      const [scene, camera] = render.mock.lastCall!
+      camera.updateMatrixWorld()
+      const mesh = scene.getObjectByProperty('isSkinnedMesh', true) as SkinnedMesh
+      mesh.geometry.addEventListener('dispose', disposed)
+      const crown = new Box3().setFromObject(mesh, true).max.project(camera)
+      expect(crown.y, style.name).toBeGreaterThan(.8)
+      expect(crown.y, style.name).toBeLessThan(1)
+      for (const joint of ['head', 'shoulder1', 'shoulder-1']) {
+        const pos = point(mesh, joint).project(camera)
+        expect(Math.max(Math.abs(pos.x), Math.abs(pos.y), Math.abs(pos.z)), style.name).toBeLessThan(1)
+      }
+      expect(point(mesh, 'shoulder1').project(camera).x).toBeLessThan(0)
+      mirror.draw(index, '#127b74', Math.PI)
+      expect(point(mesh, 'shoulder1').project(camera).x).toBeGreaterThan(0)
+      expect(disposed).toHaveBeenCalledTimes(index)
+    }
+    mirror.dispose()
+    expect(disposed).toHaveBeenCalledTimes(riderStyles.length)
+    expect(render).toHaveBeenCalledTimes(riderStyles.length * 2)
+  })
+})
 
 describe('Addis residents', () => {
   it('stands on the pavement at human scale and preserves caller placement', () => {
