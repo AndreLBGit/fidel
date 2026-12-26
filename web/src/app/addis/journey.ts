@@ -1,4 +1,4 @@
-import { flashback, memories, pastGate, residents, start } from './stories'
+import { flashback, memories, pastGate, residents, signOff, start } from './stories'
 import type { Mode, Past, Pose, Resident, Task } from './stories'
 
 export const gear = [
@@ -39,6 +39,11 @@ export function begin(): Journey {
 
 export const level = (s: Journey) => 1 + Math.floor(s.earned / 50)
 export const restored = (s: Journey) => memories.filter(m => s.done.includes(m.id))
+
+export function readyToBroadcast(s: Journey) {
+  return !s.done.includes(signOff.id) && memories.every(m => s.done.includes(m.id))
+}
+
 export function meetup(s: Journey, person: Resident) {
   const outing = person.outing
   if (outing && s.invitations?.[person.id] && !s.done.includes(outing.task.id)) return outing
@@ -46,7 +51,16 @@ export function meetup(s: Journey, person: Resident) {
 
 export function firstOpen(s: Journey, id: string) {
   const person = residents.find(n => n.id === id)
-  if (person) return person.tasks.find(t => !s.done.includes(t.id)) ?? meetup(s, person)?.task
+  if (!person) return
+  if (id === 'hana' && readyToBroadcast(s)) return signOff
+  const next = person.tasks.find(t => !s.done.includes(t.id)) ?? meetup(s, person)?.task
+  if (id === 'hana' && next && memories.some(m => s.done.includes(m.id))) {
+    if (next.id === 'hello') return { ...next,
+      line: 'We have a recording for our listeners. I’m Hana. Can you open the show with a greeting?',
+      reply: 'Now that’s a welcome! People all over the city can hear us.' }
+    if (next.id === 'learning') return { ...next, reply: 'Our listeners will be proud. Every conversation makes the next one easier.' }
+  }
+  return next
 }
 
 export function canInvite(s: Journey, person: Resident) {

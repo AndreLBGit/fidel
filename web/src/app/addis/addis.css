@@ -331,6 +331,18 @@
 .ride-bond i { height: 6px; width: 8px; background: #e4d6c2; border-radius: 3px; }
 .ride-bond i.filled { background: #c85842; }
 .ride-quote { line-height: 1.4; }
+.ride-final {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 16px 4px;
+  margin-top: 16px;
+  background: #123b39;
+  color: #ffda80;
+  border-radius: 16px;
+}
+.ride-final span { display: grid; justify-items: center; font-size: 13px; }
+.ride-final b { color: white; margin-top: 7px; }
+.ride-final img { width: 58px; aspect-ratio: 1; border-radius: 50%; background: #e6be76; }
 .ride-choice, .ride-said {
   display: flex;
   align-items: center;

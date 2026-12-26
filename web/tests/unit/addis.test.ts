@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildContent } from '../../plugins/content'
-import { residents, memories } from '../../src/app/addis/stories'
-import { answer, begin, chooseRide, enter, finishMemory, invite, leave, meetup, rehearse, relationship, upgrade } from '../../src/app/addis/journey'
+import { residents, memories, signOff } from '../../src/app/addis/stories'
+import { answer, begin, chooseRide, enter, finishMemory, invite, leave, meetup, question, readyToBroadcast, rehearse, relationship, upgrade } from '../../src/app/addis/journey'
 
 describe('A ride through Addis', () => {
   it('can lose game XP, recover, and become a friend without farming a greeting', () => {
@@ -98,9 +98,27 @@ describe('A ride through Addis', () => {
     expect(reply.state.bonds[person.id]).toBe(6)
   })
 
+  it('can put the show on air once, including when Hana was not visited first', () => {
+    let s = begin()
+    for (const story of [...memories].reverse()) {
+      expect(readyToBroadcast(s)).toBe(false)
+      const response = answer(enter(s, story.id), story.id, story.task.answer)
+      s = leave(finishMemory(response.state, story.correct).state)
+    }
+    expect(readyToBroadcast(s)).toBe(true)
+    expect(question(s, 'hana')).toBe(signOff)
+    const miss = answer(s, 'hana', 42)
+    expect(miss.xp).toBe(-3)
+    const result = answer(miss.state, 'hana', signOff.answer)
+    expect(result).toMatchObject({ right: true, xp: 12, fidel: 2 })
+    expect(readyToBroadcast(result.state)).toBe(false)
+    expect(answer(result.state, 'hana', signOff.answer).state).toBe(result.state)
+    expect(question(result.state, 'hana')?.reply).not.toContain('missing')
+  })
+
   it('has three distinct, playable curriculum replies for every encounter', () => {
     const content = buildContent()
-    const tasks = [...residents.flatMap(r => r.outing ? [...r.tasks, r.outing.task] : r.tasks), ...memories.map(m => m.task)]
+    const tasks = [signOff, ...residents.flatMap(r => r.outing ? [...r.tasks, r.outing.task] : r.tasks), ...memories.map(m => m.task)]
     const ids = [...tasks.map(t => t.id), ...memories.map(m => m.id)]
     expect(new Set(ids).size).toBe(ids.length)
     for (const t of tasks) {

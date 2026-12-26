@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'preact/hooks'
 import { playContent, playing, stop } from '../audio'
 import { requireContent } from '../store'
 import { answer, bondLabel, canInvite, finishMemory, invite, question, rehearse, relationship, type Invitation, type Journey, type Outcome } from './journey'
-import { contact, flashback, memories, type Memory } from './stories'
+import { contact, flashback, memories, signOff, type Memory } from './stories'
 import { Panel, SaveState, Symbol } from './ui'
 
 interface SceneProps {
@@ -36,7 +36,7 @@ function Changes({ result }: { result: Outcome }) {
 }
 
 export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; guide: () => void }) {
-  const [feedback, setFeedback] = useState<{ result: Outcome; phrase: number; text: string } | null>(null)
+  const [feedback, setFeedback] = useState<{ result: Outcome; phrase: number; text: string; taskId: string } | null>(null)
   const [practice, setPractice] = useState<number>()
   const [show, setShow] = useState(s.hints)
   const content = requireContent()
@@ -62,7 +62,7 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
     const result = practice === undefined ? answer(s, id, phrase) : rehearse(s, id, practice, phrase)
     const date = outing && task.id === outing.task.id && s.invitations?.[id] === 'date'
     const reply = date && (result.state.bonds[id] ?? 0) >= 5 ? outing.dateReply : task.reply
-    setFeedback({ phrase, result, text: result.right ? reply : task.tip })
+    setFeedback({ phrase, result, taskId: task.id, text: result.right ? reply : task.tip })
     save(result.state, result.fidel)
   }
   const status = resident ? relationship(s, resident) : bondLabel(bond)
@@ -84,6 +84,7 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
     setPractice(0)
     setFeedback(null)
   }
+  const broadcast = feedback?.taskId === signOff.id && feedback.result.right
   const finished = !!resident && !pending
   const reunion = outing && bond < 5
     ? 'I’m glad you stopped by. Let’s try a few more phrases together.'
@@ -101,7 +102,7 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
       </div>
     </div>
     {feedback ? <>
-      <h3 ref={response} tabIndex={-1}>{feedback.result.right ? 'That works!' : 'Try a different phrase'}</h3>
+      <h3 ref={response} tabIndex={-1}>{broadcast ? 'Echoes of Addis · On air' : feedback.result.right ? 'That works!' : 'Try a different phrase'}</h3>
       <div class="ride-said">
         <span><strong lang="am">{read(feedback.phrase).amharic}</strong>
           <small>{read(feedback.phrase).transliteration} · {read(feedback.phrase).english}</small></span>
@@ -109,6 +110,10 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
       </div>
       <p>{feedback.result.right ? '“' + feedback.text + '”' : feedback.text}</p>
       <Changes result={feedback.result} />
+      {broadcast && <div class="ride-final">
+        {memories.map(m => <span key={m.id}><img src={import.meta.env.BASE_URL + 'addis/' + m.id + '.webp'} alt={m.voice} />
+          <b>{m.place}</b>{m.date.slice(-4)}</span>)}
+      </div>}
       <div class="ride-actions">
         {!feedback.result.right || more || practice !== undefined
           ? <button class="ride-primary" onClick={advance}>
@@ -118,6 +123,7 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
         <button class="ride-secondary" onClick={close}>Back to {story ? story.place : 'Addis'}</button>
       </div>
     </> : task ? <>
+      {task.id === signOff.id && <div class="ride-eyebrow"><Symbol name="radio" /> Live from Addis · Final broadcast</div>}
       {practice !== undefined && <p class="ride-note">Practice {practice + 1} of {resident?.tasks.length} · Only your bond changes.</p>}
       <p class="ride-quote">“{task.line}”</p>
       <h3>{task.goal}</h3>

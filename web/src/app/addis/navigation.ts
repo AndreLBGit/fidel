@@ -1,4 +1,4 @@
-import { firstOpen, meetup, type Journey } from './journey'
+import { firstOpen, meetup, readyToBroadcast, type Journey } from './journey'
 import { contact, distance, flashback, memories, pastEvent, pastGate, pastGuide, residents } from './stories'
 import type { Era, Mode, Point, Pose } from './stories'
 
@@ -63,6 +63,7 @@ export function objective(s: Journey, sites: Spot[]) {
 
 export function nextStop(s: Journey, current: string): string | null {
   const stations = markers(s)
+  if (s.era === 'today' && readyToBroadcast(s)) return 'hana'
   if (current === 'hana' && s.done.includes('learning') && !s.done.includes('assembly')) return 'assembly'
   const nearbyStory = memories.find(m => m.near === current && !s.done.includes(m.id))
   if (nearbyStory) return nearbyStory.id

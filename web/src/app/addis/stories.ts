@@ -249,8 +249,16 @@ export const memories: Memory[] = [
 
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 export const flashback = (era: Past) => memories.find(m => m.id === era)!
+export const signOff: Task = {
+  id: 'sign-off', goal: 'Promise the listeners you’ll meet again',
+  line: 'The red light is on. All of Addis just heard the news from Adwa, the charter at Africa Hall and the last stone in Aksum. The final words are yours.',
+  options: [42, 125, 12], answer: 125,
+  tip: 'ሌላ ጊዜ means “another time”. Look for a promise about the future.',
+  reply: 'And we’re off the air! Three voices, three moments. You brought them all home.',
+}
+
 export const gamePhrases = [...new Set([
-  1, 4, 75,
+  1, 4, 75, ...signOff.options,
   ...residents.flatMap(r => r.tasks.flatMap(t => t.options).concat(r.outing?.task.options ?? [])),
   ...memories.flatMap(m => m.task.options),
 ])]

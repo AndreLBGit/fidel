@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { cacheAudio, clipPath } from '../audio'
-import { chooseRide, coats, firstOpen, gear, level, meetup, relationship, restored, upgrade, type Journey } from './journey'
-import { contact, distance, gamePhrases, memories, residents, type Point } from './stories'
+import { chooseRide, coats, firstOpen, gear, level, meetup, readyToBroadcast, relationship, restored, upgrade, type Journey } from './journey'
+import { contact, distance, gamePhrases, memories, residents, signOff, type Point } from './stories'
 import { mapPins } from './pins'
 import { streets, type Spot } from './navigation'
 import { Panel, Pin, Symbol } from './ui'
@@ -152,7 +152,12 @@ export function Journal({ s, close, save, go }: Close & {
       })}</div>
     </> : <>
       <h3>{collected.length} of {memories.length} broadcasts restored</h3>
-      <p class="ride-note">Find a radio, talk to a witness and record the event. The characters are fictional. Follow the sources to read about the history.</p>
+      {s.done.includes(signOff.id) ? <p><Symbol name="radio" /> On air · You and Hana shared all three recordings with Addis.</p>
+        : readyToBroadcast(s) ? <div class="ride-actions">
+          {s.era === 'today' ? <button class="ride-primary" onClick={() => go('hana')}>Join Hana on air</button>
+            : <p>Return to Addis to join Hana on air.</p>}
+        </div> : <p class="ride-note">Find each radio, talk to a witness and record the event. Then take the three recordings back to Hana.</p>}
+      <p class="ride-note">The characters are fictional. Read the sources for the history behind each broadcast.</p>
       {memories.map(m => <section key={m.id} class="ride-entry">
         <div class="ride-eyebrow">{m.date} · {m.place}</div>
         <h3>{m.title}</h3><p>{s.done.includes(m.id) ? m.result : m.briefing}</p>
