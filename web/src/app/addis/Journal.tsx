@@ -133,7 +133,7 @@ export function Journal({ s, close, save, go }: Close & {
       </div>}
       <p class="ride-note">Your ride, friendships and gear stay in this browser. Lesson backups include your Fidel XP only.</p>
     </> : page === 'People' ? <>
-      <p class="ride-note">Listen to each person and choose what fits. A good reply earns two bond points. Miss one and lose a point. You can always try again.</p>
+      <p class="ride-note">A good reply adds two bond points. A miss costs one. Return to practice after the conversation to rebuild your bond, one point at a time. Practice leaves XP unchanged.</p>
       <div class="ride-items">{residents.map(n => {
         const amount = s.bonds[n.id] ?? 0
         return <div key={n.id}>

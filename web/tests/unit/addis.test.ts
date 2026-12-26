@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildContent } from '../../plugins/content'
 import { residents, memories } from '../../src/app/addis/stories'
-import { answer, begin, chooseRide, enter, finishMemory, leave, upgrade } from '../../src/app/addis/journey'
+import { answer, begin, chooseRide, enter, finishMemory, leave, rehearse, upgrade } from '../../src/app/addis/journey'
 
 describe('A ride through Addis', () => {
   it('can lose game XP, recover, and become a friend without farming a greeting', () => {
@@ -20,6 +20,30 @@ describe('A ride through Addis', () => {
     const retry = answer(fixed.state, first.id, prompt.answer)
     expect(retry.fidel).toBe(0)
     expect(retry.state.xp).toBeLessThanOrEqual(fixed.state.xp)
+  })
+
+  it.each(residents)('can rebuild trust with $name without earning or spending the same XP twice', person => {
+    const first = person.tasks[0]!
+    const miss = first.options.find(id => id !== first.answer)!
+    let s = begin()
+    expect(rehearse(s, person.id, 0, first.answer).state).toBe(s)
+    for (let i = 0; i < 2; i++) s = answer(s, person.id, miss).state
+    for (const task of person.tasks) s = answer(s, person.id, task.answer).state
+    expect(s.bonds[person.id]).toBe(4)
+    const before = s
+    expect(rehearse(enter(s, 'adwa'), person.id, 0, first.answer).bond).toBe(0)
+    expect(rehearse(s, person.id, 1, -1).state).toBe(s)
+    const slip = rehearse(s, person.id, 0, miss)
+    expect(slip).toMatchObject({ bond: -1, right: false, xp: 0, fidel: 0 })
+    s = slip.state
+    for (const [i, task] of person.tasks.entries()) {
+      const repair = rehearse(s, person.id, i, task.answer)
+      expect(repair).toMatchObject({ bond: 1, right: true, xp: 0, fidel: 0 })
+      s = repair.state
+    }
+    expect(s.bonds[person.id]).toBe(6)
+    expect(rehearse(s, person.id, 0, first.answer)).toMatchObject({ bond: 0, right: true, xp: 0, fidel: 0 })
+    expect(s).toEqual({ ...before, bonds: { [person.id]: 6 } })
   })
 
   it('lets the player leave the past early and complete the scene on a later visit', () => {

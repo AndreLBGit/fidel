@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { playContent, playing, stop } from '../audio'
 import { requireContent } from '../store'
-import { answer, bondLabel, finishMemory, firstOpen, question, type Journey, type Outcome } from './journey'
+import { answer, bondLabel, finishMemory, question, rehearse, type Journey, type Outcome } from './journey'
 import { contact, flashback, memories, type Memory } from './stories'
 import { Panel, Symbol } from './ui'
 
@@ -36,14 +36,16 @@ function Changes({ result }: { result: Outcome }) {
 
 export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; guide: () => void }) {
   const [feedback, setFeedback] = useState<{ result: Outcome; phrase: number; text: string } | null>(null)
+  const [practice, setPractice] = useState<number>()
   const [show, setShow] = useState(s.hints)
   const content = requireContent()
   const story = s.era === 'today' ? null : flashback(s.era)
   const resident = s.era === 'today' ? contact(id) : null
   const name = resident?.name ?? story?.voice
-  const task = question(s, id)
+  const pending = question(s, id)
+  const task = practice === undefined ? pending : resident?.tasks[practice]
   const bond = s.bonds[id] ?? 0
-  const followUp = resident && firstOpen(s, id)
+  const more = practice === undefined ? !!pending : !!resident?.tasks[practice + 1]
   const read = (key: number) => content.phrases.find(p => p.id === key)!
   const response = useRef<HTMLHeadingElement>(null)
   const first = useRef<HTMLButtonElement>(null)
@@ -51,26 +53,40 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
   useEffect(() => {
     if (feedback) response.current?.focus()
     else first.current?.focus()
-  }, [feedback])
+  }, [feedback, practice])
   function select(phrase: number) {
     if (!task || feedback) return
     stop()
-    const result = answer(s, id, phrase)
+    const result = practice === undefined ? answer(s, id, phrase) : rehearse(s, id, practice, phrase)
     setFeedback({ phrase, result, text: result.right ? task.reply : task.tip })
     save(result.state, result.fidel)
   }
   const status = bondLabel(bond, resident?.spark)
-  const known = !!resident && resident.tasks.some(t => s.done.includes(t.id))
+  function advance() {
+    stop()
+    if (feedback?.result.right && practice !== undefined) setPractice(more ? practice + 1 : undefined)
+    setFeedback(null)
+  }
+  const restart = () => {
+    stop()
+    setShow(false)
+    setPractice(0)
+    setFeedback(null)
+  }
+  const finished = !!resident && !pending
+  const reunion = resident?.spark && bond < 5
+    ? 'I’m glad you stopped by. Let’s try a few more phrases together.'
+    : resident?.reunion
   return <Panel label={'Talking to ' + name} close={close}>
     <div class="ride-speaker">
       <img width="76" height="76" alt="" src={import.meta.env.BASE_URL + 'addis/' + id + '.webp'} />
       <div>
-    <div class="ride-eyebrow">{resident?.role ?? story?.role}</div>
-    <h2>{name}</h2>
-    <div class="ride-bond"><Symbol name="heart" /> {status}
-      <span role="img" aria-label={'Bond ' + bond}>{Array.from({ length: 6 }, (_, n) =>
-        <i key={n} class={n < bond ? 'filled' : ''} />)}</span>
-    </div>
+        <div class="ride-eyebrow">{resident?.role ?? story?.role}</div>
+        <h2>{name}</h2>
+        <div class="ride-bond"><Symbol name="heart" /> {status}
+          <span role="img" aria-label={'Bond ' + bond}>{Array.from({ length: 6 }, (_, n) =>
+            <i key={n} class={n < bond ? 'filled' : ''} />)}</span>
+        </div>
       </div>
     </div>
     {feedback ? <>
@@ -83,15 +99,16 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
       <p>{feedback.result.right ? '“' + feedback.text + '”' : feedback.text}</p>
       <Changes result={feedback.result} />
       <div class="ride-actions">
-        {!feedback.result.right || followUp
-          ? <button class="ride-primary" onClick={() => { stop(); setFeedback(null) }}>
-            {feedback.result.right ? 'Keep talking' : 'Try again'} <Symbol name="arrow" />
+        {!feedback.result.right || more || practice !== undefined
+          ? <button class="ride-primary" onClick={advance}>
+            {!feedback.result.right ? 'Try again' : more ? 'Keep talking' : 'Finish practice'} <Symbol name="arrow" />
           </button>
           : <button class="ride-primary" onClick={guide}>{story ? 'Find the event' : 'Next stop'} <Symbol name="compass" /></button>}
         <button class="ride-secondary" onClick={close}>Back to {story ? story.place : 'Addis'}</button>
       </div>
     </> : task ? <>
-      <p class="ride-quote">“{known ? 'Good to see you again! ' : ''}{task.line}”</p>
+      {practice !== undefined && <p class="ride-note">Practice {practice + 1} of {resident?.tasks.length} · Only your bond changes.</p>}
+      <p class="ride-quote">“{task.line}”</p>
       <h3>{task.goal}</h3>
       <div class="ride-answers">
         {task.options.map((key, i) => {
@@ -115,9 +132,12 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
         <small>Generated pronunciation</small>
       </div>
     </> : <>
-      <p class="ride-quote">“{resident ? resident.reunion : s.done.includes(id) ? 'Listen. Your broadcast is coming through now.' : story?.task.reply}”</p>
+      <p class="ride-quote">“{resident ? reunion : s.done.includes(id) ? 'Listen. Your broadcast is coming through now.' : story?.task.reply}”</p>
       <button class="ride-primary" onClick={guide}>{story ? 'Continue' : 'Find another stop'} <Symbol name="arrow" /></button>
     </>}
+    {finished && practice === undefined && <button class="ride-link" onClick={restart}>
+      Practice again with {name}
+    </button>}
   </Panel>
 }
 

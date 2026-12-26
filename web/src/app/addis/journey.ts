@@ -85,7 +85,7 @@ function score(s: Journey, key: string, right: boolean, person?: string): Outcom
   if (s.done.includes(key)) return unchanged(s)
   const xp = right ? (person ? 12 : 25) : -Math.min(s.xp, 3)
   const old = person ? s.bonds[person] ?? 0 : 0
-  const bond = person ? Math.max(-2, old + (right ? 2 : -1)) - old : 0
+  const bond = person ? Math.min(6, Math.max(-2, old + (right ? 2 : -1))) - old : 0
   const state: Journey = {
     ...s, xp: s.xp + xp, earned: s.earned + Math.max(xp, 0),
     done: right ? [...s.done, key] : s.done,
@@ -104,6 +104,16 @@ export function answer(s: Journey, person: string, phrase: number): Outcome {
   const task = question(s, person)
   if (!task || !task.options.includes(phrase)) return unchanged(s)
   return score(s, task.id, phrase === task.answer, person)
+}
+
+export function rehearse(s: Journey, person: string, index: number, phrase: number): Outcome {
+  const task = residents.find(r => r.id === person)?.tasks[index]
+  if (s.era !== 'today' || !task || firstOpen(s, person) || !task.options.includes(phrase)) return unchanged(s)
+  const right = task.answer === phrase
+  const before = s.bonds[person] ?? 0
+  const after = Math.min(6, Math.max(-2, before + (right ? 1 : -1)))
+  const state = { ...s, bonds: { ...s.bonds, [person]: after } }
+  return { state, right, bond: after - before, xp: 0, fidel: 0 }
 }
 
 export function finishMemory(s: Journey, index: number): Outcome {
