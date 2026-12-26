@@ -184,7 +184,19 @@ export const residents: Resident[] = [
   },
 ]
 
+export interface Clue extends Point {
+  id: string
+  title: string
+  hint: string
+  question: string
+  choices: [string, string, string]
+  correct: number
+  finding: string
+  reference?: { source: string; url: string }
+}
+
 export interface Memory extends Point {
+  clue: Clue
   id: Past
   title: string
   date: string
@@ -214,6 +226,14 @@ export const memories: Memory[] = [
     task: { id: 'hall-door', goal: 'Invite the delegate to enter ahead of you', line: 'We reached the entrance together. Could you let our guest through first?',
       options: [87, 86, 10], answer: 86, reply: 'Here is your press pass. Check the document at the front of the chamber before we go on air.',
       tip: 'Use the polite expression for “after you”.' },
+    clue: {
+      id: 'hall-opening', title: 'The hall’s first year', x: -6.5, z: 1,
+      hint: 'The hall opened in 1961. Look at the date on your press pass.',
+      question: 'How long had Africa Hall been open when delegates adopted the charter?',
+      choices: ['About two years', 'About ten years', 'The hall opened that day'], correct: 0,
+      finding: 'Africa Hall opened in Addis Ababa in 1961. Just two years later it hosted the adoption of the OAU Charter.',
+      reference: { source: 'UN Economic Commission for Africa · Africa Hall', url: 'https://africahall.uneca.org/node/10' },
+    },
     action: 'Read the charter', question: 'Which document belongs in today’s broadcast?',
     choices: ['A railway timetable', 'The charter of the African Union', 'The OAU Charter'], correct: 2,
     result: 'On 25 May 1963, African leaders adopted the OAU Charter in Addis Ababa. The OAU preceded today’s African Union.',
@@ -227,6 +247,13 @@ export const memories: Memory[] = [
     task: { id: 'get-water', goal: 'Ask for water for the walk', line: 'The message must reach the next ridge before sunset. What would you like to drink before you go?',
       options: [33, 32, 34], answer: 33, reply: 'Here, take my flask. Bring this account to the signal post. Tell them why the victory matters.',
       tip: 'ውሃ is water. Follow it with “I want”.' },
+    clue: {
+      id: 'adwa-frontier', title: 'Beyond the ridge', x: -10, z: 14,
+      hint: 'The victory halted the invasion of the interior. Italy still occupied Eritrea to the north.',
+      question: 'Which detail should the messenger add about the region after Adwa?',
+      choices: ['Italy now held Addis Ababa', 'Italian rule continued in Eritrea', 'Italy left the whole region'], correct: 1,
+      finding: 'The Ethiopian victory at Adwa stopped Italy’s advance into the interior. Italian colonial rule in neighbouring Eritrea continued.',
+    },
     action: 'Send the signal', question: 'What news does the messenger carry?',
     choices: ['Ethiopia defended its independence', 'An obelisk returned to Aksum', 'A new railway opened'], correct: 0,
     result: 'Ethiopia’s victory at Adwa on 1 March 1896 stopped Italy’s attempt at conquest and helped secure international recognition of Ethiopian independence.',
@@ -240,6 +267,13 @@ export const memories: Memory[] = [
     task: { id: 'stone-time', goal: 'Ask when the lift will happen', line: 'The camera team wants to record the last section going into place.',
       options: [25, 20, 23], answer: 23, reply: 'Today. Follow the path to the viewing point and stay behind the barrier.',
       tip: 'መቼ is the question word for time.' },
+    clue: {
+      id: 'aksum-survey', title: 'The surveyor’s notebook', x: 11.8, z: 12,
+      hint: 'The reinstated stone stands 24 metres tall. One stela at Aksum is larger.',
+      question: 'Your producer calls this the largest stela at Aksum. How would you correct the script?',
+      choices: ['It is the smallest', 'It is the only stela here', 'It is the second largest'], correct: 2,
+      finding: 'At 24 metres high and weighing 150 tonnes, the reinstalled obelisk is the second largest stela at Aksum.',
+    },
     action: 'Record the lift', question: 'Which part of the story are you seeing today?',
     choices: ['The stone leaving for Rome', 'The final section going back into place', 'The stone returning to Ethiopia in 2005'], correct: 1,
     result: 'On 31 July 2008, the team set the last block of the Aksum obelisk in place. Three years had passed since its return from Italy.',

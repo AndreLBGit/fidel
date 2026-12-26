@@ -128,7 +128,7 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
   }
 
   return {
-    tick, snapshot, stop, guide, pose, place,
+    tick, snapshot, stop, guide, pose, place, route, blocks: view.blocks,
     render: (s: Journey, sites: Spot[], replay?: number) => view.draw(s, body, sites, seconds, heading, replay),
     dispose: view.dispose,
   }

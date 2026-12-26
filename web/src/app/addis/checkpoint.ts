@@ -25,7 +25,8 @@ function rideState(s: unknown): s is Journey {
     residents.some(r => r.id === id && r.outing) && (plan === 'friends' || plan === 'date')))) return false
   const vehicle = s.era === 'today' ? s.mode : s.ride
   if (vehicle !== 'walk' && vehicle !== 'bike' && !(vehicle === 'moto' && s.owned.includes('motor'))) return false
-  return s.era === 'today' || (memories.some(m => m.id === s.era) && s.mode === 'walk' && pose(s.origin))
+  return s.era === 'today' || (memories.some(m => m.id === s.era) && s.mode === 'walk' && pose(s.origin) &&
+    (s.destination === undefined || typeof s.destination === 'string'))
 }
 
 export function resumeRide(entry: unknown): { ride: Journey; revision?: string; failed?: true } {

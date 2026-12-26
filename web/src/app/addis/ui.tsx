@@ -61,7 +61,7 @@ export function Panel({ label, close, children, wide = false }: {
 
 export function Pin({ site }: { site: Spot }) {
   return <span class={'ride-pin ' + site.kind + (site.done ? ' complete' : '')}>
-    <Symbol name={site.done ? 'check' : site.kind === 'talk' ? 'chat' : site.kind === 'return' ? 'back' : 'radio'} />
+    <Symbol name={site.done ? 'check' : site.kind === 'talk' ? 'chat' : site.kind === 'return' ? 'back' : site.kind === 'clue' ? 'eye' : 'radio'} />
   </span>
 }
 
@@ -117,7 +117,7 @@ export function Radar({ dash, sites, target, past }: {
       const d = distance(site, body) * scale
       if (d > 106 && site.id !== target?.id) continue
       const f = d ? Math.min(1, 102 / d) : 1
-      ctx.fillStyle = site.done ? '#c1ddbc' : site.kind === 'talk' ? '#ffcf54' : '#7ce8f3'
+      ctx.fillStyle = site.done ? '#c1ddbc' : site.kind === 'talk' ? '#ffcf54' : site.kind === 'clue' ? '#dfb1ff' : '#7ce8f3'
       ctx.strokeStyle = '#163035'
       ctx.lineWidth = 4
       ctx.beginPath()

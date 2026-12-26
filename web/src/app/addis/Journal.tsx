@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { cacheAudio, clipPath } from '../audio'
 import { chooseRide, coats, firstOpen, gear, level, meetup, readyToBroadcast, relationship, restored, upgrade, type Journey } from './journey'
@@ -8,10 +8,12 @@ import { streets, type Spot } from './navigation'
 import { Panel, Pin, Symbol } from './ui'
 import { Source } from './Conversations'
 import type { ViewMode } from './view'
+import type { Drive } from './drive'
 
 type Close = { close: () => void }
 
-export function MapPanel({ s, sites, here, current, close, go }: Close & {
+export function MapPanel({ s, sites, here, current, close, go, drive }: Close & {
+  drive?: Pick<Drive, 'route' | 'blocks'>
   s: Journey; sites: Spot[]; here: Point; current?: Spot; go: (spot: Spot, how: 'guide' | 'pin' | 'bus') => void
 }) {
   const today = s.era === 'today'
@@ -29,6 +31,10 @@ export function MapPanel({ s, sites, here, current, close, go }: Close & {
   function locate(p: Point) {
     return { x: (.5 + p.x / (2 * span)) * width, z: (.5 + p.z / (2 * span)) * width }
   }
+  const route = useMemo(() => drive?.route(selected) ?? [], [drive, selected])
+  const obstacles = useMemo(() => drive?.blocks.map(b =>
+    `M${(b.x - b.w / 2).toFixed(1)} ${(b.z - b.d / 2).toFixed(1)}h${b.w.toFixed(1)}v${b.d.toFixed(1)}h-${b.w.toFixed(1)}Z`).join(''), [drive])
+  const metres = route.reduce((sum, p, i) => sum + distance(route[i - 1] ?? here, p), 0)
   const origin = locate(here)
   const stops = sites.map(locate)
   const pins = mapPins(stops, origin, width)
@@ -37,6 +43,9 @@ export function MapPanel({ s, sites, here, current, close, go }: Close & {
   const who = today && selected.kind === 'talk' ? contact(selected.id) : undefined
   const appointment = who && meetup(s, who)
   const title = appointment?.place ?? who?.place ?? (story && today ? contact(story.near).place : story?.place)
+  const detail = who ? (appointment?.activity ?? who.job) + ' · ' + (firstOpen(s, who.id)?.goal ?? 'Visit again')
+    : selected.kind === 'clue' ? (selected.done ? 'Read your finding' : 'Optional clue · +8 game XP')
+    : story?.date ?? selected.label
   return <Panel label="Map" close={close} wide>
     <div class="ride-eyebrow">{today ? 'Addis Ababa' : 'Inside a broadcast'} · {restored(s).length} / {memories.length} restored</div>
     <h2>Map</h2>
@@ -57,8 +66,20 @@ export function MapPanel({ s, sites, here, current, close, go }: Close & {
                 d={'M' + a + ' -250v500M-250 ' + a + 'h500'} />)}
               <path d="M-250 0H250" fill="none" stroke="#22403a" stroke-width="3" stroke-dasharray="6 5" />
             </>}
-            <path d={'M' + here.x * 250 / span + ' ' + here.z * 250 / span + 'L' + selected.x * 250 / span + ' ' + selected.z * 250 / span}
-              stroke="#ffcf55" stroke-width="4" stroke-dasharray="8 7" fill="none" />
+            <g transform={`scale(${250 / span})`}>
+              {!today && (s.era === 'assembly'
+                ? <g stroke="#edcb8b" stroke-width=".24" fill="none" opacity=".6">
+                    {[10, 15, 20, 27].map(r => <circle key={r} cx="0" cy="2" r={r} />)}
+                  </g>
+                : <g fill="none" stroke="#f4cf94" stroke-width=".18" opacity=".45">
+                    {[-8, -4, 0, 4, 8].map(x => <path key={x} transform={`translate(${x},0)`}
+                      d="M-16-35C-5-16-23-9-21 3S-6 26-12 35M18-35C17-23 28-21 24-5S16 6 19 16L29 35" />)}
+                  </g>)}
+              <path d={obstacles} fill={today ? '#193c36' : '#352b27'} stroke={today ? '#517469' : '#b58a57'}
+                stroke-width={today ? 1 : .18} opacity={today ? .74 : .9} />
+              <polyline points={[here, ...route].map(p => p.x + ',' + p.z).join(' ')}
+                stroke="#ffcf55" stroke-width={today ? 4 : .6} stroke-dasharray={today ? '8 7' : '1 .9'} fill="none" />
+            </g>
           </svg>
           <svg viewBox={'0 0 ' + width + ' ' + width} aria-hidden="true">
             {pins.map((pin, i) => <g key={sites[i]!.id} stroke="#f6f6e9" stroke-width="1.5">
@@ -66,19 +87,22 @@ export function MapPanel({ s, sites, here, current, close, go }: Close & {
               <circle cx={stops[i]!.x} cy={stops[i]!.z} r="2.4" fill="#173331" />
             </g>)}
           </svg>
-          {today && <><span class="ride-map-north">N ↑</span><span class="ride-map-place bole">Bole</span>
+          <span class="ride-map-north">N ↑</span>
+          {today && <><span class="ride-map-place bole">Bole</span>
             <span class="ride-map-place arada">Arada</span><span class="ride-map-place lideta">Lideta</span></>}
           <i class="ride-you" style={point(origin)} />
           {sites.map((p, i) => <button key={p.id} aria-label={'Select ' + p.name} aria-pressed={p.id === selected.id}
             class="ride-map-button" style={point(pins[i]!)} onClick={() => select(p)}><Pin site={p} /></button>)}
         </div>
-        <div class="ride-legend"><span>● You</span><span><Symbol name="chat" /> People</span><span><Symbol name="radio" /> History</span></div>
+        <div class="ride-legend"><span>● You</span><span><Symbol name="chat" /> People</span><span><Symbol name="radio" /> History</span>
+          {!today && <span><Symbol name="eye" /> Clue</span>}
+        </div>
       </div>
       <div>
         <div class="ride-destination" ref={details} aria-live="polite">
-          <small>{title} {title && '·'} {Math.round(distance(here, selected))} m</small>
+          <small>{title} {title && '·'} {route.length ? Math.round(metres) + ' m by route' : 'No route from here'}</small>
           <h3>{selected.name}</h3>
-          <p>{who ? (appointment?.activity ?? who.job) + ' · ' + (firstOpen(s, who.id)?.goal ?? 'Visit again') : story?.date ?? selected.label}</p>
+          <p>{detail}</p>
           <div class="ride-actions">
             <button class="ride-primary" onClick={() => go(selected, 'guide')}>{distance(here, selected) <= 4.4 ? selected.label : 'Guide me'} <Symbol name="compass" /></button>
             {today && <button class="ride-secondary" onClick={() => go(selected, 'bus')}>Take minibus</button>}
@@ -158,11 +182,19 @@ export function Journal({ s, close, save, go }: Close & {
             : <p>Return to Addis to join Hana on air.</p>}
         </div> : <p class="ride-note">Find each radio, talk to a witness and record the event. Then take the three recordings back to Hana.</p>}
       <p class="ride-note">The characters are fictional. Read the sources for the history behind each broadcast.</p>
+      <p><Symbol name="eye" /> {memories.filter(m => s.done.includes(m.clue.id)).length} of {memories.length} clues collected</p>
       {memories.map(m => <section key={m.id} class="ride-entry">
         <div class="ride-eyebrow">{m.date} · {m.place}</div>
         <h3>{m.title}</h3><p>{s.done.includes(m.id) ? m.result : m.briefing}</p>
         {s.era === 'today' && <button class="ride-secondary" onClick={() => go(m.id)}>Find radio</button>}
         <Source story={m} />
+        {s.done.includes(m.clue.id) ? <>
+          <h3><Symbol name="check" /> {m.clue.title}</h3>
+          <p>{m.clue.finding}</p>
+          {m.clue.reference && <Source story={m.clue.reference} />}
+        </> : s.era === m.id ? <button class="ride-secondary" onClick={() => go(m.clue.id)}>
+          <Symbol name="eye" /> Find clue
+        </button> : <p class="ride-note">Clue to find · {m.clue.title}</p>}
       </section>)}
     </>}
   </Panel>

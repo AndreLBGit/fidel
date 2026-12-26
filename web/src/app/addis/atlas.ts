@@ -60,7 +60,7 @@ function rider(a: Frame, s: Journey) {
 
 function marker(a: Frame, site: Spot, active: boolean) {
   const { x, z, kind, done } = site
-  const color = done ? '#9aedd0' : kind === 'talk' ? yellow : '#78d3ff'
+  const color = done ? '#9aedd0' : kind === 'talk' ? yellow : kind === 'clue' ? '#dfb1ff' : '#78d3ff'
   const pulse = active ? Math.sin(a.time * 3) * 0.16 : 0
   a.oval(shade, x, z, 1.7, 1.7)
   a.ring(ink, x, z, 1.52 + pulse, 0.39)

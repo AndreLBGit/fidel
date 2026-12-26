@@ -14,7 +14,7 @@ import { Pin, Radar, SaveAlert, SaveState, Symbol } from './ui'
 import type { View, ViewMode } from './view'
 import './addis.css'
 
-type Overlay = { kind: 'map' | 'journal' | 'help' | 'event' | 'moment' } | { kind: 'tune'; era: Past } | { kind: 'talk'; id: string }
+type Overlay = { kind: 'map' | 'journal' | 'help' | 'event' | 'clue' | 'moment' } | { kind: 'tune'; era: Past } | { kind: 'talk'; id: string }
 
 export default function Addis({ profile }: { profile: string | null }) {
   const [loaded, setLoaded] = useState<{ ride: Journey; revision?: string; failed?: boolean }>()
@@ -135,7 +135,12 @@ function Adventure({ profile, initial, revision, failed }: {
 
   function interact(site = nearby(here(), allSites.current)) {
     if (!site) { show({ kind: 'map' }); return }
+    const current = state.current
+    if (current.era !== 'today' && current.destination && site.kind !== 'return') {
+      save({ ...current, destination: undefined })
+    }
     switch (site.kind) {
+      case 'clue': show({ kind: 'clue' }); break
       case 'talk': show({ kind: 'talk', id: site.id }); break
       case 'tune': {
         const memory = memories.find(m => m.id === site.id)!
@@ -153,6 +158,7 @@ function Adventure({ profile, initial, revision, failed }: {
     close()
     const current = state.current
     if (current.era === 'today') save({ ...current, follow: site.id })
+    else if (distance(here(), site) > radius) save({ ...current, destination: site.id })
     if (how === 'pin') return
     if (how === 'bus' && current.era === 'today') {
       engine.place(dropOff(site))
@@ -363,7 +369,7 @@ function Adventure({ profile, initial, revision, failed }: {
       </button>
       <div class="ride-bottom" aria-live="polite">
         {available ? <button class="ride-interact" aria-keyshortcuts="E" onClick={() => interact()}>
-          <kbd aria-hidden="true">E</kbd><Symbol name={available.kind === 'talk' ? 'chat' : 'radio'} /> {available.label}
+          <kbd aria-hidden="true">E</kbd><Symbol name={available.kind === 'talk' ? 'chat' : available.kind === 'clue' ? 'eye' : 'radio'} /> {available.label}
         </button> : dash.guiding ? <button class="ride-interact" onClick={halt}>Stop guidance</button>
           : <button class="ride-tip" onClick={() => show({ kind: 'help' })}>
             <span class="ride-desktop"><kbd>W A S D</kbd> Move <kbd>B</kbd> Switch ride <kbd>J</kbd> Journal</span>
@@ -373,13 +379,14 @@ function Adventure({ profile, initial, revision, failed }: {
       {notice && <div class="ride-notice" role="status">{notice}</div>}
     </>}
     {(!panel || panel.kind === 'moment') && <SaveAlert />}
-    {panel?.kind === 'map' && <MapPanel s={s} sites={sites} here={here()} current={target} go={visit} close={close} />}
+    {panel?.kind === 'map' && <MapPanel drive={drive.current} s={s} sites={sites} here={here()} current={target} go={visit} close={close} />}
     {panel?.kind === 'journal' && <Journal s={s} close={close} save={save} go={id => visit(sites.find(p => p.id === id)!, 'guide')} />}
     {panel?.kind === 'help' && <HowTo close={close} view={mode} setView={value => {
       checkpoint(); viewMode(value); close()
     }} reduced={reduced} setReduced={value => { checkpoint(); reduce(value); close() }} />}
     {panel?.kind === 'talk' && <Talk s={s} id={panel.id} close={close} save={save} guide={next} />}
     {panel?.kind === 'tune' && <Tune story={flashback(panel.era)} close={close} travel={() => transfer(panel.era)} />}
+    {panel?.kind === 'clue' && <Witness s={s} close={close} save={save} clue watch={next} />}
     {panel?.kind === 'event' && <Witness s={s} close={close} save={save} watch={() => show({ kind: 'moment' })} />}
   </div></SaveState.Provider>
 }

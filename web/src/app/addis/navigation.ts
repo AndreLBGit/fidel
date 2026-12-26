@@ -6,7 +6,7 @@ export interface Block extends Point { w: number; d: number }
 
 export interface Spot extends Point {
   id: string
-  kind: 'talk' | 'tune' | 'witness' | 'return'
+  kind: 'talk' | 'tune' | 'witness' | 'return' | 'clue'
   label: string
   name: string
   done: boolean
@@ -53,11 +53,15 @@ export function markers(s: Journey): Spot[] {
   if (ready) sites.push({
     ...pastEvent, id: 'event', kind: 'witness', name: story.action, label: story.action, done: s.done.includes(story.id),
   })
+  sites.push({
+    ...story.clue, kind: 'clue', name: story.clue.title, label: 'Examine clue', done: s.done.includes(story.clue.id),
+  })
   return sites
 }
 
 export function objective(s: Journey, sites: Spot[]) {
-  if (s.era !== 'today') return sites.find(p => p.kind !== 'return' && !p.done) ?? sites[0]!
+  if (s.era !== 'today') return sites.find(p => p.id === s.destination)
+    ?? sites.find(p => (p.kind === 'talk' || p.kind === 'witness') && !p.done) ?? sites[0]!
   return sites.find(p => p.id === s.follow) ?? sites.find(p => !p.done)
 }
 

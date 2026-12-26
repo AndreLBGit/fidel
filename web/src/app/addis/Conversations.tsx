@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'preact/hooks'
 import { playContent, playing, stop } from '../audio'
 import { requireContent } from '../store'
-import { answer, bondLabel, canInvite, finishMemory, invite, question, rehearse, relationship, type Invitation, type Journey, type Outcome } from './journey'
+import { answer, bondLabel, canInvite, finishMemory, investigate, invite, question, rehearse, relationship, type Invitation, type Journey, type Outcome } from './journey'
 import { contact, flashback, memories, signOff, type Memory } from './stories'
 import { Panel, SaveState, Symbol } from './ui'
 
@@ -178,31 +178,35 @@ export function Tune({ story, travel, close }: { story: Memory; travel: () => vo
   </Panel>
 }
 
-export function Source({ story }: { story: Memory }) {
+export function Source({ story }: { story: Pick<Memory, 'source' | 'url'> }) {
   return <a class="ride-source" target="_blank" rel="noopener noreferrer" href={story.url}>{story.source} ↗</a>
 }
 
-export function Witness({ s, close, save, watch }: SceneProps & { watch: () => void }) {
+export function Witness({ s, close, save, watch, clue }: SceneProps & { watch: () => void; clue?: boolean }) {
   const story = memories.find(m => m.id === s.era)!
+  const quiz = clue ? story.clue : story
   const [result, setResult] = useState<Outcome | null>(null)
-  const recorded = s.done.includes(story.id)
-  return <Panel label={story.title} close={close}>
+  const recorded = s.done.includes(quiz.id)
+  return <Panel label={quiz.title} close={close}>
     <div class="ride-eyebrow">{story.place} · {story.date}</div>
-    <h2>{recorded ? 'Broadcast restored' : story.action}</h2>
+    <h2>{clue ? recorded ? 'Clue collected' : quiz.title : recorded ? 'Broadcast restored' : story.action}</h2>
     {recorded ? <>
-      <p>{story.result}</p>
+      <p>{clue ? story.clue.finding : story.result}</p>
       {result && <Changes result={result} />}
-      <button class="ride-primary" onClick={watch}>See the moment <Symbol name="eye" /></button>
-      <Source story={story} />
+      <button class="ride-primary" onClick={watch}>
+        {clue ? <>Resume route <Symbol name="compass" /></> : <>See the moment <Symbol name="eye" /></>}
+      </button>
+      <Source story={clue ? story.clue.reference ?? story : story} />
     </> : result ? <>
-      <p>{story.briefing}</p>
+      <p>{clue ? story.clue.hint : story.briefing}</p>
       <Changes result={result} />
       <button class="ride-primary" onClick={() => setResult(null)}>Try again</button>
     </> : <>
-      <p>{story.question}</p>
-      <div class="ride-answers">{story.choices.map((option, index) =>
+      {clue && <p class="ride-quote">{story.clue.hint}</p>}
+      <p>{quiz.question}</p>
+      <div class="ride-answers">{quiz.choices.map((option, index) =>
         <button class="ride-answer" key={option} onClick={() => {
-          const outcome = finishMemory(s, index)
+          const outcome = clue ? investigate(s, index) : finishMemory(s, index)
           setResult(outcome)
           save(outcome.state, outcome.fidel)
         }}>{option}</button>)}</div>

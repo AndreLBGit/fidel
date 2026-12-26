@@ -126,6 +126,7 @@
   border-radius: 50%;
 }
 .ride-pin:not(.talk) { background: #8cedf0; }
+.ride .ride-pin.clue { background: #dfb1ff; }
 .ride .ride-pin.complete { background: #add9a7; }
 .ride .ride-pin .icon { width: 18px; height: 18px; }
 .ride .ride-radar {

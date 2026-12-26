@@ -77,7 +77,7 @@ function atmosphere(era: Era) {
 function badge(site: Spot) {
   const group = new T.Group()
   const radio = site.kind !== 'talk'
-  const color = radio ? '#53e3ee' : '#ffcf50'
+  const color = site.kind === 'clue' ? '#dfb1ff' : radio ? '#53e3ee' : '#ffcf50'
   const lamp = new T.MeshBasicMaterial({ color })
   const dim = new T.MeshBasicMaterial({ color: '#143845' })
   const diamond = new T.Mesh(new T.OctahedronGeometry(.22), lamp)

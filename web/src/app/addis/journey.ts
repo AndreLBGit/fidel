@@ -27,7 +27,7 @@ interface Progress {
 
 export type Journey = Progress & (
   | { era: 'today'; mode: Mode }
-  | { era: Past; mode: 'walk'; origin: Pose; ride: Mode }
+  | { era: Past; mode: 'walk'; origin: Pose; ride: Mode; destination?: string }
 )
 
 export function begin(): Journey {
@@ -85,7 +85,7 @@ export function enter(s: Journey, era: Past): Journey {
 
 export function leave(s: Journey): Journey {
   if (s.era === 'today') return s
-  const { ride, origin, ...rest } = s
+  const { ride, origin, destination: _, ...rest } = s
   return { ...rest, era: 'today', mode: ride, pose: origin }
 }
 
@@ -119,9 +119,10 @@ export type Outcome = {
 
 const unchanged = (state: Journey): Outcome => ({ state, right: false, xp: 0, bond: 0, fidel: 0 })
 
-function score(s: Journey, key: string, right: boolean, person?: string): Outcome {
+function score(s: Journey, key: string, right: boolean, reward: 'broadcast' | 'clue' | { person: string }): Outcome {
+  const person = typeof reward === 'object' ? reward.person : undefined
   if (s.done.includes(key)) return unchanged(s)
-  const xp = right ? (person ? 12 : 25) : -Math.min(s.xp, 3)
+  const xp = right ? (reward === 'broadcast' ? 25 : reward === 'clue' ? 8 : 12) : -Math.min(s.xp, 3)
   const old = person ? s.bonds[person] ?? 0 : 0
   const bond = person ? Math.min(6, Math.max(-2, old + (right ? 2 : -1))) - old : 0
   const state: Journey = {
@@ -129,7 +130,7 @@ function score(s: Journey, key: string, right: boolean, person?: string): Outcom
     done: right ? [...s.done, key] : s.done,
     bonds: person ? { ...s.bonds, [person]: old + bond } : s.bonds,
   }
-  return { state, right, xp, bond, fidel: right ? (person ? 2 : 5) : 0 }
+  return { state, right, xp, bond, fidel: right && reward !== 'clue' ? (person ? 2 : 5) : 0 }
 }
 
 export function question(s: Journey, person: string): Task | undefined {
@@ -141,7 +142,7 @@ export function question(s: Journey, person: string): Task | undefined {
 export function answer(s: Journey, person: string, phrase: number): Outcome {
   const task = question(s, person)
   if (!task || !task.options.includes(phrase)) return unchanged(s)
-  return score(s, task.id, phrase === task.answer, person)
+  return score(s, task.id, phrase === task.answer, { person })
 }
 
 export function rehearse(s: Journey, person: string, index: number, phrase: number): Outcome {
@@ -158,5 +159,12 @@ export function finishMemory(s: Journey, index: number): Outcome {
   if (s.era === 'today') return unchanged(s)
   const story = flashback(s.era)
   if (!s.done.includes(story.task.id) || !story.choices[index]) return unchanged(s)
-  return score(s, story.id, index === story.correct)
+  return score(s, story.id, index === story.correct, 'broadcast')
+}
+
+export function investigate(s: Journey, index: number): Outcome {
+  if (s.era === 'today') return unchanged(s)
+  const clue = flashback(s.era).clue
+  if (!clue.choices[index]) return unchanged(s)
+  return score(s, clue.id, index === clue.correct, 'clue')
 }

@@ -1,11 +1,36 @@
 import { Batch, Stage, ease, sides, tau, type Point } from './past-geometry'
 import { assembly } from './past-assembly'
 import { aksum } from './past-aksum'
+import { flashback, type Past } from './stories'
 
-export function makePast(era: 'adwa' | 'assembly' | 'aksum') {
+function fieldNotes(stage: Stage, era: Past) {
+  const { x, z } = flashback(era).clue
+  const ink = 0x4c3330, paper = 0xffe5ad, binding = 0x8b3430
+  const desk = new Batch()
+  desk.oval(0x673e31, 0, .024, 0, 1.64, 1.1)
+  const wood = era === 'assembly' ? 0x894b2a : 0xb2753f
+  for (const side of sides) {
+    for (const end of sides) desk.box(ink, .52 * side, .44, end * .24, .095, .88, .095)
+    desk.box(wood, side * .52, .29, 0, .06, .09, .5)
+  }
+  desk.box(wood, 0, .91, 0, 1.28, .11, .79)
+  desk.box(binding, 0, .99, 0, .9, .046, .61)
+  for (const side of sides) {
+    desk.box(paper, side * .215, 1.039, 0, .407, .05, .565)
+    desk.box(binding, side * .218, 1.067, -.184, .22, .005, .03)
+    for (let i = 0; i < 5; i++) desk.box(ink, side * .215, 1.067, -.084 + .055 * i, i === 4 ? .17 : .31, .005, .009)
+  }
+  desk.box(binding, .29, 1.071, .25, .042, .008, .17)
+  const offset = x + Math.sign(x) * 1.68
+  stage.scenery.place(desk, offset, 0, z, -Math.sign(x) * 1.02)
+  stage.block(offset, z, 1.2, 1.46)
+}
+
+export function makePast(era: Past) {
   const stage = new Stage()
   if (era !== 'assembly') highlands(stage, era === 'adwa')
   const event = { adwa, assembly, aksum }[era](stage)
+  fieldNotes(stage, era)
   stage.finish()
 
   let started: number | undefined
