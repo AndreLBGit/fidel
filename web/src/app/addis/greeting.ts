@@ -14,7 +14,7 @@ export function makeGreeting() {
   const pen = card.getContext('2d')!
   const texture = new CanvasTexture(card)
   texture.colorSpace = SRGBColorSpace
-  const balloon = new Sprite(new SpriteMaterial({ map: texture, fog: false, depthWrite: false, toneMapped: false }))
+  const balloon = new Sprite(new SpriteMaterial({ map: texture, fog: false, depthTest: false, depthWrite: false, toneMapped: false }))
   balloon.center.set(.5, 0)
   balloon.renderOrder = 2
   const projected = new Vector3()
