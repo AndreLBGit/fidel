@@ -22,6 +22,8 @@ function rideState(s: unknown): s is Journey {
       !integer(s.jacket, 0, coats.length - 1) || (s.jacket === 3 && !s.owned.includes('weave')) ||
       typeof s.hints !== 'boolean' || !(s.follow === null || typeof s.follow === 'string') ||
       !record(s.bonds) || !Object.values(s.bonds).every(value => integer(value, -2, 6)) || !pose(s.pose)) return false
+  if (s.relay !== undefined && (!record(s.relay) || typeof s.relay.active !== 'boolean' ||
+      !integer(s.relay.delivered, 0, Number.MAX_SAFE_INTEGER - 1))) return false
   if (s.style !== undefined && !integer(s.style, 0, riderStyles.length - 1)) return false
   if (s.evening !== undefined && (typeof s.evening !== 'boolean' || (s.evening && !s.done.includes(signOff.id)))) return false
   if (s.invitations !== undefined && (!record(s.invitations) || !Object.entries(s.invitations).every(([id, plan]) =>

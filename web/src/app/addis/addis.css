@@ -388,8 +388,11 @@
   padding: 4px;
   border-radius: 14px;
 }
-.ride-journal-nav button { flex: 1; font-weight: 650; padding: 11px; font-size: 15px; border-radius: 11px; }
+.ride-journal-nav button { flex: 1; font-weight: 650; padding: 11px 3px; font-size: 15px; border-radius: 11px; }
 .ride-journal-nav button[aria-pressed=true] { background: var(--ride-paper); box-shadow: 0 1px 6px #2a2c2318; }
+@media (max-width: 350px) {
+  .ride-journal-nav button { font-size: 13px; }
+}
 .ride-swatches, .ride-items > div {
   display: flex;
   gap: 10px;

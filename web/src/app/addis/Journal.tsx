@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { cacheAudio, clipPath } from '../audio'
+import { RelayOffer } from './Radio'
+import { currentTape } from './relay'
 import { Appearance, Jackets } from './Appearance'
 import { chooseRide, firstOpen, gear, level, meetup, pendingOuting, readyToBroadcast, relationship, restored, upgrade, type Journey } from './journey'
 import { contact, distance, gamePhrases, memories, residents, signOff, type Point } from './stories'
@@ -46,7 +48,9 @@ export function MapPanel({ s, sites, here, current, close, go, drive }: Close & 
   const appointment = who && meetup(s, who)
   const title = appointment?.place ?? who?.place ?? (story && today ? contact(story.near).place : story?.place)
   const outing = who && pendingOuting(s, who)
-  const detail = outing ? outing.activity + ' · Make plans or practice'
+  const tape = currentTape(s)
+  const detail = tape && tape.person.id === selected.id ? 'Radio relay · Match tape ' + tape.number + ' to its English label'
+    : outing ? outing.activity + ' · Make plans or practice'
     : who ? (appointment?.activity ?? who.job) + ' · ' + (firstOpen(s, who.id)?.goal ?? 'Visit again')
     : selected.kind === 'clue' ? (selected.done ? 'Read your finding' : 'Optional clue · +8 game XP')
     : story?.date ?? selected.label
@@ -131,14 +135,15 @@ export function MapPanel({ s, sites, here, current, close, go, drive }: Close & 
 export function Journal({ s, close, save, go }: Close & {
   s: Journey; save: (state: Journey) => void; go: (id: string) => void
 }) {
-  const [page, setPage] = useState<'Gear' | 'People' | 'Archive' | 'Rider'>('Gear')
+  const [page, setPage] = useState<'Gear' | 'People' | 'Archive' | 'Rider' | 'Relay'>('Gear')
   const collected = restored(s)
+  const tabs = s.era === 'today' ? ['Gear', 'People', 'Archive', 'Relay'] as const : ['Gear', 'People', 'Archive'] as const
   return <Panel label="Rider journal" close={close}>
     <div class="ride-eyebrow">Level {level(s)} · {s.earned} earned</div>
     <h2>Rider journal</h2>
-    <div class="ride-journal-nav">{(['Gear', 'People', 'Archive'] as const).map(name =>
+    <div class="ride-journal-nav">{tabs.map(name =>
       <button key={name} aria-pressed={page === name} onClick={() => setPage(name)}>{name}</button>)}</div>
-    {page === 'Rider' ? <Appearance s={s} save={save} back={() => setPage('Gear')} /> : page === 'Gear' ? <>
+    {page === 'Relay' ? <RelayOffer s={s} save={save} close={close} go={go} /> : page === 'Rider' ? <Appearance s={s} save={save} back={() => setPage('Gear')} /> : page === 'Gear' ? <>
       <h3>{s.xp} game XP to spend</h3>
       <p class="ride-note">Correct replies earn 12 game XP and 2 Fidel XP. A missed reply costs up to 3 game XP. Your lesson XP and rider level stay safe.</p>
       <Jackets s={s} save={save} />
@@ -248,6 +253,7 @@ export function HowTo({ close, view, setView, reduced, setReduced }: Close & {
       <dt>Look</dt><dd>Drag the street view. Let go to face forward.</dd>
       <dt>Talk</dt><dd>Press E or tap the prompt nearby. Listen before you answer.</dd>
       <dt>Map</dt><dd>M selects a destination. Guide me travels there. Steer to take over.</dd>
+      <dt>Relay</dt><dd>Open Relay in the journal for a repeatable listening run. Match three tapes to their English labels.</dd>
       <dt>Gear</dt><dd>J opens your journal. B switches between walking and riding.</dd>
       {view === 'street' && <><dt>Camera</dt><dd>Tap the camera or press P. Drag or use the arrows to frame a postcard.</dd></>}
     </dl>

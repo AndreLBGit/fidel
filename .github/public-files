@@ -167,6 +167,7 @@ web/src/app/addis/Appearance.tsx
 web/src/app/addis/Conversations.tsx
 web/src/app/addis/Journal.tsx
 web/src/app/addis/Postcard.tsx
+web/src/app/addis/Radio.tsx
 web/src/app/addis/addis.css
 web/src/app/addis/art.ts
 web/src/app/addis/atlas-art.ts
@@ -197,6 +198,7 @@ web/src/app/addis/people-style.ts
 web/src/app/addis/people-vehicles.ts
 web/src/app/addis/people.ts
 web/src/app/addis/pins.ts
+web/src/app/addis/relay.ts
 web/src/app/addis/rider-style.ts
 web/src/app/addis/standalone.tsx
 web/src/app/addis/stories.ts
@@ -264,6 +266,7 @@ web/tests/e2e/addis-clues.spec.ts
 web/tests/e2e/addis-file.spec.ts
 web/tests/e2e/addis-history.spec.ts
 web/tests/e2e/addis-photo.spec.ts
+web/tests/e2e/addis-relay.spec.ts
 web/tests/e2e/addis-rider.spec.ts
 web/tests/e2e/addis-save.spec.ts
 web/tests/e2e/addis-social.spec.ts
@@ -284,6 +287,7 @@ web/tests/unit/addis-navigation.test.ts
 web/tests/unit/addis-past.test.ts
 web/tests/unit/addis-people.test.ts
 web/tests/unit/addis-pins.test.ts
+web/tests/unit/addis-relay.test.ts
 web/tests/unit/addis-save.test.ts
 web/tests/unit/addis-street.test.ts
 web/tests/unit/addis-traffic.test.ts

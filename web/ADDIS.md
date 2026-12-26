@@ -26,6 +26,8 @@ Listen to the generated pronunciations before answering. **Hide English** remove
 
 Visit Hana and Dawit again to arrange a second meeting. At three bond points you can go as friends. At five, you can choose a date instead. Practice before choosing if you want to raise your bond. The choice lasts for that outing. The map follows them to the new meeting place.
 
+For a repeatable listening mission, open **Rider journal → Relay**. Visit three people and match each recording to its English label. Use **Read Amharic** for silent play. A correct run earns 16 game XP. Each miss costs up to 2 game XP. Pause the relay to save your place. Relays leave your course XP and relationships unchanged.
+
 Spend game XP on gears, shoes, a jacket and a motorcycle. Your level reflects total game XP earned. Spending and missed answers leave your level and Fidel lesson XP intact. The archive records the broadcasts and the optional clues you collect.
 
 ## Three broadcasts

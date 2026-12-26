@@ -25,6 +25,7 @@ interface Progress {
   hints: boolean
   evening?: boolean
   style?: number
+  relay?: { active: boolean; delivered: number }
 }
 
 export type Journey = Progress & (
@@ -143,7 +144,7 @@ const unchanged = (state: Journey): Outcome => ({ state, right: false, xp: 0, bo
 function score(s: Journey, key: string, right: boolean, reward: 'broadcast' | 'clue' | { person: string }): Outcome {
   const person = typeof reward === 'object' ? reward.person : undefined
   if (s.done.includes(key)) return unchanged(s)
-  const xp = right ? (reward === 'broadcast' ? 25 : reward === 'clue' ? 8 : 12) : -Math.min(s.xp, 3)
+  const xp = right ? (reward === 'broadcast' ? 25 : reward === 'clue' ? 8 : 12) : 0 - Math.min(s.xp, 3)
   const old = person ? s.bonds[person] ?? 0 : 0
   const bond = person ? Math.min(6, Math.max(-2, old + (right ? 2 : -1))) - old : 0
   const state: Journey = {

@@ -1,4 +1,5 @@
 import { firstOpen, meetup, pendingOuting, readyToBroadcast, type Journey } from './journey'
+import { currentTape } from './relay'
 import { contact, distance, flashback, memories, pastEvent, pastGate, pastGuide, residents } from './stories'
 import type { Era, Mode, Point, Pose } from './stories'
 
@@ -35,9 +36,11 @@ export const lanesBetweenCrossings: Block[] = streets.flatMap(road =>
   ]))
 
 export function markers(s: Journey): Spot[] {
+  const host = currentTape(s)?.person
   if (s.era === 'today') return [
     ...residents.map((r): Spot => ({
-      ...r, ...meetup(s, r), kind: 'talk', label: 'Talk to ' + r.name, done: !firstOpen(s, r.id) && !pendingOuting(s, r),
+      ...r, ...meetup(s, r), kind: 'talk', label: host === r ? 'Play ' + r.name + '’s tape' : 'Talk to ' + r.name,
+      done: host !== r && !firstOpen(s, r.id) && !pendingOuting(s, r),
     })),
     ...memories.map((m): Spot => ({
       ...m, kind: 'tune', name: m.title, label: 'Tune in · ' + m.place, done: s.done.includes(m.id),

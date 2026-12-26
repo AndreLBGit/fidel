@@ -10,12 +10,15 @@ import { distance, flashback, memories, type Past } from './stories'
 import { clearInputs, controls, createDrive, type Dashboard, type Drive } from './drive'
 import { Moment, Talk, Tune, Witness } from './Conversations'
 import { HowTo, Journal, MapPanel } from './Journal'
+import { Radio } from './Radio'
+import { currentTape } from './relay'
 import { Postcard } from './Postcard'
 import { Pin, Radar, SaveAlert, SaveState, Symbol } from './ui'
 import type { View, ViewMode } from './view'
 import './addis.css'
 
 type Overlay = { kind: 'map' | 'journal' | 'help' | 'event' | 'clue' | 'moment' | 'camera' } | { kind: 'tune'; era: Past } | { kind: 'talk'; id: string }
+  | { kind: 'radio'; index: number; id: string }
 
 export default function Addis({ profile }: { profile: string | null }) {
   const [loaded, setLoaded] = useState<{ ride: Journey; revision?: string; failed?: boolean }>()
@@ -65,6 +68,7 @@ function Adventure({ profile, initial, revision, failed }: {
   const available = dash.near
   const onFoot = s.mode === 'walk'
   const archive = restored(s).length
+  const tape = currentTape(s)
   const angleDrag = useRef<number>()
   const joystick = useRef<HTMLButtonElement>(null)
 
@@ -145,7 +149,13 @@ function Adventure({ profile, initial, revision, failed }: {
     }
     switch (site.kind) {
       case 'clue': show({ kind: 'clue' }); break
-      case 'talk': show({ kind: 'talk', id: site.id }); break
+      case 'talk': {
+        const recording = currentTape(current)
+        show(recording?.person.id === site.id
+          ? { kind: 'radio', id: site.id, index: recording.index }
+          : { kind: 'talk', id: site.id })
+        break
+      }
       case 'tune': {
         const memory = memories.find(m => m.id === site.id)!
         show({ kind: 'tune', era: memory.id })
@@ -170,6 +180,11 @@ function Adventure({ profile, initial, revision, failed }: {
       setDash(engine.snapshot(allSites.current))
     } else if (distance(here(), site) <= radius) interact(site)
     else if (!engine.guide(site)) notify('Path blocked. Move into the street or use the map.')
+  }
+
+  function guideTo(id: string) {
+    const site = allSites.current.find(p => p.id === id)
+    if (site) visit(site, 'guide')
   }
 
   function next() {
@@ -382,7 +397,10 @@ function Adventure({ profile, initial, revision, failed }: {
             <b>{target.name}</b></span>
           <span class="ride-distance">{meters} m</span>
         </button> : <button class="ride-objective" onClick={() => show({ kind: 'map' })}><Symbol name="map" /> Explore the city</button>}
-        {today && <button class="ride-broadcasts" aria-label={'Open map · ' + archive + '/' + memories.length + ' broadcasts'} onClick={() => show({ kind: 'map' })}>
+        {tape && <button class="ride-broadcasts" onClick={() => guideTo(tape.person.id)}>
+          <Symbol name="radio" /> Tape {tape.number} · {tape.person.name}
+        </button>}
+        {today && !tape && <button class="ride-broadcasts" aria-label={'Open map · ' + archive + '/' + memories.length + ' broadcasts'} onClick={() => show({ kind: 'map' })}>
           <Symbol name="radio" /> {archive}/{memories.length}
         </button>}
         {!today && <button class="ride-broadcasts" onClick={() => transfer()}><Symbol name="back" /> Return to Addis</button>}
@@ -421,10 +439,12 @@ function Adventure({ profile, initial, revision, failed }: {
     </>}
     {(!panel || panel.kind === 'moment') && <SaveAlert />}
     {panel?.kind === 'map' && <MapPanel drive={drive.current} s={s} sites={sites} here={here()} current={target} go={visit} close={close} />}
-    {panel?.kind === 'journal' && <Journal s={s} close={close} save={save} go={id => visit(sites.find(p => p.id === id)!, 'guide')} />}
+    {panel?.kind === 'journal' && <Journal s={s} close={close} save={save} go={guideTo} />}
     {panel?.kind === 'help' && <HowTo close={close} view={mode} setView={value => {
       checkpoint(); viewMode(value); close()
     }} reduced={reduced} setReduced={value => { checkpoint(); reduce(value); close() }} />}
+    {panel?.kind === 'radio' && <Radio s={s} save={save} index={panel.index} go={guideTo} close={close}
+      talk={() => show({ kind: 'talk', id: panel.id })} />}
     {panel?.kind === 'talk' && <Talk s={s} id={panel.id} close={close} save={save} guide={next} />}
     {panel?.kind === 'tune' && <Tune story={flashback(panel.era)} close={close} travel={() => transfer(panel.era)} />}
     {panel?.kind === 'clue' && <Witness s={s} close={close} save={save} clue watch={next} />}
