@@ -177,7 +177,10 @@ function Adventure({ profile, initial, revision, failed }: {
     const focus = now.era === 'today' && panel?.kind === 'talk' ? nextStop(now, panel.id) : objective(now, allSites.current)?.id
     const site = allSites.current.find(p => p.id === focus)
     if (site) visit(site, 'guide')
-    else close()
+    else if (now.era === 'today') {
+      save({ ...now, follow: null })
+      show({ kind: 'map' })
+    } else close()
   }
 
   function swapRide() {

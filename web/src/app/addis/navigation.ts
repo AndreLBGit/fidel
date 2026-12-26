@@ -1,4 +1,4 @@
-import { firstOpen, meetup, readyToBroadcast, type Journey } from './journey'
+import { firstOpen, meetup, pendingOuting, readyToBroadcast, type Journey } from './journey'
 import { contact, distance, flashback, memories, pastEvent, pastGate, pastGuide, residents } from './stories'
 import type { Era, Mode, Point, Pose } from './stories'
 
@@ -37,7 +37,7 @@ export const lanesBetweenCrossings: Block[] = streets.flatMap(road =>
 export function markers(s: Journey): Spot[] {
   if (s.era === 'today') return [
     ...residents.map((r): Spot => ({
-      ...r, ...meetup(s, r), kind: 'talk', label: 'Talk to ' + r.name, done: !firstOpen(s, r.id),
+      ...r, ...meetup(s, r), kind: 'talk', label: 'Talk to ' + r.name, done: !firstOpen(s, r.id) && !pendingOuting(s, r),
     })),
     ...memories.map((m): Spot => ({
       ...m, kind: 'tune', name: m.title, label: 'Tune in · ' + m.place, done: s.done.includes(m.id),
@@ -68,6 +68,9 @@ export function objective(s: Journey, sites: Spot[]) {
 export function nextStop(s: Journey, current: string): string | null {
   const stations = markers(s)
   if (s.era === 'today' && readyToBroadcast(s)) return 'hana'
+  const speaker = residents.find(r => r.id === current)
+  const outing = speaker && meetup(s, speaker)
+  if (outing && distance(s.pose, outing) > radius) return current
   if (current === 'hana' && s.done.includes('learning') && !s.done.includes('assembly')) return 'assembly'
   const nearbyStory = memories.find(m => m.near === current && !s.done.includes(m.id))
   if (nearbyStory) return nearbyStory.id
@@ -78,6 +81,11 @@ export function nextStop(s: Journey, current: string): string | null {
   }
   return stations.filter(p => !p.done && p.id !== current)
     .sort((a, b) => distance(a, s.pose) - distance(b, s.pose))[0]?.id ?? null
+}
+
+export function afterReply(s: Journey, speaker: string): Journey {
+  if (s.era !== 'today' || s.follow !== speaker || firstOpen(s, speaker)) return s
+  return { ...s, follow: nextStop(s, speaker) }
 }
 
 export function locationAt(era: Era, at: Point) {

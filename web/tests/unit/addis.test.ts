@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { afterReply, dropOff, markers, nextStop, objective } from '../../src/app/addis/navigation'
 import { buildContent } from '../../plugins/content'
 import { residents, memories, signOff } from '../../src/app/addis/stories'
-import { answer, begin, chooseRide, enter, finishMemory, invite, leave, meetup, question, readyToBroadcast, rehearse, relationship, upgrade } from '../../src/app/addis/journey'
+import { answer, begin, chooseRide, enter, finishMemory, invite, leave, meetup, pendingOuting, practiceTasks, question, readyToBroadcast, rehearse, relationship, upgrade } from '../../src/app/addis/journey'
 
 describe('A ride through Addis', () => {
   it('can lose game XP, recover, and become a friend without farming a greeting', () => {
@@ -96,6 +97,73 @@ describe('A ride through Addis', () => {
     expect(meetup(reply.state, person)).toBeUndefined()
     expect(answer(reply.state, person.id, outing.task.answer)).toMatchObject({ xp: 0, fidel: 0 })
     expect(reply.state.bonds[person.id]).toBe(6)
+  })
+
+  it('keeps a deferred outing discoverable while freeing the active pin for a different stop', () => {
+    for (const person of residents.filter(p => p.outing)) {
+      let s = begin()
+      s.follow = person.id
+      for (const task of person.tasks) s = afterReply(answer(s, person.id, task.answer).state, person.id)
+      expect(pendingOuting(s, person)).toBe(person.outing)
+      expect(markers(s).find(p => p.id === person.id)?.done).toBe(false)
+      expect(s.follow).toBeTruthy()
+      expect(s.follow).not.toBe(person.id)
+      s = invite(s, person, 'friends')
+      const site = objective(s, markers(s))!
+      expect(site).toMatchObject({ id: person.id, x: person.outing!.x })
+      s = { ...s, pose: dropOff(site) }
+      const reply = answer(s, person.id, person.outing!.task.answer)
+      s = afterReply(reply.state, person.id)
+      expect(s.follow).not.toBe(person.id)
+      expect(markers(s).find(p => p.id === person.id)?.done).toBe(true)
+      expect(pendingOuting(s, person)).toBeUndefined()
+    }
+  })
+
+  it('puts the live show at the studio and keeps a previously arranged coffee after sign-off', () => {
+    const hana = residents.find(r => r.id === 'hana')!
+    let s = begin()
+    for (const t of hana.tasks) s = answer(s, hana.id, t.answer).state
+    s = invite(s, hana, 'date')
+    expect(meetup(s, hana)).toBe(hana.outing)
+    for (const m of memories) {
+      const arrived = answer(enter(s, m.id), m.id, m.task.answer)
+      s = leave(finishMemory(arrived.state, m.correct).state)
+    }
+    expect(meetup(s, hana)).toBeUndefined()
+    expect(objective(s, markers(s))).toMatchObject({ x: hana.x, z: hana.z })
+    s = afterReply(answer({ ...s, pose: dropOff(hana) }, hana.id, signOff.answer).state, hana.id)
+    expect(nextStop(s, hana.id)).toBe(hana.id)
+    expect(objective(s, markers(s))).toMatchObject({ x: hana.outing!.x, z: hana.outing!.z })
+    expect(question(s, hana.id)).toBe(hana.outing!.task)
+  })
+
+  it('allows all 30 solved conversations to be practiced again, without repeat rewards', () => {
+    let s = begin()
+    let total = 0
+    for (const m of memories) {
+      s = enter(s, m.id)
+      expect(practiceTasks(s, m.id)).toHaveLength(0)
+      s = answer(s, m.id, m.task.answer).state
+      expect(practiceTasks(s, m.id)).toEqual([m.task])
+      expect(practiceTasks(s, 'hana')).toHaveLength(0)
+      const review = rehearse(s, m.id, 0, m.task.answer)
+      expect(review).toMatchObject({ bond: 1, xp: 0, fidel: 0 })
+      total += 1
+      s = leave(finishMemory(review.state, m.correct).state)
+    }
+    s = answer(s, 'hana', signOff.answer).state
+    for (const p of residents) {
+      for (const t of p.tasks) s = answer(s, p.id, t.answer).state
+      if (p.outing) s = answer(invite(s, p, 'friends'), p.id, p.outing.task.answer).state
+      const available = practiceTasks(s, p.id)
+      for (const [i, t] of available.entries()) {
+        expect(rehearse(s, p.id, i, t.answer)).toMatchObject({ right: true, xp: 0, fidel: 0 })
+        total++
+      }
+    }
+    expect(total).toBe(30)
+    expect(nextStop(s, 'hana')).toBe(null)
   })
 
   it('can put the show on air once, including when Hana was not visited first', () => {

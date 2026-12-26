@@ -1,7 +1,11 @@
 import { useContext, useEffect, useRef, useState } from 'preact/hooks'
 import { playContent, playing, stop } from '../audio'
 import { requireContent } from '../store'
-import { answer, bondLabel, canInvite, finishMemory, investigate, invite, question, rehearse, relationship, type Invitation, type Journey, type Outcome } from './journey'
+import {
+  answer, bondLabel, canInvite, dateBond, finishMemory, friendBond, investigate, invite, pendingOuting, practiceTasks,
+  question, rehearse, relationship, type Invitation, type Journey, type Outcome,
+} from './journey'
+import { afterReply, nextStop } from './navigation'
 import { contact, flashback, memories, signOff, type Memory } from './stories'
 import { Panel, SaveState, Symbol } from './ui'
 import { portrait } from './art'
@@ -46,9 +50,14 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
   const name = resident?.name ?? story?.voice
   const outing = resident?.outing
   const pending = question(s, id)
-  const task = practice === undefined ? pending : resident?.tasks[practice]
+  const review = practiceTasks(s, id)
+  const task = practice === undefined ? pending : review[practice]
   const bond = s.bonds[id] ?? 0
-  const more = practice === undefined ? !!pending : !!resident?.tasks[practice + 1]
+  const broadcast = practice === undefined && feedback?.taskId === signOff.id && feedback.result.right
+  const meetAfterShow = broadcast && outing && pending?.id === outing.task.id
+  const more = practice === undefined ? !!pending && !meetAfterShow : !!review[practice + 1]
+  const offer = resident && practice === undefined && pendingOuting(s, resident)
+  const lastStop = !story && !pending && !nextStop(s, id)
   const read = (key: number) => content.phrases.find(p => p.id === key)!
   const response = useRef<HTMLHeadingElement>(null)
   const first = useRef<HTMLButtonElement>(null)
@@ -62,9 +71,12 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
     stop()
     const result = practice === undefined ? answer(s, id, phrase) : rehearse(s, id, practice, phrase)
     const date = outing && task.id === outing.task.id && s.invitations?.[id] === 'date'
-    const reply = date && (result.state.bonds[id] ?? 0) >= 5 ? outing.dateReply : task.reply
+    const earned = result.state.bonds[id] ?? 0
+    const needsPractice = resident && earned < friendBond && pendingOuting(result.state, resident)
+    const reply = needsPractice ? 'Let’s get to know each other a bit better first. We can practice together.'
+      : date && earned >= dateBond ? outing.dateReply : task.reply
     setFeedback({ phrase, result, taskId: task.id, text: result.right ? reply : task.tip })
-    save(result.state, result.fidel)
+    save(result.right && practice === undefined ? afterReply(result.state, id) : result.state, result.fidel)
   }
   const status = resident ? relationship(s, resident) : bondLabel(bond)
 
@@ -85,9 +97,7 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
     setPractice(0)
     setFeedback(null)
   }
-  const broadcast = feedback?.taskId === signOff.id && feedback.result.right
-  const finished = !!resident && !pending
-  const reunion = outing && bond < 5
+  const reunion = outing && bond < dateBond
     ? 'I’m glad you stopped by. Let’s try a few more phrases together.'
     : resident?.reunion
   return <Panel label={'Talking to ' + name} close={close}>
@@ -123,12 +133,14 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
           ? <button class="ride-primary" onClick={advance}>
             {!feedback.result.right ? 'Try again' : more ? 'Keep talking' : 'Finish practice'} <Symbol name="arrow" />
           </button>
-          : <button class="ride-primary" onClick={guide}>{story ? 'Find the event' : 'Next stop'} <Symbol name="compass" /></button>}
+          : <button class={offer ? 'ride-link' : 'ride-primary'} onClick={guide}>
+              {story ? 'Find the event' : meetAfterShow ? 'Go for coffee' : lastStop ? 'Open city map' : 'Next stop'} <Symbol name="compass" />
+            </button>}
         <button class="ride-secondary" onClick={close}>Back to {story ? story.place : 'Addis'}</button>
       </div>
     </> : task ? <>
-      {task.id === signOff.id && <div class="ride-eyebrow"><Symbol name="radio" /> Live from Addis · Final broadcast</div>}
-      {practice !== undefined && <p class="ride-note">Practice {practice + 1} of {resident?.tasks.length} · Only your bond changes.</p>}
+      {practice === undefined && task.id === signOff.id && <div class="ride-eyebrow"><Symbol name="radio" /> Live from Addis · Final broadcast</div>}
+      {practice !== undefined && <p class="ride-note">Practice {practice + 1} of {review.length} · Only your bond changes.</p>}
       <p class="ride-quote">“{task.line}”</p>
       <h3>{task.goal}</h3>
       <div class="ride-answers">
@@ -154,18 +166,25 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
       </div>
     </> : <>
       <p class="ride-quote">“{resident ? reunion : s.done.includes(id) ? 'Listen. Your broadcast is coming through now.' : story?.task.reply}”</p>
-      <button class="ride-primary" onClick={guide}>{story ? 'Continue' : 'Find another stop'} <Symbol name="arrow" /></button>
+      <button class={offer ? 'ride-link' : 'ride-primary'} onClick={guide}>
+        {story ? 'Continue' : lastStop ? 'Open city map' : 'Find another stop'} <Symbol name="arrow" />
+      </button>
     </>}
-    {resident && outing && canInvite(s, resident) && practice === undefined && <section class="ride-entry">
-      <div class="ride-eyebrow">{outing.place}</div>
-      <h3>{outing.activity}</h3>
-      <p class="ride-note">Choose how to meet. {name}’s pin will move to {outing.place}.</p>
-      <div class="ride-actions">
-        <button class="ride-secondary" onClick={() => arrange('friends')}>Go as friends</button>
-        {bond >= 5 && <button class="ride-primary" onClick={() => arrange('date')}><Symbol name="heart" /> Make it a date</button>}
-      </div>
+    {resident && offer && <section class="ride-entry">
+      <div class="ride-eyebrow">{offer.place} · Bond {bond}</div>
+      <h3>{offer.activity}</h3>
+      {canInvite(s, resident) ? <>
+        <p class="ride-note">Choose once for this outing. {name}’s pin will move to {offer.place}.</p>
+        {bond < dateBond && <p class="ride-note">Practice first to unlock a date at bond {dateBond}.</p>}
+        <div class="ride-actions">
+          <button class="ride-secondary" onClick={() => arrange('friends')}>Go as friends</button>
+          <button class="ride-primary" disabled={bond < dateBond} onClick={() => arrange('date')}>
+            <Symbol name="heart" /> Make it a date
+          </button>
+        </div>
+      </> : <p class="ride-note">Practice to reach bond {friendBond} for an outing with a friend or {dateBond} for a date.</p>}
     </section>}
-    {finished && practice === undefined && <button class="ride-link" onClick={restart}>
+    {!!review.length && practice === undefined && <button class="ride-link" onClick={restart}>
       Practice again with {name}
     </button>}
   </Panel>

@@ -47,6 +47,7 @@ export function readyToBroadcast(s: Journey) {
 }
 
 export function meetup(s: Journey, person: Resident) {
+  if (person.id === 'hana' && readyToBroadcast(s)) return
   const outing = person.outing
   if (outing && s.invitations?.[person.id] && !s.done.includes(outing.task.id)) return outing
 }
@@ -56,6 +57,17 @@ export function firstOpen(s: Journey, id: string) {
   if (!person) return
   if (id === 'hana' && readyToBroadcast(s)) return signOff
   const next = person.tasks.find(t => !s.done.includes(t.id)) ?? meetup(s, person)?.task
+  if (id === 'hana' && next && s.done.includes(signOff.id)) {
+    if (next.id === 'hello') return { ...next,
+      line: 'What a show! Now that the microphones are off, how would you greet me on the street?',
+      reply: 'Selam! I’m glad we had time for a proper hello.' }
+    if (next.id === 'learning') return { ...next,
+      line: 'You sounded so comfortable on air. What are you working on these days?',
+      reply: 'It shows. You found the right words for our listeners.' }
+    if (next.id === 'coffee-date') return { ...next,
+      line: 'The studio is quiet now. Shall we go somewhere for a drink?',
+      reply: 'I know a coffee stall with two stools by Bole Skylight.' }
+  }
   if (id === 'hana' && next && memories.some(m => s.done.includes(m.id))) {
     if (next.id === 'hello') return { ...next,
       line: 'We have a recording for our listeners. I’m Hana. Can you open the show with a greeting?',
@@ -65,13 +77,20 @@ export function firstOpen(s: Journey, id: string) {
   return next
 }
 
+export function pendingOuting(s: Journey, person: Resident) {
+  if (!person.outing || s.invitations?.[person.id] || firstOpen(s, person.id)) return
+  return person.outing
+}
+
+export const friendBond = 3
+export const dateBond = 5
+
 export function canInvite(s: Journey, person: Resident) {
-  return s.era === 'today' && !!person.outing && !s.invitations?.[person.id] &&
-    !firstOpen(s, person.id) && (s.bonds[person.id] ?? 0) >= 3
+  return s.era === 'today' && !!pendingOuting(s, person) && (s.bonds[person.id] ?? 0) >= friendBond
 }
 
 export function invite(s: Journey, person: Resident, plan: Invitation): Journey {
-  if (!canInvite(s, person) || (plan === 'date' && (s.bonds[person.id] ?? 0) < 5)) return s
+  if (!canInvite(s, person) || (plan === 'date' && (s.bonds[person.id] ?? 0) < dateBond)) return s
   return { ...s, invitations: { ...s.invitations, [person.id]: plan }, follow: person.id }
 }
 
@@ -105,8 +124,8 @@ export function upgrade(s: Journey, id: Gear): Journey {
 }
 
 export function bondLabel(value: number, spark = false) {
-  if (value >= 5) return spark ? 'Mutual spark' : 'Close friends'
-  if (value >= 3) return 'Friends'
+  if (value >= dateBond) return spark ? 'Mutual spark' : 'Close friends'
+  if (value >= friendBond) return 'Friends'
   if (value >= 1) return 'Getting to know you'
   return value < 0 ? 'Warming up' : 'Just met'
 }
@@ -147,9 +166,20 @@ export function answer(s: Journey, person: string, phrase: number): Outcome {
   return score(s, task.id, phrase === task.answer, { person })
 }
 
+export function practiceTasks(s: Journey, person: string): Task[] {
+  if (question(s, person)) return []
+  if (s.era !== 'today') return person === s.era ? [flashback(s.era).task] : []
+  const local = residents.find(r => r.id === person)
+  if (!local) return []
+  const tasks = [...local.tasks]
+  if (local.outing && s.done.includes(local.outing.task.id)) tasks.push(local.outing.task)
+  if (person === 'hana' && s.done.includes(signOff.id)) tasks.push(signOff)
+  return tasks
+}
+
 export function rehearse(s: Journey, person: string, index: number, phrase: number): Outcome {
-  const task = residents.find(r => r.id === person)?.tasks[index]
-  if (s.era !== 'today' || !task || firstOpen(s, person) || !task.options.includes(phrase)) return unchanged(s)
+  const task = practiceTasks(s, person)[index]
+  if (!task || !task.options.includes(phrase)) return unchanged(s)
   const right = task.answer === phrase
   const before = s.bonds[person] ?? 0
   const after = Math.min(6, Math.max(-2, before + (right ? 1 : -1)))

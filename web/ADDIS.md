@@ -22,9 +22,9 @@ Choose **Guide me** to follow a route automatically. Steer to take over. In pres
 
 ## Conversations and progress
 
-Listen to the generated pronunciations before answering. **Hide English** removes the English choices. Each new correct reply awards 12 game XP and 2 Fidel XP. A miss costs up to 3 game XP and can weaken the relationship. A successful reply strengthens it. Practice with a returning resident to rebuild trust without repeating XP awards.
+Listen to the generated pronunciations before answering. **Hide English** removes the English choices. Each new correct reply awards 12 game XP and 2 Fidel XP. A miss costs up to 3 game XP and can weaken the relationship. A successful reply strengthens it. After a conversation, practice with any resident or historical guide to rebuild trust. Practice changes your bond and leaves both XP totals alone.
 
-Visit Hana and Dawit again to arrange a second meeting. Choose friendship or, when there is mutual interest, a date. The map follows them to the new meeting place.
+Visit Hana and Dawit again to arrange a second meeting. At three bond points you can go as friends. At five, you can choose a date instead. Practice before choosing if you want to raise your bond. The choice lasts for that outing. The map follows them to the new meeting place.
 
 Spend game XP on gears, shoes, a jacket and a motorcycle. Your level reflects total game XP earned. Spending and missed answers leave your level and Fidel lesson XP intact. The archive records the broadcasts and the optional clues you collect.
 

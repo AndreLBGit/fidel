@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { cacheAudio, clipPath } from '../audio'
 import { Appearance, Jackets } from './Appearance'
-import { chooseRide, firstOpen, gear, level, meetup, readyToBroadcast, relationship, restored, upgrade, type Journey } from './journey'
+import { chooseRide, firstOpen, gear, level, meetup, pendingOuting, readyToBroadcast, relationship, restored, upgrade, type Journey } from './journey'
 import { contact, distance, gamePhrases, memories, residents, signOff, type Point } from './stories'
 import { mapPins } from './pins'
 import { streets, type Spot } from './navigation'
@@ -45,7 +45,9 @@ export function MapPanel({ s, sites, here, current, close, go, drive }: Close & 
   const who = today && selected.kind === 'talk' ? contact(selected.id) : undefined
   const appointment = who && meetup(s, who)
   const title = appointment?.place ?? who?.place ?? (story && today ? contact(story.near).place : story?.place)
-  const detail = who ? (appointment?.activity ?? who.job) + ' · ' + (firstOpen(s, who.id)?.goal ?? 'Visit again')
+  const outing = who && pendingOuting(s, who)
+  const detail = outing ? outing.activity + ' · Make plans or practice'
+    : who ? (appointment?.activity ?? who.job) + ' · ' + (firstOpen(s, who.id)?.goal ?? 'Visit again')
     : selected.kind === 'clue' ? (selected.done ? 'Read your finding' : 'Optional clue · +8 game XP')
     : story?.date ?? selected.label
   return <Panel label="Map" close={close} wide>
@@ -172,12 +174,14 @@ export function Journal({ s, close, save, go }: Close & {
       <div class="ride-items">{residents.map(n => {
         const amount = s.bonds[n.id] ?? 0
         const going = meetup(s, n)
+        const offer = pendingOuting(s, n)
         const completed = n.outing && s.done.includes(n.outing.task.id)
         const plan = s.invitations?.[n.id]
         return <div key={n.id}>
           <img width="42" height="42" alt="" src={portrait(n.id)} />
           <span><strong>{n.name} · {n.role}</strong><small>{going?.place ?? n.place}</small>
             <small>{amount ? relationship(s, n) + ' · ' + amount : 'New acquaintance'} · {n.tasks.filter(t => s.done.includes(t.id)).length}/{n.tasks.length}</small>
+            {offer && <small>{offer.activity} · Make plans or practice</small>}
             {plan && <small>{completed ? '✓ ' : ''}{n.outing?.activity} · {plan === 'date' ? 'Date' : 'Friends'}</small>}
           </span>{s.era === 'today' && <button class="ride-secondary" onClick={() => go(n.id)}>Visit</button>}
         </div>
