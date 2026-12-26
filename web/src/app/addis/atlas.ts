@@ -100,7 +100,7 @@ function marker(a: Frame, site: Spot, active: boolean) {
   })
 }
 
-export function makeAtlas(canvas: HTMLCanvasElement, era: Era) {
+export function makeAtlas(canvas: HTMLCanvasElement, era: Era, _sites?: Spot[], reduced = false) {
   const pen = canvas.getContext('2d', { alpha: false })
   if (!pen) throw new Error('Canvas 2D is unavailable')
   const scene = era === 'today' ? cityScene() : historyScene(era)
@@ -129,7 +129,7 @@ export function makeAtlas(canvas: HTMLCanvasElement, era: Era) {
       pen.restore()
       return
     }
-    const a = new Frame(pen, body, time, heading, width, height)
+    const a = new Frame(pen, body, reduced ? 0 : time, heading, width, height)
     scene.paint(a, s.done.includes(era), sites)
     for (let i = 0; i < 4; i++) a.local(0, 0, i * Math.PI / 2, () => {
       a.rect(shade, -edge, edge, 2 * edge + 250, 250)

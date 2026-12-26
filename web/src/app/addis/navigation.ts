@@ -137,7 +137,7 @@ export function topSpeed(mode: Mode, owned: Journey['owned']) {
 }
 
 export function move(body: Motion, mode: Mode, owned: Journey['owned'], thrust: number, steer: number,
-  boost: boolean, elapsed: number, blocks: Block[], edge: number) {
+  boost: boolean, elapsed: number, blocks: Block[], edge: number, vehicles?: Block[]) {
   const desired = thrust * (thrust < 0 ? 3.2 : topSpeed(mode, owned) * (boost ? 1.38 : 1))
   const dt = Math.min(elapsed, 0.1)
   const accel = thrust === 0 || thrust * body.speed < 0 ? 30 : mode === 'moto' ? 13 : 10
@@ -153,8 +153,10 @@ export function move(body: Motion, mode: Mode, owned: Journey['owned'], thrust: 
     const x = body.x + dx
     const z = body.z + dz
     const before = { x: body.x, z: body.z }
-    if (walkable({ x, z: body.z }, blocks, edge)) body.x = x
-    if (walkable({ x: body.x, z }, blocks, edge)) body.z = z
+    const across = { x, z: body.z }
+    if (walkable(across, blocks, edge) && (!vehicles || walkable(across, vehicles, edge))) body.x = x
+    const forward = { x: body.x, z }
+    if (walkable(forward, blocks, edge) && (!vehicles || walkable(forward, vehicles, edge))) body.z = z
     if (distance(body, before) < 0.01 * Math.abs(stride) / steps) {
       body.speed = 0
       return

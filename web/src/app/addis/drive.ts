@@ -119,9 +119,9 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
           tracking = 0
         }
       }
-    } else {
-      const obstacles = view.vehicles?.length ? view.blocks.concat(view.vehicles) : view.blocks
-      move(body, s.mode, s.owned, throttle, steer, input.boost || !!has('shift'), dt, obstacles, edge)
+    } else if (throttle || steer || body.speed || body.turn) {
+      move(body, s.mode, s.owned, throttle, steer, input.boost || !!has('shift'), dt, view.blocks, edge, view.vehicles)
+      if (!steer && Math.abs(body.turn) < .0001) body.turn = 0
     }
     const yaw = body.heading + input.look
     heading = reduced ? yaw : wrap(heading + wrap(yaw - heading) * (1 - Math.exp(-12 * dt)))
@@ -129,6 +129,10 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
 
   return {
     tick, snapshot, stop, guide, pose, place, route, blocks: view.blocks,
+    atRest(input: Controls) {
+      return !guiding && !body.speed && !body.turn && !input.keys.size && !input.stick.x && !input.stick.y &&
+        Math.abs(wrap(heading - body.heading - input.look)) < .0005
+    },
     render: (s: Journey, sites: Spot[], replay?: number) => view.draw(s, body, sites, seconds, heading, replay),
     dispose: view.dispose,
   }

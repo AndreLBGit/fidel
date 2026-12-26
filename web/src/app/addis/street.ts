@@ -209,7 +209,7 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
       sun.target.position.copy(shade.position)
       sun.position.set(body.x - 21, 30, body.z + 13.5)
       rider.root.rotation.y = -body.heading
-      rider.animate(time, body.speed, body.turn)
+      rider.animate(reduced && !body.speed ? 0 : time, body.speed, body.turn)
       rider.root.visible = replay === undefined
       if (replay !== undefined && era !== 'today') broadcastCamera(camera, era, replay)
       else track(body, heading, s.mode, places, time)

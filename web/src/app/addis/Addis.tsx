@@ -192,7 +192,11 @@ function Adventure({ profile, initial, revision, failed }: {
     host.replaceChildren(canvas)
     let active = true
     let frame = 0
-    let last = 0, report = 0, lastWrite = 0
+    let last = 0, report = 0, lastWrite = 0, restingSince = 0
+    let drawn: Journey | undefined
+    let lastReplay: number | undefined
+    const resize = new ResizeObserver(() => { drawn = undefined })
+    resize.observe(host)
     let engine: Drive | undefined
     setReady(false)
     setFatal(false)
@@ -207,26 +211,43 @@ function Adventure({ profile, initial, revision, failed }: {
     canvas.addEventListener('webglcontextlost', fallback)
     function refresh(now: number) {
       if (!active || !engine || engine !== drive.current) return
+      const playing = replay.current !== undefined
+      const idle = !playing && engine.atRest(input.current)
+      if (!idle) restingSince = 0
+      const settled = idle && restingSince > 0 && state.current === drawn && lastReplay === undefined
+      const frozen = playing && reduced && lastReplay === 5 && drawn === state.current
+      if (document.hidden || (!playing && paused.current) || frozen || (settled && reduced)) {
+        last = now
+        frame = requestAnimationFrame(refresh)
+        return
+      }
+      if (settled && now - restingSince > 2200 && now - last < 32) {
+        frame = requestAnimationFrame(refresh)
+        return
+      }
       const dt = last ? (now - last) / 1000 : 0
       last = now
       const sites = allSites.current
       try {
-        if (replay.current !== undefined && !document.hidden) {
+        if (replay.current !== undefined) {
           replay.current = reduced ? 5 : Math.min(12, replay.current + Math.min(dt, .1))
           engine.render(state.current, sites, Math.max(0, replay.current - .42))
-        } else if (!paused.current && !document.hidden) {
+        } else {
           const event = engine.tick(state.current, sites, input.current, dt)
           if (event === 'blocked') notify('Route blocked. Try the map.')
           engine.render(state.current, sites)
-          if (now - report > 90 || event) {
+          if (!settled && (now - report > 90 || event || idle)) {
             setDash(engine.snapshot(sites))
             report = now
           }
-          if (now - lastWrite > 3000) {
+          if (!settled && (idle || now - lastWrite > 3000)) {
             checkpoint()
             lastWrite = now
           }
+          if (idle && !restingSince) restingSince = now
         }
+        drawn = state.current
+        lastReplay = replay.current
       } catch (error) {
         console.error('Addis view failed', error)
         fallback()
@@ -249,6 +270,7 @@ function Adventure({ profile, initial, revision, failed }: {
     return () => {
       active = false
       if (state.current.era === s.era) checkpoint()
+      resize.disconnect()
       cancelAnimationFrame(frame)
       canvas.removeEventListener('webglcontextlost', fallback)
       engine?.dispose()

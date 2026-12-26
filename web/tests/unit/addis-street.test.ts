@@ -80,3 +80,22 @@ it.each([
   expect(status).toBe('arrived')
   expect(engine.snapshot(sites).near?.id).toBe(to)
 })
+
+it('rests only when guidance, manual movement, and camera turns have settled', () => {
+  const s = begin()
+  const drive = createDrive({ blocks, draw() {}, dispose() {} }, s, false)
+  const input = controls()
+  expect(drive.atRest(input)).toBe(true)
+  input.look = .8
+  expect(drive.atRest(input)).toBe(false)
+  for (let i = 0; i < 80; i++) drive.tick(s, sites, input, 1 / 60)
+  expect(drive.atRest(input)).toBe(true)
+  input.stick.y = -1
+  drive.tick(s, sites, input, .1)
+  input.stick.y = 0
+  expect(drive.atRest(input)).toBe(false)
+  drive.tick(s, sites, input, .1)
+  expect(drive.atRest(input)).toBe(true)
+  drive.guide(sites[0]!)
+  expect(drive.atRest(input)).toBe(false)
+})
