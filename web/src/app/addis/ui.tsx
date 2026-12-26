@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
 import { Icon } from '../ui'
 import { distance, type Point } from './stories'
@@ -29,7 +29,7 @@ export function Panel({ label, close, children, wide = false }: {
   label: string; close: () => void; children: ComponentChildren; wide?: boolean
 }) {
   const root = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = root.current!
     element.showModal()
     return () => element.close()

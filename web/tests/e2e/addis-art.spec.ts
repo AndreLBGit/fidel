@@ -46,6 +46,7 @@ test('a rider can open the map and recognize the street and a returning speaker'
   await capture('people')
   await page.getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('button', { name: 'How to play' }).click()
+  await expect(page.getByRole('dialog', { name: 'How to play' })).toBeVisible()
   const aerial = page.getByRole('button', { name: 'Use aerial view' })
   if (await aerial.isVisible()) {
     await aerial.click()

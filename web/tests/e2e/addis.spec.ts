@@ -115,6 +115,7 @@ test('move on a keyboard or thumbstick, pause on map, dismount and switch to aer
   expect(await game.getAttribute('data-z')).toBe(paused)
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'How to play' }).click()
+  await expect(page.getByRole('dialog', { name: 'How to play' })).toBeVisible()
   if (await page.getByRole('button', { name: 'Use aerial view' }).isVisible()) {
     await page.getByRole('button', { name: 'Use aerial view' }).click()
   } else await close(page)
