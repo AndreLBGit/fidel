@@ -144,6 +144,10 @@ web/scripts/scene-posters.mjs
 web/src/app/AccountPanel.tsx
 web/src/app/App.tsx
 web/src/app/account.ts
+web/src/app/addis/past-aksum.ts
+web/src/app/addis/past-assembly.ts
+web/src/app/addis/past-geometry.ts
+web/src/app/addis/past.ts
 web/src/app/audio.ts
 web/src/app/db.ts
 web/src/app/links.ts
@@ -205,6 +209,7 @@ web/tests/e2e/practice.spec.ts
 web/tests/e2e/reference-you.spec.ts
 web/tests/e2e/scenes.spec.ts
 web/tests/e2e/tracing.spec.ts
+web/tests/unit/addis-past.test.ts
 web/tests/unit/artwork.ts
 web/tests/unit/curriculum.test.ts
 web/tests/unit/golden.test.ts
