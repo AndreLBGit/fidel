@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { bondLabel, chooseRide, coats, firstOpen, gear, level, restored, upgrade, type Journey } from './journey'
+import { chooseRide, coats, firstOpen, gear, level, meetup, relationship, restored, upgrade, type Journey } from './journey'
 import { contact, distance, memories, residents, type Point } from './stories'
 import { mapPins } from './pins'
 import { streets, type Spot } from './navigation'
@@ -33,7 +33,8 @@ export function MapPanel({ s, sites, here, current, close, go }: Close & {
   const point = (p: Point) => ({ left: p.x, top: p.z })
   const story = memories.find(m => m.id === selected.id)
   const who = today && selected.kind === 'talk' ? contact(selected.id) : undefined
-  const title = who?.place ?? (story && today ? contact(story.near).place : story?.place)
+  const appointment = who && meetup(s, who)
+  const title = appointment?.place ?? who?.place ?? (story && today ? contact(story.near).place : story?.place)
   return <Panel label="Map" close={close} wide>
     <div class="ride-eyebrow">{today ? 'Addis Ababa' : 'Inside a broadcast'} · {restored(s).length} / {memories.length} restored</div>
     <h2>Map</h2>
@@ -75,7 +76,7 @@ export function MapPanel({ s, sites, here, current, close, go }: Close & {
         <div class="ride-destination" ref={details} aria-live="polite">
           <small>{title} {title && '·'} {Math.round(distance(here, selected))} m</small>
           <h3>{selected.name}</h3>
-          <p>{who ? who.job + ' · ' + (firstOpen(s, who.id)?.goal ?? 'Visit again') : story?.date ?? selected.label}</p>
+          <p>{who ? (appointment?.activity ?? who.job) + ' · ' + (firstOpen(s, who.id)?.goal ?? 'Visit again') : story?.date ?? selected.label}</p>
           <div class="ride-actions">
             <button class="ride-primary" onClick={() => go(selected, 'guide')}>{distance(here, selected) <= 4.4 ? selected.label : 'Guide me'} <Symbol name="compass" /></button>
             {today && <button class="ride-secondary" onClick={() => go(selected, 'bus')}>Take minibus</button>}
@@ -88,7 +89,7 @@ export function MapPanel({ s, sites, here, current, close, go }: Close & {
             details.current?.scrollIntoView({ block: 'nearest' })
           }}>
             <Pin site={p} /><span>{p.name}
-              <small>{today && p.kind === 'talk' ? contact(p.id).place : p.label}</small></span>
+              <small>{today && p.kind === 'talk' ? meetup(s, contact(p.id))?.place ?? contact(p.id).place : p.label}</small></span>
             <small>{Math.round(distance(here, p))} m</small></button>)}
         </div>
       </div>
@@ -136,10 +137,14 @@ export function Journal({ s, close, save, go }: Close & {
       <p class="ride-note">A good reply adds two bond points. A miss costs one. Return to practice after the conversation to rebuild your bond, one point at a time. Practice leaves XP unchanged.</p>
       <div class="ride-items">{residents.map(n => {
         const amount = s.bonds[n.id] ?? 0
+        const going = meetup(s, n)
+        const completed = n.outing && s.done.includes(n.outing.task.id)
+        const plan = s.invitations?.[n.id]
         return <div key={n.id}>
           <img width="42" height="42" alt="" src={import.meta.env.BASE_URL + 'addis/' + n.id + '.webp'} />
-          <span><strong>{n.name} · {n.role}</strong><small>{n.place}</small>
-            <small>{amount ? bondLabel(amount, n.spark) + ' · ' + amount : 'New acquaintance'} · {n.tasks.filter(t => s.done.includes(t.id)).length}/{n.tasks.length}</small>
+          <span><strong>{n.name} · {n.role}</strong><small>{going?.place ?? n.place}</small>
+            <small>{amount ? relationship(s, n) + ' · ' + amount : 'New acquaintance'} · {n.tasks.filter(t => s.done.includes(t.id)).length}/{n.tasks.length}</small>
+            {plan && <small>{completed ? '✓ ' : ''}{n.outing?.activity} · {plan === 'date' ? 'Date' : 'Friends'}</small>}
           </span>{s.era === 'today' && <button class="ride-secondary" onClick={() => go(n.id)}>Visit</button>}
         </div>
       })}</div>

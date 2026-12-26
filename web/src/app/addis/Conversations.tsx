@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { playContent, playing, stop } from '../audio'
 import { requireContent } from '../store'
-import { answer, bondLabel, finishMemory, question, rehearse, type Journey, type Outcome } from './journey'
+import { answer, bondLabel, canInvite, finishMemory, invite, question, rehearse, relationship, type Invitation, type Journey, type Outcome } from './journey'
 import { contact, flashback, memories, type Memory } from './stories'
 import { Panel, Symbol } from './ui'
 
@@ -42,6 +42,7 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
   const story = s.era === 'today' ? null : flashback(s.era)
   const resident = s.era === 'today' ? contact(id) : null
   const name = resident?.name ?? story?.voice
+  const outing = resident?.outing
   const pending = question(s, id)
   const task = practice === undefined ? pending : resident?.tasks[practice]
   const bond = s.bonds[id] ?? 0
@@ -58,10 +59,19 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
     if (!task || feedback) return
     stop()
     const result = practice === undefined ? answer(s, id, phrase) : rehearse(s, id, practice, phrase)
-    setFeedback({ phrase, result, text: result.right ? task.reply : task.tip })
+    const date = outing && task.id === outing.task.id && s.invitations?.[id] === 'date'
+    const reply = date && (result.state.bonds[id] ?? 0) >= 5 ? outing.dateReply : task.reply
+    setFeedback({ phrase, result, text: result.right ? reply : task.tip })
     save(result.state, result.fidel)
   }
-  const status = bondLabel(bond, resident?.spark)
+  const status = resident ? relationship(s, resident) : bondLabel(bond)
+
+  function arrange(plan: Invitation) {
+    if (!resident) return
+    save(invite(s, resident, plan))
+    close()
+  }
+
   function advance() {
     stop()
     if (feedback?.result.right && practice !== undefined) setPractice(more ? practice + 1 : undefined)
@@ -74,7 +84,7 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
     setFeedback(null)
   }
   const finished = !!resident && !pending
-  const reunion = resident?.spark && bond < 5
+  const reunion = outing && bond < 5
     ? 'I’m glad you stopped by. Let’s try a few more phrases together.'
     : resident?.reunion
   return <Panel label={'Talking to ' + name} close={close}>
@@ -135,6 +145,15 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
       <p class="ride-quote">“{resident ? reunion : s.done.includes(id) ? 'Listen. Your broadcast is coming through now.' : story?.task.reply}”</p>
       <button class="ride-primary" onClick={guide}>{story ? 'Continue' : 'Find another stop'} <Symbol name="arrow" /></button>
     </>}
+    {resident && outing && canInvite(s, resident) && practice === undefined && <section class="ride-entry">
+      <div class="ride-eyebrow">{outing.place}</div>
+      <h3>{outing.activity}</h3>
+      <p class="ride-note">Choose how to meet. {name}’s pin will move to {outing.place}.</p>
+      <div class="ride-actions">
+        <button class="ride-secondary" onClick={() => arrange('friends')}>Go as friends</button>
+        {bond >= 5 && <button class="ride-primary" onClick={() => arrange('date')}><Symbol name="heart" /> Make it a date</button>}
+      </div>
+    </section>}
     {finished && practice === undefined && <button class="ride-link" onClick={restart}>
       Practice again with {name}
     </button>}

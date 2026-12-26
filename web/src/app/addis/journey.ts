@@ -1,5 +1,5 @@
 import { flashback, memories, pastGate, residents, start } from './stories'
-import type { Mode, Past, Pose, Task } from './stories'
+import type { Mode, Past, Pose, Resident, Task } from './stories'
 
 export const gear = [
   { id: 'gears', name: 'Touring gears', cost: 24, detail: 'Pedal 40% faster on straight streets.' },
@@ -10,12 +10,14 @@ export const gear = [
 
 export type Gear = typeof gear[number]['id']
 export const coats = ['#c34b2d', '#127b74', '#424986', '#e69d21'] as const
+export type Invitation = 'friends' | 'date'
 interface Progress {
   v: 1
   xp: number
   earned: number
   done: string[]
   bonds: Record<string, number>
+  invitations?: Record<string, Invitation>
   owned: Gear[]
   jacket: number
   pose: Pose
@@ -37,8 +39,30 @@ export function begin(): Journey {
 
 export const level = (s: Journey) => 1 + Math.floor(s.earned / 50)
 export const restored = (s: Journey) => memories.filter(m => s.done.includes(m.id))
-export const firstOpen = (s: Journey, id: string) =>
-  residents.find(n => n.id === id)?.tasks.find(t => !s.done.includes(t.id))
+export function meetup(s: Journey, person: Resident) {
+  const outing = person.outing
+  if (outing && s.invitations?.[person.id] && !s.done.includes(outing.task.id)) return outing
+}
+
+export function firstOpen(s: Journey, id: string) {
+  const person = residents.find(n => n.id === id)
+  if (person) return person.tasks.find(t => !s.done.includes(t.id)) ?? meetup(s, person)?.task
+}
+
+export function canInvite(s: Journey, person: Resident) {
+  return s.era === 'today' && !!person.outing && !s.invitations?.[person.id] &&
+    !firstOpen(s, person.id) && (s.bonds[person.id] ?? 0) >= 3
+}
+
+export function invite(s: Journey, person: Resident, plan: Invitation): Journey {
+  if (!canInvite(s, person) || (plan === 'date' && (s.bonds[person.id] ?? 0) < 5)) return s
+  return { ...s, invitations: { ...s.invitations, [person.id]: plan }, follow: person.id }
+}
+
+export function relationship(s: Journey, person: Resident) {
+  const romantic = !!person.outing && s.invitations?.[person.id] !== 'friends'
+  return bondLabel(s.bonds[person.id] ?? 0, romantic)
+}
 
 export function enter(s: Journey, era: Past): Journey {
   if (s.era !== 'today') return s

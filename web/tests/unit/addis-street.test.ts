@@ -6,7 +6,7 @@ import { controls, createDrive } from '../../src/app/addis/drive'
 import { begin, type Journey } from '../../src/app/addis/journey'
 import { dropOff, markers, still, walkable } from '../../src/app/addis/navigation'
 import { makeFleet } from '../../src/app/addis/traffic-engine'
-import { start, type Mode } from '../../src/app/addis/stories'
+import { residents, start, type Mode } from '../../src/app/addis/stories'
 
 const { blocks } = makeCity()
 const sites = markers(begin())
@@ -29,6 +29,27 @@ it('drops riders on a clear surface facing each stop, with both people in frame'
       }
     }
   }
+})
+
+it.each(residents.filter(r => r.outing))('updates directions and the drop-off when $name makes plans', person => {
+  const s = { ...begin(), follow: person.id }
+  const engine = createDrive({ blocks, draw() {}, dispose() {} }, s, false)
+  const input = controls()
+  engine.tick(s, sites, input, .05)
+  const original = engine.snapshot(sites).path.at(-1)
+  const going: Journey = { ...s, invitations: { [person.id]: 'friends' } }
+  const stops = markers(going)
+  const destination = stops.find(t => t.id === person.id)!
+  expect(destination).toMatchObject({ x: person.outing!.x, z: person.outing!.z })
+  expect(stops.filter(t => t.id === person.id)).toHaveLength(1)
+  expect(walkable(destination, blocks, 238)).toBe(true)
+  expect(walkable(dropOff(destination), blocks, 238)).toBe(true)
+  engine.tick(going, stops, input, .05)
+  const replan = engine.snapshot(stops).path.at(-1)
+  expect(replan).not.toEqual(original)
+  expect(replan).toMatchObject({ x: destination.x, z: destination.z })
+  engine.place(dropOff(destination))
+  expect(engine.snapshot(stops).near?.id).toBe(person.id)
 })
 
 it.each([

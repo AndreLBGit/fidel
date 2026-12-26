@@ -152,13 +152,13 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
   sun.shadow.bias = -.00012
   const bounce = new T.HemisphereLight('#fff9ef', '#c0ac9c', 1.73)
   scene.add(sky, terrain.root, sun, sun.target, shade, bounce)
-  const cast = sites.flatMap(site => {
-    if (site.kind !== 'talk' || site.seed === undefined) return []
+  const cast = new Map<string, { actor: ReturnType<typeof makePerson>; greetAt: number | null }>()
+  for (const site of sites) {
+    if (site.kind !== 'talk' || site.seed === undefined) continue
     const actor = makePerson(site.seed, 'walk')
-    actor.root.position.set(site.x, .045, site.z)
     scene.add(actor.root)
-    return [{ actor, site, greetAt: null as number | null }]
-  })
+    cast.set(site.id, { actor, greetAt: null })
+  }
   const greeting = makeGreeting()
   scene.add(greeting.balloon)
   const pins = new Map<string, ReturnType<typeof badge>>()
@@ -217,8 +217,11 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
 
       greeting.balloon.visible = false
       let speaking: string | undefined
-      for (const member of cast) {
-        const { actor, site } = member
+      for (const site of places) {
+        const member = cast.get(site.id)
+        if (!member) continue
+        const { actor } = member
+        actor.root.position.set(site.x, .045, site.z)
         const dist = distance(body, site)
         if (dist > 12) member.greetAt = null
         actor.root.visible = replay === undefined && dist < 90
@@ -248,7 +251,7 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
         const dist = distance(site, body)
         pin.group.visible = replay === undefined && site.id !== speaking && dist <= 60 && dist > .55
         if (!pin.group.visible) continue
-        pin.group.position.y = pin.height + (reduced ? 0 : .075 * Math.sin(time * 2.4))
+        pin.group.position.set(site.x, pin.height + (reduced ? 0 : .075 * Math.sin(time * 2.4)), site.z)
         pin.group.quaternion.copy(camera.quaternion)
         pin.group.scale.setScalar((site === target ? 1.16 : .85) * Math.max(1, dist / 16))
         pin.lamp.color.set(site.done ? '#a4dfa4' : pin.color)

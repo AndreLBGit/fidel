@@ -33,7 +33,7 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
   const body = still(initial.pose)
   let heading = body.heading
   let trail: Point[] = []
-  let planned: string | null = null
+  let planned: Spot | undefined
   let guiding = false
   let seconds = 0
   let tracking = 0
@@ -52,7 +52,7 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
   const place = (at: Pose) => {
     Object.assign(body, still(at))
     heading = at.heading
-    planned = null
+    planned = undefined
     stop()
   }
   if (!walkable(body, view.blocks, edge)) place(initial.era === 'today' ? start : { ...pastGate, heading: 0 })
@@ -65,7 +65,7 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
   }
 
   function plan(target: Spot | undefined) {
-    planned = target?.id ?? null
+    planned = target
     trail = target ? route(target) : []
     latest = { x: body.x, z: body.z }
     tracking = 0
@@ -85,7 +85,7 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
     const throttle = has('w', 'arrowup') - has('s', 'arrowdown') || -input.stick.y
     const steer = has('d', 'arrowright') - has('a', 'arrowleft') || input.stick.x
     if (throttle || steer || !target) guiding = false
-    if (planned !== (target?.id ?? null) || (!guiding && distance(latest, body) > 12)) plan(target)
+    if (planned?.id !== target?.id || planned?.x !== target?.x || planned?.z !== target?.z || (!guiding && distance(latest, body) > 12)) plan(target)
     if (guiding && target) {
       while (trail.length > 1 && distance(body, trail[0]!) < .01) trail.shift()
       const next = trail[0]

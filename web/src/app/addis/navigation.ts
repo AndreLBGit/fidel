@@ -1,4 +1,4 @@
-import { firstOpen, type Journey } from './journey'
+import { firstOpen, meetup, type Journey } from './journey'
 import { contact, distance, flashback, memories, pastEvent, pastGate, pastGuide, residents } from './stories'
 import type { Era, Mode, Point, Pose } from './stories'
 
@@ -37,7 +37,7 @@ export const lanesBetweenCrossings: Block[] = streets.flatMap(road =>
 export function markers(s: Journey): Spot[] {
   if (s.era === 'today') return [
     ...residents.map((r): Spot => ({
-      ...r, kind: 'talk', label: 'Talk to ' + r.name, done: !firstOpen(s, r.id),
+      ...r, ...meetup(s, r), kind: 'talk', label: 'Talk to ' + r.name, done: !firstOpen(s, r.id),
     })),
     ...memories.map((m): Spot => ({
       ...m, kind: 'tune', name: m.title, label: 'Tune in · ' + m.place, done: s.done.includes(m.id),

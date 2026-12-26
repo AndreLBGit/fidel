@@ -23,13 +23,18 @@ export interface Resident extends Point {
   job: string
   tasks: Task[]
   reunion: string
-  spark?: boolean
+  outing?: Point & {
+    place: string
+    activity: string
+    task: Task
+    dateReply: string
+  }
 }
 
 export const residents: Resident[] = [
   {
     id: 'hana', seed: 1, name: 'Hana', role: 'Radio producer', place: 'Cameroon Street', am: 'ካሜሩን ጎዳና',
-    x: 109.1, z: 144, job: 'The lost broadcasts', spark: true,
+    x: 109.1, z: 144, job: 'The lost broadcasts',
     tasks: [
       { id: 'hello', goal: 'Say hello to Hana', line: 'Hey, you found my radio! I’m Hana. Let’s hear your everyday greeting on the air.',
         options: [12, 1, 10], answer: 1, reply: 'Selam! Three old broadcasts are missing from my archive. This radio picks them up at the places on your map.',
@@ -41,7 +46,18 @@ export const residents: Resident[] = [
         options: [43, 135, 74], answer: 74, reply: 'I’d like that. I know a little coffee stall with just two stools. Meet me after the show.',
         tip: 'ቡና is coffee. Use the verb that includes both of you.' },
     ],
-    reunion: 'I saved you a seat at our coffee stall. Tell me what you heard on the radio today.',
+    reunion: 'I have a few minutes before we go on air. What have you heard on the radio today?',
+    outing: {
+      activity: 'Coffee with Hana', place: 'Bole Skylight', x: 134, z: 190.9,
+      task: {
+        id: 'hana-coffee', goal: 'Tell Hana you prefer coffee to tea',
+        line: 'You made it! Lily has fresh coffee and spiced tea. Which do you prefer?',
+        options: [117, 240, 164], answer: 240,
+        tip: 'Look for both drinks. ከሻይ ይልቅ means “rather than tea”.',
+        reply: 'Two coffees, please! I’m glad we got to talk without a microphone between us.',
+      },
+      dateReply: 'Two coffees, please! I was hoping you’d ask me out. Next time, you pick the place.',
+    },
   },
   {
     id: 'nahom', seed: 2, name: 'Nahom', role: 'Minibus conductor', place: 'Meskel Square', am: 'መስቀል አደባባይ',
@@ -77,7 +93,7 @@ export const residents: Resident[] = [
   },
   {
     id: 'dawit', seed: 4, name: 'Dawit', role: 'Record seller', place: 'Piazza', am: 'ፒያሳ',
-    x: -90.9, z: -118, job: 'Side B', spark: true,
+    x: -90.9, z: -118, job: 'Side B',
     tasks: [
       { id: 'records', goal: 'Tell Dawit you like listening to music', line: 'I found this record tucked inside a radio case. Do you enjoy listening to music?',
         options: [165, 37, 240], answer: 165, reply: 'Then you’ll appreciate the handwritten label. Somebody marked it “Adwa”.',
@@ -89,7 +105,18 @@ export const residents: Resident[] = [
         options: [77, 76, 83], answer: 76, reply: 'That means a lot. Come back after I close and we can take that ride together.',
         tip: 'Compliment the artwork itself. ቆንጆ describes beauty.' },
     ],
-    reunion: 'I still have our cover on the counter. Every time I see a bicycle I think about that ride.',
+    reunion: 'The cover is on the counter. I’m still deciding what to put on the other side.',
+    outing: {
+      activity: 'A ride with Dawit', place: 'Meskel Square', x: -9.2, z: 39,
+      task: {
+        id: 'dawit-square', goal: 'Suggest walking together from here',
+        line: 'We can leave our bikes here. How should we get to the steps?',
+        options: [250, 283, 424], answer: 424,
+        tip: 'በግር means “on foot”. Suggest going together with እንሂድ.',
+        reply: 'Good idea. From up there I can sketch the curve of the square for the other side of the sleeve.',
+      },
+      dateReply: 'Come on. I want to draw the two of us looking out over Addis. I’ll save you the first print.',
+    },
   },
   {
     id: 'almaz', seed: 5, name: 'Almaz', role: 'Spice merchant', place: 'Merkato', am: 'መርካቶ',

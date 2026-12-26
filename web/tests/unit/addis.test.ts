@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildContent } from '../../plugins/content'
 import { residents, memories } from '../../src/app/addis/stories'
-import { answer, begin, chooseRide, enter, finishMemory, leave, rehearse, upgrade } from '../../src/app/addis/journey'
+import { answer, begin, chooseRide, enter, finishMemory, invite, leave, meetup, rehearse, relationship, upgrade } from '../../src/app/addis/journey'
 
 describe('A ride through Addis', () => {
   it('can lose game XP, recover, and become a friend without farming a greeting', () => {
@@ -77,9 +77,30 @@ describe('A ride through Addis', () => {
     expect(chooseRide(enter(bought, 'adwa'), 'moto').mode).toBe('walk')
   })
 
+  it.each(residents.filter(person => person.outing))('moves $name only by mutual invitation and rewards the outing once', person => {
+    const outing = person.outing!
+    let s = begin()
+    expect(invite(s, person, 'date')).toBe(s)
+    for (const task of person.tasks) s = answer(s, person.id, task.answer).state
+    const shaky = { ...s, bonds: { [person.id]: 4 } }
+    expect(invite(shaky, person, 'date')).toBe(shaky)
+    expect(meetup(invite(shaky, person, 'friends'), person)).toEqual(outing)
+    const friends = invite(s, person, 'friends')
+    expect(relationship(friends, person)).toBe('Close friends')
+    expect(invite(friends, person, 'date')).toBe(friends)
+    const together = invite(s, person, 'date')
+    expect(relationship(together, person)).toBe('Mutual spark')
+    expect(meetup(leave(enter(together, 'aksum')), person)).toEqual(outing)
+    const reply = answer(together, person.id, outing.task.answer)
+    expect(reply).toMatchObject({ xp: 12, fidel: 2, right: true })
+    expect(meetup(reply.state, person)).toBeUndefined()
+    expect(answer(reply.state, person.id, outing.task.answer)).toMatchObject({ xp: 0, fidel: 0 })
+    expect(reply.state.bonds[person.id]).toBe(6)
+  })
+
   it('has three distinct, playable curriculum replies for every encounter', () => {
     const content = buildContent()
-    const tasks = [...residents.flatMap(r => r.tasks), ...memories.map(m => m.task)]
+    const tasks = [...residents.flatMap(r => r.outing ? [...r.tasks, r.outing.task] : r.tasks), ...memories.map(m => m.task)]
     const ids = [...tasks.map(t => t.id), ...memories.map(m => m.id)]
     expect(new Set(ids).size).toBe(ids.length)
     for (const t of tasks) {
