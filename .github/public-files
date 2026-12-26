@@ -245,6 +245,7 @@ web/src/styles/today.css
 web/src/styles/tokens.css
 web/tests/e2e/a11y.spec.ts
 web/tests/e2e/addis-art.spec.ts
+web/tests/e2e/addis-history.spec.ts
 web/tests/e2e/addis.spec.ts
 web/tests/e2e/guide.spec.ts
 web/tests/e2e/helpers.ts
