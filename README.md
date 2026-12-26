@@ -9,6 +9,8 @@
 
 Fidel is a web-first Amharic course for English speakers. Learn the Ge'ez script (ፊደል, *fidel*), build vocabulary, watch short illustrated scenes and practice conversations in your browser. Open **Today** to start a lesson or pick up where you left off. No account or installation is required.
 
+Choose **Explore Addis** from Today or Practice for [Echoes of Addis](web/ADDIS.md), a game about riding through Addis Ababa, speaking Amharic and recovering three historical broadcasts. Your ride stays in this browser, separate from lesson backups.
+
 The browser app saves progress in IndexedDB. After the first online visit, lessons work offline. Audio and tracing guides are cached as you use them. For every pronunciation clip offline, choose **You → Download all audio**. Export a backup under **You** before clearing site data or switching browsers.
 
 <p align="center">

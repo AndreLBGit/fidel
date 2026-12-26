@@ -93,6 +93,7 @@ tools/check_public.py
 tools/import_scene.py
 web/.gitignore
 web/404.html
+web/ADDIS.md
 web/DECISIONS.md
 web/PARITY.md
 web/about/index.html

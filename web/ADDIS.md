@@ -1,0 +1,59 @@
+# Echoes of Addis
+
+In Fidel Web, choose **Explore Addis** on Today or Practice. On the first ride, head straight along the green bicycle lane to meet Hana. She needs three radio recordings. You can visit them in any order, ride past them or stop for a conversation.
+
+The city compresses real places into a small fictional street network. The distances are for gameplay. The people, dialogue, meetings and reconstructions are fictional.
+
+## How to play
+
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Travel | W, A, S, D or arrow keys | Drag the stick |
+| Boost | Hold Shift | Hold the double arrow |
+| Change ride | B | Tap the walking or vehicle icon |
+| Look around | Drag across the street | Drag across the street |
+| Talk, tune in or investigate | E | Tap the nearby action |
+| Pick a destination | M | Tap the circular map |
+| Change your look or spend XP | J | Tap your level |
+| Take a postcard in street view | P | Tap the camera |
+| Get help | Escape | Tap the settings icon |
+
+Choose **Guide me** to follow a route automatically. Steer to take over. In present-day Addis, **Take minibus** skips the ride. Street view uses WebGL 2. The aerial view keeps the same destinations, conversations, upgrades and historical activities. Switch views or limit motion from **How to play**.
+
+## Conversations and progress
+
+Listen to the generated pronunciations before answering. **Hide English** removes the English choices. Each new correct reply awards 12 game XP and 2 Fidel XP. A miss costs up to 3 game XP and can weaken the relationship. A successful reply strengthens it. Practice with a returning resident to rebuild trust without repeating XP awards.
+
+Visit Hana and Dawit again to arrange a second meeting. Choose friendship or, when there is mutual interest, a date. The map follows them to the new meeting place.
+
+Spend game XP on gears, shoes, a jacket and a motorcycle. Your level reflects total game XP earned. Spending and missed answers leave your level and Fidel lesson XP intact. The archive records the broadcasts and the optional clues you collect.
+
+## Three broadcasts
+
+| Destination | Historical background | In the game |
+| --- | --- | --- |
+| Africa Hall, 25 May 1963 | [African Union charter archive](https://au.int/en/treaties/oau-charter-addis-ababa-25-may-1963) and [UNECA’s history of the hall](https://africahall.uneca.org/node/10) | Meet Mekdes, help a delegate and identify the founding document. |
+| Adwa, 1 March 1896 | [The Open University on the Battle of Adwa](https://www.open.edu/openlearn/mod/oucontent/view.php?id=142149&section=2) | Meet Aster, ask for water and send the news from the ridge. |
+| Aksum, 31 July 2008 | [UNESCO’s account of the reinstallation](https://whc.unesco.org/en/news/456/) | Meet Yonas and record the final lift. |
+
+Answer the guide, visit the event, then choose **See the moment**. Return to the same spot in Addis with the same vehicle. Explore the lilac markers for optional clues. When all three broadcasts are restored, join Hana on air to unlock evening rides.
+
+## Saving and offline use
+
+The browser keeps your ride locally. A Fidel course backup includes your Fidel XP. The ride, wardrobe, friendships, and in-game XP stay on this browser profile. Clearing site data can erase them. A warning appears if the browser cannot save or another tab has already saved a newer version.
+
+For offline play on the website, open the app online first and choose **How to play → Save game clips**. History source links need a connection. Postcards download locally when you choose **Save postcard**.
+
+## Development
+
+The game loads on the `#/addis` route relative to the site base. From the web directory, install dependencies with `npm ci`, then run the checks below.
+
+```sh
+npm test
+npm run build
+FIDEL_BASE=/fidel/ npm run e2e -- addis
+```
+
+Run `npm run build:addis` to produce `build/Echoes-of-Addis.html`. The browser can open this file directly. It bundles the game, its images, pronunciation clips, Ethiopic font and licenses. Its save slot is separate from the website. The ordinary website build does not include this extra copy.
+
+The game uses existing phrase IDs and the active audio manifest. Edit the scenes in `src/app/addis/stories.ts`. Keep questions, tips and source links together. Test each route in both views. The game reuses character rigs for live play and artwork. To regenerate the checked-in portraits and cover, install Blender and Playwright Chromium, then run `node scripts/addis-portraits.mjs` and `node scripts/addis-cover.mjs`. Set `BLENDER` to the executable path if it is outside the command search path. Players do not need Blender.

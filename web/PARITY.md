@@ -6,6 +6,7 @@ Fidel opens directly in the browser. Web and iOS share the curriculum in `curric
 |---|---|---|---|
 | **Shell** | Navigation | Adapt | Today, Learn, Practice, Reference and You. Phones use a bottom bar and desktop uses a side rail. The root opens Today. The product overview lives at `about/`. |
 | **Today** | Recommended next session (`NextStepPlanner`), daily goal ring, quick practice, phrase of the day | Adapt | The same recommendation rules drive a responsive home screen with direct lesson, review and practice links. |
+| | [Echoes of Addis](ADDIS.md) | Web only | Open from Today or Practice. Course XP counts toward learning progress. The game saves the ride and relationships separately. |
 | **Learn** | Open learning path: 8 lessons in four themed sections, recommended-next hero, mastery rings (New → Mastered) | Include | Pure logic (`CurriculumService`, mastery tiers). |
 | | Lesson detail: patterns, vocabulary, phrases, culture tabs; "Complete" credits XP and Fidel characters | Include | Same content and crediting rules. |
 | | Conversations: line-by-line dialogue, Amharic / transliteration / English, role-play, audio per line | Include | 260 conversation-line clips are bundled. The web removed conversation 29, which held only placeholder text. |
