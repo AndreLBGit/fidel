@@ -9,7 +9,7 @@ import { cardKey, type CardProgress, isDue, type Rating } from '../logic/fsrs'
 import { emptyProgress } from '../logic/progress'
 import type { TraceMastery } from '../logic/trace/session'
 import { applyActivity, replay, type Activity, type LearningState } from '../logic/activity'
-import type { Database, Snapshot } from './db'
+import type { Database, Ride, Snapshot } from './db'
 
 export const content = signal<Content | null>(null)
 export const progress = signal(emptyProgress())
@@ -48,6 +48,18 @@ export function hydrate(database: Database, snapshot: Snapshot) {
 }
 
 export function onQueued(handler: () => void) { scheduleSync = handler }
+
+export const loadRide = (uid: string | null) => db.loadRide(uid)
+
+export async function saveRide(uid: string | null, previous: string | undefined, ride: Ride, reward: number) {
+  const saved = await db.saveRide(uid, previous, ride, reward)
+  if (saved && reward && owner.value === uid) {
+    version++
+    await loadProfile(uid, () => owner.value === uid)
+    if (uid && owner.value === uid) scheduleSync()
+  }
+  return saved
+}
 
 export async function loadProfile(uid: string | null, isCurrent: () => boolean) {
   // Ignore responses from a previous account. Retry the read if a learner

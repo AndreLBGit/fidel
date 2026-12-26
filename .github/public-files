@@ -145,6 +145,7 @@ web/src/app/AccountPanel.tsx
 web/src/app/App.tsx
 web/src/app/account.ts
 web/src/app/addis/journey.ts
+web/src/app/addis/navigation.ts
 web/src/app/addis/stories.ts
 web/src/app/audio.ts
 web/src/app/db.ts
@@ -207,6 +208,8 @@ web/tests/e2e/practice.spec.ts
 web/tests/e2e/reference-you.spec.ts
 web/tests/e2e/scenes.spec.ts
 web/tests/e2e/tracing.spec.ts
+web/tests/unit/addis-navigation.test.ts
+web/tests/unit/addis-save.test.ts
 web/tests/unit/addis.test.ts
 web/tests/unit/artwork.ts
 web/tests/unit/curriculum.test.ts

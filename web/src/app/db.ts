@@ -2,7 +2,8 @@
 // row per flashcard and per traced character.
 import type { LearningEvent } from '../logic/activity'
 import { defaultSettings, exportBackup } from '../logic/backup'
-import { emptyProgress } from '../logic/progress'
+import { addXP, emptyProgress } from '../logic/progress'
+import type { Journey } from './addis/journey'
 import { openDB, type IDBPDatabase } from 'idb'
 import type { Settings } from '../logic/backup'
 import type { CardProgress } from '../logic/fsrs'
@@ -17,6 +18,7 @@ export interface Snapshot {
 }
 
 export type SavedEvent = LearningEvent & { seq: number }
+export type Ride = { revision: string; state: Journey }
 
 const name = 'fidel'
 
@@ -87,6 +89,36 @@ export class Database {
       void tx.store.delete([uid, 'outbox', time, row.event_id])
     }
     await tx.done
+  }
+
+  loadRide(uid: string | null): Promise<Ride | undefined> {
+    return this.db.get('kv', ['addis', uid ?? 'guest'])
+  }
+
+  // The checkpoint and the lesson reward must survive or fail together, even across tabs.
+  async saveRide(uid: string | null, previous: string | undefined, ride: Ride, reward: number) {
+    const key = ['addis', uid ?? 'guest']
+    const tx = this.db.transaction('kv', 'readwrite')
+    const entry: Ride | undefined = await tx.store.get(key)
+    if (entry?.revision !== previous) {
+      await tx.done
+      return false
+    }
+    await tx.store.put(ride, key)
+    if (reward > 0) {
+      const now = new Date()
+      if (uid) {
+        const event: LearningEvent = {
+          event_id: crypto.randomUUID(), happened_at: now.toISOString(), activity: { kind: 'xp', amount: reward },
+        }
+        await tx.store.put(event, [uid, 'outbox', event.happened_at, event.event_id])
+      } else {
+        const p = await tx.store.get('progress')
+        await tx.store.put(addXP({ ...emptyProgress(), ...p }, reward, now), 'progress')
+      }
+    }
+    await tx.done
+    return true
   }
 
   saveProgress = (p: UserProgress) => this.db.put('kv', p, 'progress')

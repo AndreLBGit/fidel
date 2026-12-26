@@ -1,0 +1,174 @@
+import { firstOpen, type Journey } from './journey'
+import { contact, distance, flashback, memories, pastEvent, pastGate, pastGuide, residents } from './stories'
+import type { Era, Mode, Point, Pose } from './stories'
+
+export interface Block extends Point { w: number; d: number }
+
+export interface Spot extends Point {
+  id: string
+  kind: 'talk' | 'tune' | 'witness' | 'return'
+  label: string
+  name: string
+  done: boolean
+  seed?: number
+}
+
+export const streets = [-200, -100, 0, 100, 200]
+export const radius = 4.4
+export const limit = (era: Era) => era === 'today' ? 238 : 34
+export const angle = (a: Point, b: Point) => Math.atan2(b.x - a.x, a.z - b.z)
+export const wrap = (radians: number) => Math.atan2(Math.sin(radians), Math.cos(radians))
+
+export function markers(s: Journey): Spot[] {
+  if (s.era === 'today') return [
+    ...residents.map((r): Spot => ({
+      ...r, kind: 'talk', label: 'Talk to ' + r.name, done: !firstOpen(s, r.id),
+    })),
+    ...memories.map((m): Spot => ({
+      ...m, kind: 'tune', name: m.title, label: 'Tune in · ' + m.place, done: s.done.includes(m.id),
+      seed: undefined,
+    })),
+  ]
+  const story = flashback(s.era)
+  const ready = s.done.includes(story.task.id)
+  const sites: Spot[] = [
+    { ...pastGate, id: 'return', name: 'Addis Ababa', kind: 'return', label: 'Return to Addis', done: false },
+    { ...pastGuide, id: story.id, name: story.voice, seed: story.seed, kind: 'talk', label: 'Talk to ' + story.voice, done: ready },
+  ]
+  if (ready) sites.push({
+    ...pastEvent, id: 'event', kind: 'witness', name: story.action, label: story.action, done: s.done.includes(story.id),
+  })
+  return sites
+}
+
+export function objective(s: Journey, sites: Spot[]) {
+  if (s.era !== 'today') return sites.find(p => p.kind !== 'return' && !p.done) ?? sites[0]!
+  return sites.find(p => p.id === s.follow) ?? sites.find(p => !p.done)
+}
+
+export function nextStop(s: Journey, current: string): string | null {
+  const stations = markers(s)
+  if (current === 'hana' && s.done.includes('learning') && !s.done.includes('assembly')) return 'assembly'
+  const nearbyStory = memories.find(m => m.near === current && !s.done.includes(m.id))
+  if (nearbyStory) return nearbyStory.id
+  const broadcast = memories.find(m => m.id === current)
+  if (s.era === 'today' && broadcast) {
+    const guide = contact(broadcast.near)
+    if (firstOpen(s, guide.id)) return guide.id
+  }
+  return stations.filter(p => !p.done && p.id !== current)
+    .sort((a, b) => distance(a, s.pose) - distance(b, s.pose))[0]?.id ?? null
+}
+
+export function locationAt(era: Era, at: Point) {
+  if (era !== 'today') return flashback(era)
+  let nearest = residents[0]!
+  for (const n of residents) if (distance(at, n) < distance(at, nearest)) nearest = n
+  if (distance(at, nearest) > 75 && at.z < -140 && at.x < -40) return { place: 'Arada', am: 'አራዳ' }
+  if (distance(at, nearest) > 80) return { place: 'Addis Ababa', am: 'አዲስ አበባ' }
+  return nearest
+}
+
+export function nearby(at: Point, spots: Spot[]) {
+  let nearest: Spot | undefined
+  for (const p of spots) {
+    if (distance(at, p) > radius || (nearest && distance(at, p) >= distance(at, nearest))) continue
+    nearest = p
+  }
+  return nearest
+}
+
+export function walkable(p: Point, blocks: Block[], edge: number, margin = 0.48) {
+  return Math.abs(p.x) <= edge && Math.abs(p.z) <= edge &&
+    !blocks.some(b => Math.abs(p.x - b.x) < b.w / 2 + margin && Math.abs(p.z - b.z) < b.d / 2 + margin)
+}
+
+export interface Motion extends Pose {
+  speed: number
+  turn: number
+}
+export const still = (pose: Pose): Motion => ({ ...pose, speed: 0, turn: 0 })
+
+export function move(body: Motion, mode: Mode, owned: Journey['owned'], thrust: number, steer: number,
+  boost: boolean, elapsed: number, blocks: Block[], edge: number) {
+  const top = mode === 'walk' ? (owned.includes('shoes') ? 5.3 : 3.7)
+    : mode === 'bike' ? (owned.includes('gears') ? 11.2 : 8) : 16
+  const desired = thrust * (thrust < 0 ? 3.2 : top * (boost ? 1.38 : 1))
+  const dt = Math.min(elapsed, 0.1)
+  const accel = thrust === 0 || thrust * body.speed < 0 ? 30 : mode === 'moto' ? 13 : 10
+  body.speed += Math.max(-dt * accel, Math.min(dt * accel, desired - body.speed))
+  body.turn += (steer - body.turn) * (1 - Math.exp(-14 * dt))
+  body.heading = wrap(body.heading + body.turn * (mode === 'walk' ? 3.05 : 2.28) * dt)
+  const stride = body.speed * dt
+  if (!stride) return
+  const steps = Math.max(1, Math.ceil(Math.abs(stride) / 0.35))
+  const dx = Math.sin(body.heading) * stride / steps
+  const dz = -Math.cos(body.heading) * stride / steps
+  for (let i = 0; i < steps; i++) {
+    const x = body.x + dx
+    const z = body.z + dz
+    const before = { x: body.x, z: body.z }
+    if (walkable({ x, z: body.z }, blocks, edge)) body.x = x
+    if (walkable({ x: body.x, z }, blocks, edge)) body.z = z
+    if (distance(body, before) < 0.01 * Math.abs(stride) / steps) {
+      body.speed = 0
+      return
+    }
+  }
+}
+
+function clear(a: Point, b: Point, blocks: Block[], edge: number) {
+  const count = Math.ceil(distance(a, b) / 0.5)
+  for (let i = 1; i <= count; i++) {
+    if (!walkable({ x: a.x + (b.x - a.x) * i / count, z: a.z + (b.z - a.z) * i / count }, blocks, edge, 0.66)) return false
+  }
+  return true
+}
+
+// Route guides use the same collision footprints as the rider. Shortcuts stay open in plazas.
+export function routeTo(from: Point, to: Point, blocks: Block[], edge: number): Point[] {
+  if (clear(from, to, blocks, edge)) return [to]
+  const step = 2
+  const size = Math.floor(edge * 2 / step) + 1
+  const cell = (p: Point) => Math.round((p.z + edge) / step) * size + Math.round((p.x + edge) / step)
+  const point = (cell: number) => ({ x: cell % size * step - edge, z: Math.floor(cell / size) * step - edge })
+  const origin = cell(from)
+  const prior = new Int32Array(size * size).fill(-1)
+  const cost = new Float32Array(size * size).fill(Infinity)
+  const open = new Map<number, number>([[origin, 0]])
+  const seen = new Set<number>()
+  prior[origin] = origin
+  cost[origin] = 0
+  while (open.size) {
+    let key = -1
+    let best = Infinity
+    for (const [candidate, f] of open) if (f < best) { key = candidate; best = f }
+    open.delete(key)
+    seen.add(key)
+    const here = key === origin ? from : point(key)
+    if (distance(here, to) <= 3 && clear(here, to, blocks, edge)) {
+      const chain: Point[] = [to]
+      for (let k = key; k !== origin; k = prior[k]!) chain.push(point(k))
+      const path: Point[] = []
+      let last = from
+      for (let i = chain.length - 1; i >= 0;) {
+        while (i > 0 && clear(last, chain[i - 1]!, blocks, edge)) i--
+        last = chain[i--]!
+        path.push(last)
+      }
+      return path
+    }
+    for (const offset of [-size, size, 1, -1, size + 1, -size + 1, size - 1, -size - 1]) {
+      const next = key + offset
+      if (next < 0 || next >= prior.length || seen.has(next)) continue
+      const there = point(next)
+      const stride = distance(here, there)
+      const tentative = cost[key]! + stride
+      if (stride > 4.5 || tentative >= cost[next]! || !clear(here, there, blocks, edge)) continue
+      prior[next] = key
+      cost[next] = tentative
+      open.set(next, tentative + distance(there, to) * 1.15)
+    }
+  }
+  return []
+}
