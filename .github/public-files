@@ -144,6 +144,10 @@ web/scripts/scene-posters.mjs
 web/src/app/AccountPanel.tsx
 web/src/app/App.tsx
 web/src/app/account.ts
+web/src/app/addis/atlas-art.ts
+web/src/app/addis/atlas-city.ts
+web/src/app/addis/atlas-history.ts
+web/src/app/addis/atlas.ts
 web/src/app/addis/city-atlas.ts
 web/src/app/addis/city-buildings.ts
 web/src/app/addis/city-gardens.ts
@@ -226,6 +230,7 @@ web/tests/e2e/practice.spec.ts
 web/tests/e2e/reference-you.spec.ts
 web/tests/e2e/scenes.spec.ts
 web/tests/e2e/tracing.spec.ts
+web/tests/unit/addis-atlas.test.ts
 web/tests/unit/addis-city.test.ts
 web/tests/unit/addis-navigation.test.ts
 web/tests/unit/addis-past.test.ts
