@@ -2,20 +2,19 @@ import { type City, type Point, type Site } from './city-mesh'
 
 const ivory = 0xffefd1
 const metal = 0x354255
-const jade = 0x348776
 export const streets = [-200, -100, 0, 100, 200]
 
 function approach(s: Site) {
   for (const sign of [-1, 1]) {
     const z = 29 * sign
-    s.floor(6.6, z, 2.4, 42, 0, jade)
+    for (let i = 0; i < 3; i++) {
+      const mid = sign * (15 + i * 14)
+      s.floor(2.7, mid, 5.4, 14, -0.004, 0xffffff, 'asphalt')
+      s.at(6.6, mid, 1).floor(0, 0, 14, 2.4, 0, 0xffffff, 'cycle')
+    }
     s.floor(5.42, z, 0.13, 42, 0.004, ivory)
     s.floor(7.76, z, 0.09, 42, 0.004, 0xd9e0bd)
     for (const offset of [22, 44.5]) s.floor(6.6, sign * offset, 1.38, 2.5, 0.004, 0xffffff, 'bikeLane')
-    for (let i = 0; i < 10; i++) {
-      s.floor(5.78, sign * (12 + i * 3.8), 0.13, 0.36, 0.004, 0x7ac6a2)
-      s.floor(7.48, sign * (12 + i * 3.8), 0.13, 0.36, 0.004, 0x7ac6a2)
-    }
     s.floor(0.13, sign * 31.5, 0.105, 37, 0.001, 0xeeb76c)
     for (let i = 0; i < 5; i++) {
       s.floor(5.07, sign * (16 + i * 7.4), 0.15, 3.4, 0.001, 0xf9ecd1)
@@ -24,19 +23,20 @@ function approach(s: Site) {
   for (let i = 0; i < 16; i++) s.floor(i - 7.5, -10.2, 0.53, 2.85, 0.009, ivory)
   s.floor(-3.95, -12.4, 7.5, 0.33, 0.009, ivory)
   s.floor(29, -29, 42, 42, 0.012, 0xc9b399)
-  s.floor(29, -10.95, 42, 5.9, 0.017, 0xe4d4b7)
-  s.floor(10.95, -31.95, 5.9, 36.1, 0.017, 0xe4d4b7)
+  for (let i = 0; i < 4; i++) s.floor(13.25 + i * 10.5, -10.95, 10.5, 5.9, 0.017, 0xffffff, 'pavers')
+  const paving = s.at(10.95, -13.9, 1)
+  for (let i = 0; i < 3; i++) paving.floor((i + 0.5) * 36.1 / 3, 0, 36.1 / 3, 5.9, 0.017, 0xffffff, 'pavers')
   for (const side of [s, s.at(0, 0, -1)]) {
     const sign = side === s ? 1 : -1
-    for (let i = 0; i < 14; i++) {
-      const x = sign * (9.5 + i * 3)
-      side.floor(x, -8.16, 3, 0.31, 0.021, i % 2 ? 0xbbaa95 : 0xf4e8cb)
-      if (i > 1) side.floor(x, -11.1, 0.032, 5.3, 0.021, 0xbfae9a)
-    }
+    side.floor(sign * 29, -8.16, 42, 0.31, 0.021, 0xffffff, 'curb')
+    side.floor(sign * 31, -8.98, 38, 0.41, 0.020, 0xc79650)
     side.floor(sign * 31, -8.98, 38, 0.28, 0.021, 0xe9b768)
     side.floor(sign * 10.25, -8.76, 2.6, 0.82, 0.022, 0xe1a74c)
     side.floor(sign * 19, -7.42, 0.88, 0.46, 0.006, 0x283744)
     for (let i = -2; i <= 2; i++) side.floor(sign * 19 + i * 0.15, -7.42, 0.067, 0.45, 0.008, 0x758081)
+    side.floor(sign * 34, -9.85, 1.23, 0.8, 0.021, 0x786d64)
+    side.floor(sign * 34, -9.85, 1.14, 0.71, 0.023, 0x9f9283)
+    side.floor(sign * 34, -9.85, 0.05, 0.71, 0.025, 0x786d64)
   }
   s.solid(10.64, -10.64, 0.21, 0.21, 7.5, metal)
   s.box(10.64, 0, -10.64, 0.38, 0.7, 0.38, 0x3b4d5d)

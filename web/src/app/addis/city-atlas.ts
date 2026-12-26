@@ -1,4 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
+import { display, shops } from './city-windows'
 
 const labels = {
   edna: ['ኤድና ሞል', 'EDNA MALL', '#b42e38'],
@@ -27,26 +28,38 @@ const labels = {
 } as const
 export type Sign = keyof typeof labels
 const names = Object.keys(labels) as Sign[]
-export type Tile = Sign | 'white' | 'glass' | 'windows' | 'store' | 'arch' | 'bikeLane' | 'clock'
+const panels = [...shops.map(name => `${name}Window` as const), 'store', 'doors', 'pavers', 'cycle'] as const
+export type Tile = Sign | typeof panels[number] | 'white' | 'glass' | 'windows' | 'arch'
+  | 'bikeLane' | 'clock' | 'asphalt' | 'curb' | 'woven' | 'bark' | 'jebena'
+  | 'rustStripe' | 'jadeStripe' | 'goldStripe'
 
 const size = 2048
 function region(tile: Tile) {
+  const panel = panels.findIndex(name => name === tile)
+  if (panel >= 0) return [panel % 4 * 384, 1280 + Math.floor(panel / 4) * 192, 384, 192] as const
   switch (tile) {
-    case 'white': return [1920, 1920, 1, 1] as const
-    case 'glass': return [0, 768, 1024, 768] as const
-    case 'windows': return [1024, 768, 1024, 768] as const
-    case 'store': return [0, 1536, 1024, 512] as const
-    case 'arch': return [1024, 1536, 512, 512] as const
-    case 'bikeLane': return [1536, 1536, 256, 512] as const
-    case 'clock': return [1792, 1536, 256, 256] as const
+    case 'white': return [1984, 1984, 1, 1] as const
+    case 'curb': return [1536, 640, 512, 32] as const
+    case 'rustStripe': return [1536, 672, 512, 32] as const
+    case 'jadeStripe': return [1536, 704, 512, 32] as const
+    case 'goldStripe': return [1536, 736, 512, 32] as const
+    case 'glass': return [0, 768, 768, 512] as const
+    case 'windows': return [768, 768, 768, 512] as const
+    case 'arch': return [1536, 768, 512, 512] as const
+    case 'asphalt': return [1536, 1280, 256, 512] as const
+    case 'bikeLane': return [1792, 1280, 256, 512] as const
+    case 'clock': return [1536, 1792, 256, 256] as const
+    case 'woven': return [1792, 1792, 256, 64] as const
+    case 'bark': return [1792, 1856, 128, 192] as const
+    case 'jebena': return [1920, 1856, 128, 64] as const
     default: {
-      const i = names.indexOf(tile)
+      const i = names.findIndex(name => name === tile)
       return [i % 4 * 512, Math.floor(i / 4) * 128, 512, 128] as const
     }
   }
 }
 
-const coordinates = new Map<Tile, readonly number[]>()
+const coordinates = new Map<Tile, readonly [number, number, number, number]>()
 export function uv(tile: Tile) {
   let tex = coordinates.get(tile)
   if (!tex) {
@@ -86,34 +99,21 @@ function paint(c: CanvasRenderingContext2D) {
     c.fillText(en, x + 256, y + 109, 424)
   }
 
-  for (const tile of ['windows', 'glass', 'store', 'arch'] as const) {
+  for (const name of [...shops, 'store', 'doors'] as const) {
+    const [x, y] = region(name === 'store' || name === 'doors' ? name : `${name}Window`)
+    c.save()
+    c.translate(x, y)
+    display(c, name)
+    c.restore()
+  }
+  for (const tile of ['windows', 'glass', 'arch'] as const) {
     const [x, y, w, h] = region(tile)
-    const retail = tile === 'store'
     const glass = tile === 'glass'
     const sky = c.createLinearGradient(x, y, x, y + h)
     sky.addColorStop(0, glass ? '#ade2eb' : '#355268')
     sky.addColorStop(0.53, glass ? '#5496ad' : '#192e42')
     sky.addColorStop(1, glass ? '#235572' : '#475667')
     rect(x, y, w, h, sky)
-    if (retail) {
-      for (let i = 0; i < 7; i++) {
-        const lamp = x + i * 153 + 50
-        rect(lamp, y, 4, 92, '#192334')
-        circle(lamp, y + 90, 23, '#ffcc6d')
-        circle(lamp, y + 94, 15, '#fff5be')
-      }
-      for (let i = 0; i < 3; i++) {
-        const shelf = y + 248 + i * 79
-        rect(x, shelf, w, 14, '#b78356')
-        for (let j = 0; j < 28; j++) {
-          const height = 20 + ((j * 7 + i * 31) % 47)
-          rect(x + 37 * j, shelf - height, 29, height, ['#db9240', '#a35c39', '#e0b86e', '#659a88'][(i + j) % 4]!)
-        }
-      }
-      rect(x + 376, y + 32, 272, 480, '#163041')
-      rect(x + 509, y + 32, 7, 480, '#bbb3a4')
-      for (const dx of [483, 536]) rect(x + dx, y + 261, 7, 76, '#ffda85')
-    }
     for (const offset of [0.23, 0.8]) {
       c.beginPath()
       c.moveTo(x + offset * w, y)
@@ -124,7 +124,7 @@ function paint(c: CanvasRenderingContext2D) {
       c.fill()
     }
     const rows = tile === 'windows' || glass ? 4 : 1
-    const cols = glass ? 10 : retail ? 8 : tile === 'arch' ? 4 : 6
+    const cols = glass ? 10 : tile === 'arch' ? 4 : 6
     const pane = w / cols
     for (let row = 0; row < rows; row++) {
       const top = y + row * h / rows
@@ -133,8 +133,8 @@ function paint(c: CanvasRenderingContext2D) {
         if (rows > 1) {
           rect(left, top, pane, h / rows, (i * 23 + row * 19) % 7 < 2 ? '#b6e2ee36' : '#17274018')
           if (tile === 'windows') {
-            if ((i + row * 3) % 5 === 0) rect(left, top, pane, 110, '#e9b572')
-            rect(left + pane * 0.5, top, 5, 192, '#a7afa9')
+            if ((i + row * 3) % 5 === 0) rect(left, top, pane, 73, '#e9b572')
+            rect(left + pane * 0.5, top, 4, 128, '#a7afa9')
             rect(left, top, pane, 28, '#15283c99')
           }
         }
@@ -143,7 +143,7 @@ function paint(c: CanvasRenderingContext2D) {
       }
       rect(x, top, w, glass ? 11 : 15, '#193648')
       rect(x, top + 15, w, 3, '#b7cdd2')
-      if (tile === 'windows') rect(x, top + 137, w, 55, '#ddcdaf')
+      if (tile === 'windows') rect(x, top + 92, w, 36, '#ddcdaf')
     }
     if (tile === 'arch') {
       c.lineWidth = 36
@@ -155,8 +155,85 @@ function paint(c: CanvasRenderingContext2D) {
       for (const i of [-1, 1]) rect(x + 240 + i * 215, y + 242, 32, 270, '#ffc574')
     }
   }
-  const [bx, by, bw, bh] = region('bikeLane')
-  rect(bx, by, bw, bh, '#348776')
+  for (const [tile, color] of [['curb', '#a59586'], ['rustStripe', '#bf452d'],
+    ['jadeStripe', '#217268'], ['goldStripe', '#e19729']] as const) {
+    const [x, y, w, h] = region(tile)
+    const step = (w - 8) / (tile === 'curb' ? 14 : 19)
+    rect(x, y, w, h, '#ffecca')
+    for (let i = tile === 'curb' ? 1 : 0; i * step < w - 8; i += 2) rect(x + 4 + i * step, y, step, h, color)
+  }
+  const [wx, wy] = region('woven')
+  rect(wx, wy, 256, 64, '#753026')
+  for (const offset of [6, 52]) rect(wx, wy + offset, 256, 6, '#ffca75')
+  for (let i = 0; i < 8; i++) {
+    const x = wx + 19 + i * 31
+    c.beginPath()
+    c.moveTo(x - 15, wy + 32)
+    c.lineTo(x, wy + 14)
+    c.lineTo(x + 15, wy + 32)
+    c.lineTo(x, wy + 50)
+    c.fillStyle = i % 2 ? '#f2a242' : '#fff4cb'
+    c.fill()
+    rect(x - 4, wy + 28, 8, 8, '#376653')
+  }
+  const [tx, ty] = region('bark')
+  rect(tx, ty, 128, 192, '#af7d4e')
+  for (let i = 0; i < 12; i++) {
+    rect(tx, ty + i * 16, 128, 4, '#83583f')
+    rect(tx + i % 3 * 24, ty + i * 16 + 4, 68, 3, '#d09361')
+  }
+  const [jx, jy] = region('jebena')
+  rect(jx, jy, 128, 64, '#633324')
+  circle(jx + 77, jy + 36, 11, '#ffeca9')
+  circle(jx + 77, jy + 36, 7, '#633324')
+  circle(jx + 61, jy + 39, 16, '#ffeca9')
+  rect(jx + 57, jy + 11, 8, 22, '#ffeca9')
+  rect(jx + 54, jy + 10, 14, 4, '#ffeca9')
+  c.beginPath()
+  c.moveTo(jx + 34, jy + 19)
+  c.lineTo(jx + 57, jy + 34)
+  c.lineTo(jx + 51, jy + 44)
+  c.fillStyle = '#ffeca9'
+  c.fill()
+  rect(jx + 46, jy + 36, 30, 3, '#c35328')
+  for (const x of [jx + 17, jx + 111]) circle(x, jy + 32, 4, '#f1964a')
+
+  let seed = 97
+  const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296
+  const [px, py] = region('pavers')
+  rect(px, py, 384, 192, '#c8b49b')
+  for (let i = 0; i < 6; i++) {
+    for (let j = 0; j < 12; j++) {
+      const x = px + 4 + j * 31.33, y = py + 4 + i * 30.66
+      rect(x, y, 30.3, 29.6, ['#e7d6b9', '#e0cdb2', '#eddcc2', '#e5d5bc'][Math.floor(random() * 4)]!)
+      rect(x, y, 30, 1.5, '#ffebd3')
+    }
+  }
+  for (const tile of ['asphalt', 'cycle', 'pavers', 'bikeLane'] as const) {
+    const [x, y, w, h] = region(tile)
+    if (tile === 'asphalt') {
+      rect(x, y, w, h, '#525665')
+      for (const track of [x + 120, x + 205]) {
+        const wear = c.createLinearGradient(track - 29, y, track + 29, y)
+        wear.addColorStop(0, '#33344000')
+        wear.addColorStop(0.5, '#33344044')
+        wear.addColorStop(1, '#33344000')
+        rect(track - 29, y, 58, h, wear)
+      }
+      rect(x + 39, y + 124, 61, 155, '#565a69')
+      rect(x + 40, y + 124, 3, 155, '#444855')
+      rect(x + 40, y + 278, 60, 2, '#444855')
+    } else if (tile !== 'pavers') rect(x, y, w, h, '#348776')
+    for (let i = 0; i < w * h / 33; i++) {
+      rect(x + random() * (w - 4), y + random() * (h - 3), 1 + random() * 3, 1 + random() * 2,
+        i % 2 ? '#161a301f' : '#fff0cd1a')
+    }
+  }
+  const [lx, ly] = region('cycle')
+  for (const x of [lx + 62, lx + 188, lx + 313]) {
+    for (const y of [ly + 23, ly + 154]) rect(x, y, 10, 10, '#7ac6a2')
+  }
+  const [bx, by] = region('bikeLane')
   c.strokeStyle = '#fff7da'
   c.lineWidth = 15
   c.lineJoin = 'round'

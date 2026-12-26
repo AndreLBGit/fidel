@@ -171,6 +171,7 @@ web/src/app/addis/city-gardens.ts
 web/src/app/addis/city-landmarks.ts
 web/src/app/addis/city-mesh.ts
 web/src/app/addis/city-streets.ts
+web/src/app/addis/city-windows.ts
 web/src/app/addis/city.ts
 web/src/app/addis/drive.ts
 web/src/app/addis/journey.ts
