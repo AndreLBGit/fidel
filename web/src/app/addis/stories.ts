@@ -1,0 +1,229 @@
+export type Point = { x: number; z: number }
+export type Past = 'adwa' | 'assembly' | 'aksum'
+export type Era = 'today' | Past
+export type Mode = 'walk' | 'bike' | 'moto'
+export type Pose = Point & { heading: number }
+export type Task = {
+  id: string
+  goal: string
+  line: string
+  options: [number, number, number]
+  answer: number
+  reply: string
+  tip: string
+}
+
+export interface Resident extends Point {
+  id: string
+  seed: number
+  name: string
+  role: string
+  place: string
+  am: string
+  job: string
+  tasks: Task[]
+  reunion: string
+  spark?: boolean
+}
+
+export const residents: Resident[] = [
+  {
+    id: 'hana', seed: 1, name: 'Hana', role: 'Radio producer', place: 'Cameroon Street', am: 'ካሜሩን ጎዳና',
+    x: 109.1, z: 144, job: 'The lost broadcasts', spark: true,
+    tasks: [
+      { id: 'hello', goal: 'Say hello to Hana', line: 'Hey, you found my radio! I’m Hana. Let’s hear your everyday greeting on the air.',
+        options: [12, 1, 10], answer: 1, reply: 'Selam! Three old broadcasts are missing from my archive. This radio picks them up at the places on your map.',
+        tip: 'Use the all-purpose greeting. Save your thanks and goodbye for later.' },
+      { id: 'learning', goal: 'Tell Hana you’re learning Amharic', line: 'Our listeners would love to know. What brings you to Addis?',
+        options: [37, 36, 50], answer: 37, reply: 'Then keep the radio. Try the blue marker at Africa Hall and tell me what year you hear.',
+        tip: 'Look for the verb እማራለሁ. It means “I’m learning”.' },
+      { id: 'coffee-date', goal: 'Invite Hana for coffee', line: 'I’m off the air at five. I’d love another conversation, somewhere quieter.',
+        options: [43, 135, 74], answer: 74, reply: 'I’d like that. I know a little coffee stall with just two stools. Meet me after the show.',
+        tip: 'ቡና is coffee. Use the verb that includes both of you.' },
+    ],
+    reunion: 'I saved you a seat at our coffee stall. Tell me what you heard on the radio today.',
+  },
+  {
+    id: 'nahom', seed: 2, name: 'Nahom', role: 'Minibus conductor', place: 'Meskel Square', am: 'መስቀል አደባባይ',
+    x: -9.2, z: 17, job: 'The right stop',
+    tasks: [
+      { id: 'stop', goal: 'Ask where the minibus stops', line: 'Room for one more! We pass the old railway station.',
+        options: [52, 54, 274], answer: 274, reply: 'Just beyond the steps. Look for the blue stripe on the van if you need a lift.',
+        tip: 'Start with የት for “where”, then ask where it stops.' },
+      { id: 'fare', goal: 'Ask how much the ride costs', line: 'I’m collecting fares before we set off.',
+        options: [22, 53, 23], answer: 22, reply: 'The fare is on the blue board. You asked before paying, just like a regular.',
+        tip: 'ጊዜ is time. Leave that out when asking about the price.' },
+      { id: 'leave', goal: 'Ask where to get off', line: 'I’ve called two stops. Is the station yours?',
+        options: [278, 276, 285], answer: 276, reply: 'Here! Legehar is straight ahead. Tell the photographer I sent you.',
+        tip: 'Look for the verb about getting down from a vehicle.' },
+    ],
+    reunion: 'There’s always room for you up front. Watch the green lane when you get off.',
+  },
+  {
+    id: 'saba', seed: 3, name: 'Saba', role: 'Interpreter', place: 'Africa Hall', am: 'አፍሪካ አዳራሽ',
+    x: 90.9, z: -81, job: 'On the guest list',
+    tasks: [
+      { id: 'formal', goal: 'Ask a senior guest how they are, formally', line: 'Our first guest is at the door. Can you welcome them with a respectful question?',
+        options: [3, 4, 2], answer: 4, reply: 'Perfect. You used the respectful form. You can use that for a group too.',
+        tip: 'The respectful ending here is ነዎት. The shorter forms address a familiar person.' },
+      { id: 'seat', goal: 'Invite the guest to sit', line: 'It’s a long walk here and we have an empty chair.',
+        options: [87, 86, 10], answer: 87, reply: 'Thank you. We’ll keep that chair beside the window for them.',
+        tip: 'ይቀመጡ invites someone to sit.' },
+      { id: 'reply', goal: 'Say “you’re welcome”', line: 'The guest smiles and says አመሰግናለሁ.',
+        options: [12, 15, 13], answer: 13, reply: 'You understood the thanks and answered it. That’s the art of listening.',
+        tip: 'The expression you want literally says it’s nothing.' },
+    ],
+    reunion: 'Ready for the next delegation? You already know your way around the hall.',
+  },
+  {
+    id: 'dawit', seed: 4, name: 'Dawit', role: 'Record seller', place: 'Piazza', am: 'ፒያሳ',
+    x: -90.9, z: -118, job: 'Side B', spark: true,
+    tasks: [
+      { id: 'records', goal: 'Tell Dawit you like listening to music', line: 'I found this record tucked inside a radio case. Do you collect records too?',
+        options: [165, 37, 240], answer: 165, reply: 'Then you’ll appreciate the handwritten label. Somebody marked it “Adwa”.',
+        tip: 'ሙዚቃ is the word for music.' },
+      { id: 'meet', goal: 'Ask where to meet', line: 'I can close the shop early to help look for the rest of the set.',
+        options: [23, 205, 223], answer: 223, reply: 'Under the old balcony, across from the row of cafés. I’ll bring the sleeves.',
+        tip: 'Combine “where” and “we meet” in one question.' },
+      { id: 'beautiful', goal: 'Tell Dawit how beautiful the artwork is', line: 'I drew this cover for you. That’s us, riding through the square.',
+        options: [77, 76, 83], answer: 76, reply: 'That means a lot. Come back after I close and we can take that ride together.',
+        tip: 'Compliment the artwork itself. ቆንጆ describes beauty.' },
+    ],
+    reunion: 'I still have our cover on the counter. Every time I see a bicycle I think about that ride.',
+  },
+  {
+    id: 'almaz', seed: 5, name: 'Almaz', role: 'Spice merchant', place: 'Merkato', am: 'መርካቶ',
+    x: -190.9, z: -80, job: 'A pinch of berbere',
+    tasks: [
+      { id: 'price', goal: 'Ask the price of a packet', line: 'Fresh berbere! One little packet will last you a while.',
+        options: [21, 194, 24], answer: 194, reply: 'Thirty birr for this one. My nephew makes the paper packets himself.',
+        tip: 'ዋጋ is price. Ask how much it is.' },
+      { id: 'deal', goal: 'Say the price is reasonable', line: 'I can weigh a smaller portion if you prefer.',
+        options: [171, 360, 211], answer: 211, reply: 'Agreed! Take the packet with the yellow thread.',
+        tip: 'ተመጣጣኝ tells her the price is fair.' },
+      { id: 'thanks', goal: 'Thank Almaz for the packet', line: 'I put a little extra in for your first visit.',
+        options: [12, 13, 14], answer: 12, reply: 'You’re welcome. Keep it dry and it will stay fragrant.',
+        tip: 'You received the gift. Choose the expression of thanks.' },
+    ],
+    reunion: 'You’ve come back! I’ve set aside another yellow packet.',
+  },
+  {
+    id: 'rahel', seed: 6, name: 'Rahel', role: 'Museum guide', place: 'National Museum', am: 'ብሔራዊ ሙዚየም',
+    x: 9.1, z: -181, job: 'An unmarked exhibit',
+    tasks: [
+      { id: 'object', goal: 'Ask what this is', line: 'The label has fallen off this little carved stone.',
+        options: [20, 23, 21], answer: 21, reply: 'It’s a model of a stela in Aksum. Look closely at those carved windows.',
+        tip: 'ምን asks “what”. የት asks “where”.' },
+      { id: 'photo', goal: 'Ask for permission to take photos here', line: 'Before you use that camera, check the rules with me.',
+        options: [106, 105, 107], answer: 106, reply: 'Yes, without the flash. This model has a story you can see for yourself on the radio.',
+        tip: 'Ask whether taking a photo is allowed, using a question about permission.' },
+      { id: 'clarify', goal: 'Say you don’t understand', line: 'I said the stone returned before it stood again. That sounded confusing, didn’t it?',
+        options: [35, 30, 29], answer: 30, reply: 'It came back in pieces. Putting it back together took longer.',
+        tip: 'Use አልገባኝም when something doesn’t make sense.' },
+    ],
+    reunion: 'I found the missing label. You can read it with me anytime.',
+  },
+  {
+    id: 'eli', seed: 7, name: 'Eli', role: 'Street photographer', place: 'Legehar', am: 'ለገሃር',
+    x: -118, z: 109.1, job: 'The last exposure',
+    tasks: [
+      { id: 'late', goal: 'Apologize for being late', line: 'There you are! I’ve been saving the last frame on this roll for you.',
+        options: [89, 40, 41], answer: 89, reply: 'You made it just before the light changed. We still have time.',
+        tip: 'Start with ይቅርታ, then say why you’re sorry.' },
+      { id: 'picture', goal: 'Ask Eli to take your picture', line: 'I’ve got the camera ready. Whose picture shall I take?',
+        options: [106, 107, 21], answer: 107, reply: 'Stand beside the blue gate. Hold still. There!',
+        tip: 'አንሳኝ asks him to take a picture of you.' },
+      { id: 'tomorrow', goal: 'Say you’ll come back tomorrow', line: 'The print will take a day. When are you coming back?',
+        options: [44, 45, 43], answer: 43, reply: 'See you tomorrow. I’ll keep your picture in the window.',
+        tip: 'You need the day after today.' },
+    ],
+    reunion: 'Your portrait is still in my window. The light was just right.',
+  },
+  {
+    id: 'lily', seed: 8, name: 'Lily', role: 'Café owner', place: 'Bole Skylight', am: 'ቦሌ',
+    x: 118, z: 190.9, job: 'Coffee for the road',
+    tasks: [
+      { id: 'order', goal: 'Order a coffee', line: 'You’ve been pedalling for a while. What can I bring you?',
+        options: [33, 32, 52], answer: 32, reply: 'One coffee coming up. I roast the beans here every morning.',
+        tip: 'Start with ቡና and say what you want.' },
+      { id: 'taste', goal: 'Tell Lily it’s delicious', line: 'How do you like the little cake with your coffee?',
+        options: [77, 76, 38], answer: 77, reply: 'My sister made it. She’ll be glad to hear that.',
+        tip: 'ጣፋጭ describes a sweet or delicious taste.' },
+      { id: 'hospitality', goal: 'Thank Lily for her hospitality', line: 'Take a refill with you. We have a long ride ahead of us.',
+        options: [124, 125, 326], answer: 326, reply: 'Come back with your friends next time. I’ll put the big pot on.',
+        tip: 'Choose the longer thanks that mentions hosting you.' },
+    ],
+    reunion: 'Your usual? I’ve kept a slice of cake aside too.',
+  },
+]
+
+export interface Memory extends Point {
+  id: Past
+  title: string
+  date: string
+  place: string
+  am: string
+  near: string
+  voice: string
+  role: string
+  seed: number
+  task: Task
+  briefing: string
+  action: string
+  question: string
+  choices: [string, string, string]
+  correct: number
+  result: string
+  source: string
+  url: string
+}
+
+export const memories: Memory[] = [
+  {
+    id: 'assembly', title: 'The charter', date: '25 May 1963',
+    place: 'Africa Hall', am: 'አፍሪካ አዳራሽ', near: 'saba', x: 109, z: -116,
+    voice: 'Mekdes', role: 'Conference usher', seed: 9,
+    briefing: 'Addis Ababa, 1963. Delegates from independent African states are gathered here to form the Organization of African Unity, the OAU. The radio announcer needs the right document.',
+    task: { id: 'hall-door', goal: 'Invite the delegate to enter ahead of you', line: 'We reached the entrance together. Could you let our guest through first?',
+      options: [87, 86, 10], answer: 86, reply: 'Here is your press pass. Check the document at the front of the chamber before we go on air.',
+      tip: 'Use the polite expression for “after you”.' },
+    action: 'Read the charter', question: 'Which document belongs in today’s broadcast?',
+    choices: ['A railway timetable', 'The charter of the African Union', 'The OAU Charter'], correct: 2,
+    result: 'On 25 May 1963, African leaders adopted the OAU Charter in Addis Ababa. The OAU preceded today’s African Union.',
+    source: 'African Union · OAU Charter', url: 'https://au.int/en/treaties/oau-charter-addis-ababa-25-may-1963',
+  },
+  {
+    id: 'adwa', title: 'A message from Adwa', date: '1 March 1896',
+    place: 'Adwa', am: 'አድዋ', near: 'dawit', x: -116, z: -90.9,
+    voice: 'Aster', role: 'Messenger', seed: 11,
+    briefing: 'Northern Ethiopia, 1896. News is spreading across the camp. Ethiopian forces at Adwa have defeated an Italian army attempting to conquer the country.',
+    task: { id: 'get-water', goal: 'Ask for water for the walk', line: 'The message must reach the next ridge before sunset. What would you like to drink before you go?',
+      options: [33, 32, 34], answer: 33, reply: 'Here, take my flask. Bring this account to the signal post. Tell them why the victory matters.',
+      tip: 'ውሃ is water. Follow it with “I want”.' },
+    action: 'Send the signal', question: 'What news does the messenger carry?',
+    choices: ['Ethiopia defended its independence', 'An obelisk returned to Aksum', 'A new railway opened'], correct: 0,
+    result: 'Ethiopia’s victory at Adwa on 1 March 1896 stopped Italy’s attempt at conquest and helped secure international recognition of Ethiopian independence.',
+    source: 'The Open University · Resistance at Adwa', url: 'https://www.open.edu/openlearn/mod/oucontent/view.php?id=142149&section=2',
+  },
+  {
+    id: 'aksum', title: 'The final stone', date: '31 July 2008',
+    place: 'Aksum', am: 'አክሱም', near: 'rahel', x: -9, z: -217,
+    voice: 'Yonas', role: 'Site guide', seed: 10,
+    briefing: 'Aksum, 2008. Taken to Rome in 1937, this carved stone monument returned to Ethiopia in 2005. Today a team is fitting the last of its three sections.',
+    task: { id: 'stone-time', goal: 'Ask when the lift will happen', line: 'The camera team wants to record the last section going into place.',
+      options: [25, 20, 23], answer: 23, reply: 'Today. Follow the path to the viewing point and stay behind the barrier.',
+      tip: 'መቼ is the question word for time.' },
+    action: 'Record the lift', question: 'Which part of the story are you seeing today?',
+    choices: ['The stone leaving for Rome', 'The final section going back into place', 'The stone returning to Ethiopia in 2005'], correct: 1,
+    result: 'On 31 July 2008, the team set the last block of the Aksum obelisk in place. Three years had passed since its return from Italy.',
+    source: 'UNESCO · Reinstalling the Aksum Obelisk', url: 'https://whc.unesco.org/en/news/456/',
+  },
+]
+
+export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
+export const flashback = (era: Past) => memories.find(m => m.id === era)!
+export const contact = (id: string) => residents.find(r => r.id === id)!
+export const pastGuide = { x: 2, z: 12 }
+export const pastEvent = { x: -2, z: -7 }
+export const pastGate = { x: 0, z: 21 }
+export const start: Pose = { x: 106.6, z: 157, heading: 0 }

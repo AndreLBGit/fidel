@@ -1,0 +1,114 @@
+import { flashback, memories, pastGate, residents, start } from './stories'
+import type { Mode, Past, Pose, Task } from './stories'
+
+export const gear = [
+  { id: 'gears', name: 'Touring gears', cost: 24, detail: 'Pedal 40% faster on straight streets.' },
+  { id: 'shoes', name: 'Running shoes', cost: 30, detail: 'Run faster in Addis and on trips into the past.' },
+  { id: 'weave', name: 'Festival jacket', cost: 42, detail: 'Add a gold jacket to your wardrobe.' },
+  { id: 'motor', name: 'Motorcycle', cost: 70, detail: 'Unlock a faster ride and a helmet.' },
+] as const
+
+export type Gear = typeof gear[number]['id']
+export const coats = ['#c34b2d', '#127b74', '#424986', '#e69d21'] as const
+interface Progress {
+  v: 1
+  xp: number
+  earned: number
+  done: string[]
+  bonds: Record<string, number>
+  owned: Gear[]
+  jacket: number
+  pose: Pose
+  follow: string | null
+  hints: boolean
+}
+
+export type Journey = Progress & (
+  | { era: 'today'; mode: Mode }
+  | { era: Past; mode: 'walk'; origin: Pose; ride: Mode }
+)
+
+export function begin(): Journey {
+  return {
+    v: 1, era: 'today', mode: 'bike', pose: { ...start }, xp: 10, earned: 0, done: [],
+    bonds: {}, owned: [], jacket: 0, follow: 'hana', hints: true,
+  }
+}
+
+export const level = (s: Journey) => 1 + Math.floor(s.earned / 50)
+export const restored = (s: Journey) => memories.filter(m => s.done.includes(m.id))
+export const firstOpen = (s: Journey, id: string) =>
+  residents.find(n => n.id === id)?.tasks.find(t => !s.done.includes(t.id))
+
+export function enter(s: Journey, era: Past): Journey {
+  if (s.era !== 'today') return s
+  return { ...s, era, origin: s.pose, ride: s.mode, mode: 'walk', pose: { ...pastGate, heading: 0 } }
+}
+
+export function leave(s: Journey): Journey {
+  if (s.era === 'today') return s
+  const { ride, origin, ...rest } = s
+  return { ...rest, era: 'today', mode: ride, pose: origin }
+}
+
+export function chooseRide(s: Journey, mode: Mode): Journey {
+  if (s.era !== 'today' || (mode === 'moto' && !s.owned.includes('motor'))) return s
+  return { ...s, mode }
+}
+
+export function upgrade(s: Journey, id: Gear): Journey {
+  const item = gear.find(g => g.id === id)
+  if (!item || s.owned.includes(id) || s.xp < item.cost) return s
+  const next: Journey = { ...s, xp: s.xp - item.cost, owned: [...s.owned, id] }
+  if (id === 'weave') return { ...next, jacket: 3 }
+  return id === 'motor' ? chooseRide(next, 'moto') : next
+}
+
+export function bondLabel(value: number, spark = false) {
+  if (value >= 5) return spark ? 'Mutual spark' : 'Close friends'
+  if (value >= 3) return 'Friends'
+  if (value >= 1) return 'Getting to know you'
+  return value < 0 ? 'Warming up' : 'Just met'
+}
+
+export type Outcome = {
+  state: Journey
+  right: boolean
+  xp: number
+  bond: number
+  fidel: number
+}
+
+const unchanged = (state: Journey): Outcome => ({ state, right: false, xp: 0, bond: 0, fidel: 0 })
+
+function score(s: Journey, key: string, right: boolean, person?: string): Outcome {
+  if (s.done.includes(key)) return unchanged(s)
+  const xp = right ? (person ? 12 : 25) : -Math.min(s.xp, 3)
+  const old = person ? s.bonds[person] ?? 0 : 0
+  const bond = person ? Math.max(-2, old + (right ? 2 : -1)) - old : 0
+  const state: Journey = {
+    ...s, xp: s.xp + xp, earned: s.earned + Math.max(xp, 0),
+    done: right ? [...s.done, key] : s.done,
+    bonds: person ? { ...s.bonds, [person]: old + bond } : s.bonds,
+  }
+  return { state, right, xp, bond, fidel: right ? (person ? 2 : 5) : 0 }
+}
+
+export function question(s: Journey, person: string): Task | undefined {
+  if (s.era === 'today') return firstOpen(s, person)
+  const task = flashback(s.era).task
+  if (person === s.era && !s.done.includes(task.id)) return task
+}
+
+export function answer(s: Journey, person: string, phrase: number): Outcome {
+  const task = question(s, person)
+  if (!task || !task.options.includes(phrase)) return unchanged(s)
+  return score(s, task.id, phrase === task.answer, person)
+}
+
+export function finishMemory(s: Journey, index: number): Outcome {
+  if (s.era === 'today') return unchanged(s)
+  const story = flashback(s.era)
+  if (!s.done.includes(story.task.id) || !story.choices[index]) return unchanged(s)
+  return score(s, story.id, index === story.correct)
+}
