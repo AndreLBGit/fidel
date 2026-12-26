@@ -252,6 +252,7 @@ web/src/styles/today.css
 web/src/styles/tokens.css
 web/tests/e2e/a11y.spec.ts
 web/tests/e2e/addis-art.spec.ts
+web/tests/e2e/addis-clues.spec.ts
 web/tests/e2e/addis-history.spec.ts
 web/tests/e2e/addis-save.spec.ts
 web/tests/e2e/addis-social.spec.ts
