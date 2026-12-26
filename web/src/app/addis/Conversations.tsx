@@ -100,7 +100,8 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
             <button ref={i === 0 ? first : undefined} onClick={() => select(key)}>
               <strong lang="am">{phrase.amharic}</strong>
               <small>{phrase.transliteration}</small>
-              {show && <span>{phrase.english}</span>}
+              {show && <span>{phrase.english}{task.options.some(other => other !== key && read(other).english === phrase.english)
+                && phrase.notes ? ' · ' + phrase.notes : ''}</span>}
             </button>
             <Listen id={key} />
           </div>
