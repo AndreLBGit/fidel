@@ -184,6 +184,7 @@ web/src/app/addis/people-geometry.ts
 web/src/app/addis/people-style.ts
 web/src/app/addis/people-vehicles.ts
 web/src/app/addis/people.ts
+web/src/app/addis/pins.ts
 web/src/app/addis/stories.ts
 web/src/app/addis/street.ts
 web/src/app/addis/traffic-engine.ts
@@ -260,6 +261,7 @@ web/tests/unit/addis-city.test.ts
 web/tests/unit/addis-navigation.test.ts
 web/tests/unit/addis-past.test.ts
 web/tests/unit/addis-people.test.ts
+web/tests/unit/addis-pins.test.ts
 web/tests/unit/addis-save.test.ts
 web/tests/unit/addis-street.test.ts
 web/tests/unit/addis-traffic.test.ts

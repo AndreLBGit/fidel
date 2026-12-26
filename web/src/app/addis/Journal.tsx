@@ -1,6 +1,7 @@
-import { useState } from 'preact/hooks'
+import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { bondLabel, chooseRide, coats, firstOpen, gear, level, restored, upgrade, type Journey } from './journey'
 import { contact, distance, memories, residents, type Point } from './stories'
+import { mapPins } from './pins'
 import { streets, type Spot } from './navigation'
 import { Panel, Pin, Symbol } from './ui'
 import { Source } from './Conversations'
@@ -8,16 +9,28 @@ import type { ViewMode } from './view'
 
 type Close = { close: () => void }
 
-function plot(at: Point, span: number) {
-  return { left: (50 + at.x * 48 / span) + '%', top: (50 + at.z * 48 / span) + '%' }
-}
-
 export function MapPanel({ s, sites, here, current, close, go }: Close & {
   s: Journey; sites: Spot[]; here: Point; current?: Spot; go: (spot: Spot, how: 'guide' | 'pin' | 'bus') => void
 }) {
   const today = s.era === 'today'
   const span = today ? 250 : 34
   const [selected, select] = useState(current ?? sites[0]!)
+  const map = useRef<HTMLDivElement>(null)
+  const details = useRef<HTMLDivElement>(null)
+  const [width, resize] = useState(320)
+  useLayoutEffect(() => {
+    const el = map.current!
+    const observer = new ResizeObserver(() => { if (el.clientWidth) resize(el.clientWidth) })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  function locate(p: Point) {
+    return { x: (.5 + p.x / (2 * span)) * width, z: (.5 + p.z / (2 * span)) * width }
+  }
+  const origin = locate(here)
+  const stops = sites.map(locate)
+  const pins = mapPins(stops, origin, width)
+  const point = (p: Point) => ({ left: p.x, top: p.z })
   const story = memories.find(m => m.id === selected.id)
   const who = today && selected.kind === 'talk' ? contact(selected.id) : undefined
   const title = who?.place ?? (story && today ? contact(story.near).place : story?.place)
@@ -26,7 +39,7 @@ export function MapPanel({ s, sites, here, current, close, go }: Close & {
     <h2>Map</h2>
     <div class="ride-atlas-layout">
       <div>
-        <div class={'ride-city-plan' + (today ? '' : ' vintage')}>
+        <div ref={map} class={'ride-city-plan' + (today ? '' : ' vintage')}>
           <svg viewBox="-250 -250 500 500" aria-hidden="true" preserveAspectRatio="none">
             <defs>
               <pattern id="ride-grid" width="48" height="48" patternUnits="userSpaceOnUse">
@@ -37,24 +50,29 @@ export function MapPanel({ s, sites, here, current, close, go }: Close & {
             {today && <>
               <rect x="-250" y="-250" width="500" height="500" fill="url(#ride-grid)" />
               <path fill="#234337" d="m-250-180 60-25 42 6 62-18 51 17 99-15 71 27 63-21 52 16v-57h-500Z" />
-              <path d="M-172 -250 C -156 -105 22 -186 -32 -70 S65 115 -4 250" stroke="#4f98ab" stroke-width="7" fill="none" />
               {streets.map(a => <path key={a} stroke="#779384" stroke-width="12"
                 d={'M' + a + ' -250v500M-250 ' + a + 'h500'} />)}
               <path d="M-250 0H250" fill="none" stroke="#22403a" stroke-width="3" stroke-dasharray="6 5" />
             </>}
-            <path d={'M' + here.x * 240 / span + ' ' + here.z * 240 / span + 'L' + selected.x * 240 / span + ' ' + selected.z * 240 / span}
+            <path d={'M' + here.x * 250 / span + ' ' + here.z * 250 / span + 'L' + selected.x * 250 / span + ' ' + selected.z * 250 / span}
               stroke="#ffcf55" stroke-width="4" stroke-dasharray="8 7" fill="none" />
+          </svg>
+          <svg viewBox={'0 0 ' + width + ' ' + width} aria-hidden="true">
+            {pins.map((pin, i) => <g key={sites[i]!.id} stroke="#f6f6e9" stroke-width="1.5">
+              <line x1={pin.x} y1={pin.z} x2={stops[i]!.x} y2={stops[i]!.z} />
+              <circle cx={stops[i]!.x} cy={stops[i]!.z} r="2.4" fill="#173331" />
+            </g>)}
           </svg>
           {today && <><span class="ride-map-north">N ↑</span><span class="ride-map-place bole">Bole</span>
             <span class="ride-map-place arada">Arada</span><span class="ride-map-place lideta">Lideta</span></>}
-          <i class="ride-you" style={plot(here, span)} />
-          {sites.map(p => <button key={p.id} aria-label={'Select ' + p.name} aria-pressed={p.id === selected.id}
-            class="ride-map-button" style={plot(p, span)} onClick={() => select(p)}><Pin site={p} /></button>)}
+          <i class="ride-you" style={point(origin)} />
+          {sites.map((p, i) => <button key={p.id} aria-label={'Select ' + p.name} aria-pressed={p.id === selected.id}
+            class="ride-map-button" style={point(pins[i]!)} onClick={() => select(p)}><Pin site={p} /></button>)}
         </div>
         <div class="ride-legend"><span>● You</span><span><Symbol name="chat" /> People</span><span><Symbol name="radio" /> History</span></div>
       </div>
       <div>
-        <div class="ride-destination">
+        <div class="ride-destination" ref={details} aria-live="polite">
           <small>{title} {title && '·'} {Math.round(distance(here, selected))} m</small>
           <h3>{selected.name}</h3>
           <p>{who ? who.job + ' · ' + (firstOpen(s, who.id)?.goal ?? 'Visit again') : story?.date ?? selected.label}</p>
@@ -65,7 +83,10 @@ export function MapPanel({ s, sites, here, current, close, go }: Close & {
           {today && <button class="ride-link" onClick={() => go(selected, 'pin')}>Mark on my map</button>}
         </div>
         <div class="ride-stop-list" aria-label="Destinations">
-          {sites.map(p => <button key={p.id} aria-pressed={selected.id === p.id} onClick={() => select(p)}>
+          {sites.map(p => <button key={p.id} aria-pressed={selected.id === p.id} onClick={() => {
+            select(p)
+            details.current?.scrollIntoView({ block: 'nearest' })
+          }}>
             <Pin site={p} /><span>{p.name}
               <small>{today && p.kind === 'talk' ? contact(p.id).place : p.label}</small></span>
             <small>{Math.round(distance(here, p))} m</small></button>)}

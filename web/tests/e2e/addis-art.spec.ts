@@ -56,3 +56,16 @@ test('a rider can open the map and recognize the street and a returning speaker'
   }
   expect(errors).toEqual([])
 })
+
+test('each destination on the map can be selected without hitting another pin', async ({ page }) => {
+  await page.goto('./#/addis')
+  await page.getByRole('button', { name: 'City map' }).click({ timeout: 30000 })
+  const map = page.getByRole('dialog', { name: 'Map' })
+  const pins = map.getByRole('button', { name: /^Select / })
+  await expect(pins).toHaveCount(11)
+  for (const pin of await pins.all()) {
+    await pin.click()
+    await expect(pin).toHaveAttribute('aria-pressed', 'true')
+    await expect(map.getByRole('heading', { level: 3 })).toHaveText((await pin.getAttribute('aria-label'))!.slice(7))
+  }
+})
