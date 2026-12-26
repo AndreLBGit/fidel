@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import { stop } from '../audio'
 import { href } from '../router'
@@ -138,9 +138,10 @@ function Adventure({ profile, initial, revision, failed }: {
     const current = { ...state.current, pose: here() }
     let next = era ? enter(current, era) : leave(current)
     if (!era && current.done.includes(current.era)) next = { ...next, follow: nextStop(next, current.era) }
+    close()
+    drive.current = undefined
     setReady(false)
     save(next)
-    close()
     notify(era ? flashback(era).date : 'Back in Addis Ababa')
   }
 
@@ -190,7 +191,7 @@ function Adventure({ profile, initial, revision, failed }: {
     notify(mode === 'walk' ? 'On foot' : mode === 'moto' ? 'Motorcycle' : 'Bicycle')
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const host = mount.current!
     const canvas = document.createElement('canvas')
     canvas.setAttribute('aria-hidden', 'true')
@@ -211,7 +212,7 @@ function Adventure({ profile, initial, revision, failed }: {
     }
     canvas.addEventListener('webglcontextlost', fallback)
     function refresh(now: number) {
-      if (!active || !engine) return
+      if (!active || !engine || engine !== drive.current) return
       const dt = last ? (now - last) / 1000 : 0
       last = now
       const sites = allSites.current

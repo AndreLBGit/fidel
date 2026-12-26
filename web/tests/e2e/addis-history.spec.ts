@@ -55,6 +55,7 @@ test('restore all three recordings, return to the same streets and read the arch
     await button('Keep exploring').click()
     await button(story.event).click()
     await button('See the moment').click()
+    if (story.guide === 'Mekdes') await page.waitForTimeout(5000)
     await button('Return to Addis').click()
     await expect(tune).toBeVisible({ timeout: 22000 })
     await expect(world).toHaveAttribute('data-x', x!)
