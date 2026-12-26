@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
-import type { ComponentChildren } from 'preact'
+import { useContext, useEffect, useLayoutEffect, useRef } from 'preact/hooks'
+import { createContext, type ComponentChildren } from 'preact'
 import { Icon } from '../ui'
 import { distance, type Point } from './stories'
 import { streets, type Spot } from './navigation'
@@ -25,6 +25,20 @@ export function Symbol({ name }: { name: string }) {
     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={glyphs[name as keyof typeof glyphs]} /></svg>
 }
 
+export const SaveState = createContext<'ok' | 'broken' | 'conflict'>('ok')
+
+export function SaveAlert() {
+  const status = useContext(SaveState)
+  if (status === 'ok') return null
+  return <div class="ride-warning" role="alert">
+    {status === 'conflict'
+      ? 'Another tab saved this ride. Reload to continue from its last save.'
+      : 'Saving is unavailable. Your previous save is untouched.'}
+    {' '}New progress and XP are temporary.
+    <button onClick={() => window.location.reload()}>Reload</button>
+  </div>
+}
+
 export function Panel({ label, close, children, wide = false }: {
   label: string; close: () => void; children: ComponentChildren; wide?: boolean
 }) {
@@ -39,6 +53,7 @@ export function Panel({ label, close, children, wide = false }: {
     onClick={e => { if (e.target === e.currentTarget) close() }}>
     <div class="ride-sheet">
       <button class="ride-close" aria-label="Close" onClick={close}><Symbol name="x" /></button>
+      <SaveAlert />
       {children}
     </div>
   </dialog>

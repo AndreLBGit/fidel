@@ -3,37 +3,25 @@ import type { JSX } from 'preact'
 import { stop } from '../audio'
 import { href } from '../router'
 import { loadRide, saveRide } from '../store'
-import type { Ride } from '../db'
+import { resumeRide, revisionId } from './checkpoint'
 import { begin, chooseRide, enter, leave, level, restored, type Journey } from './journey'
 import { dropOff, locationAt, markers, nearby, nextStop, objective, radius, still, type Spot } from './navigation'
 import { distance, flashback, memories, type Past } from './stories'
 import { clearInputs, controls, createDrive, type Dashboard, type Drive } from './drive'
 import { Moment, Talk, Tune, Witness } from './Conversations'
 import { HowTo, Journal, MapPanel } from './Journal'
-import { Pin, Radar, Symbol } from './ui'
+import { Pin, Radar, SaveAlert, SaveState, Symbol } from './ui'
 import type { View, ViewMode } from './view'
 import './addis.css'
 
 type Overlay = { kind: 'map' | 'journal' | 'help' | 'event' | 'moment' } | { kind: 'tune'; era: Past } | { kind: 'talk'; id: string }
-
-function safeRide(entry?: Ride) {
-  const state = entry?.state
-  if (!state) return begin()
-  const valid = state.v === 1 && typeof entry.revision === 'string' && Array.isArray(state.done) &&
-    Array.isArray(state.owned) && Number.isInteger(state.xp) && Number.isInteger(state.earned) && !!state.bonds &&
-    ['bike', 'moto', 'walk'].includes(state.mode) && (state.era === 'today' ||
-      (memories.some(m => m.id === state.era) && !!state.origin && state.mode === 'walk')) &&
-    [state.pose?.x, state.pose?.z, state.pose?.heading].every(Number.isFinite)
-  if (!valid) throw new Error('Incompatible ride')
-  return state
-}
 
 export default function Addis({ profile }: { profile: string | null }) {
   const [loaded, setLoaded] = useState<{ ride: Journey; revision?: string; failed?: boolean }>()
   useEffect(() => {
     let active = true
     void loadRide(profile).then(data => {
-      if (active) setLoaded({ ride: safeRide(data), revision: data?.revision })
+      if (active) setLoaded(resumeRide(data))
     }).catch(() => { if (active) setLoaded({ ride: begin(), failed: true }) })
     return () => { active = false; stop() }
   }, [profile])
@@ -86,7 +74,7 @@ function Adventure({ profile, initial, revision, failed }: {
   function persist(next: Journey, reward = 0) {
     if (!usable.current) return
     const previous = lastRevision.current
-    const id = crypto.randomUUID()
+    const id = revisionId()
     lastRevision.current = id
     const fail = (reason: 'conflict' | 'broken') => {
       if (!usable.current) return
@@ -317,7 +305,7 @@ function Adventure({ profile, initial, revision, failed }: {
     joystick.current?.style.removeProperty('--dy')
   }
 
-  return <div class="ride" data-view={mode} data-era={s.era}
+  return <SaveState.Provider value={saving}><div class="ride" data-view={mode} data-era={s.era}
     data-x={dash.body.x.toFixed(1)} data-z={dash.body.z.toFixed(1)}>
     <h1 class="visually-hidden">Echoes of Addis</h1>
     <div class="ride-world" ref={mount} onPointerDown={e => {
@@ -384,10 +372,7 @@ function Adventure({ profile, initial, revision, failed }: {
       </div>
       {notice && <div class="ride-notice" role="status">{notice}</div>}
     </>}
-    {saving !== 'ok' && <div class="ride-warning" role="alert">
-      {saving === 'conflict' ? 'Another tab saved this ride. Changes here will not be saved.' : 'Progress cannot be saved. You can still play this session.'}
-      <button onClick={() => window.location.reload()}>Reload</button>
-    </div>}
+    {(!panel || panel.kind === 'moment') && <SaveAlert />}
     {panel?.kind === 'map' && <MapPanel s={s} sites={sites} here={here()} current={target} go={visit} close={close} />}
     {panel?.kind === 'journal' && <Journal s={s} close={close} save={save} go={id => visit(sites.find(p => p.id === id)!, 'guide')} />}
     {panel?.kind === 'help' && <HowTo close={close} view={mode} setView={value => {
@@ -396,5 +381,5 @@ function Adventure({ profile, initial, revision, failed }: {
     {panel?.kind === 'talk' && <Talk s={s} id={panel.id} close={close} save={save} guide={next} />}
     {panel?.kind === 'tune' && <Tune story={flashback(panel.era)} close={close} travel={() => transfer(panel.era)} />}
     {panel?.kind === 'event' && <Witness s={s} close={close} save={save} watch={() => show({ kind: 'moment' })} />}
-  </div>
+  </div></SaveState.Provider>
 }

@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useContext, useEffect, useRef, useState } from 'preact/hooks'
 import { playContent, playing, stop } from '../audio'
 import { requireContent } from '../store'
 import { answer, bondLabel, canInvite, finishMemory, invite, question, rehearse, relationship, type Invitation, type Journey, type Outcome } from './journey'
 import { contact, flashback, memories, type Memory } from './stories'
-import { Panel, Symbol } from './ui'
+import { Panel, SaveState, Symbol } from './ui'
 
 interface SceneProps {
   s: Journey
@@ -27,10 +27,11 @@ function Listen({ id }: { id: number }) {
 }
 
 function Changes({ result }: { result: Outcome }) {
+  const saving = useContext(SaveState)
   return <div class={'ride-changes ' + (result.right ? 'success' : 'miss')}>
     <span>{result.xp > 0 ? '+' : ''}{result.xp} game XP</span>
     {!!result.bond && <span><Symbol name="heart" /> {result.bond > 0 ? '+' : ''}{result.bond} bond</span>}
-    {!!result.fidel && <span>+{result.fidel} Fidel XP</span>}
+    {saving === 'ok' && !!result.fidel && <span>+{result.fidel} Fidel XP</span>}
   </div>
 }
 

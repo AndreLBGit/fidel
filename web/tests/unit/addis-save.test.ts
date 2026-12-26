@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, expect, it } from 'vitest'
 import { Database } from '../../src/app/db'
+import { resumeRide } from '../../src/app/addis/checkpoint'
 import { answer, begin, enter } from '../../src/app/addis/journey'
 import { emptyProgress } from '../../src/logic/progress'
 
@@ -38,4 +39,23 @@ it('keeps the guest and account rides separate and queues only the account rewar
   const events = (await db.history('profile')).pending
   expect(events.map(e => e.activity)).toEqual([{ kind: 'xp', amount: 2 }])
   expect((await db.history('other')).pending).toEqual([])
+})
+
+it('resumes a valid trip with all its choices and protects unfamiliar data from autosave', () => {
+  const rider = enter(begin(), 'aksum')
+  const valid = { state: rider, revision: 'A' }
+  expect(resumeRide(valid)).toEqual({ ride: rider, revision: 'A' })
+  expect(resumeRide(undefined)).toEqual({ ride: begin() })
+  for (const changes of [
+    { era: 'another-era' }, { v: 2 }, { pose: null }, { origin: { ...rider.pose, x: Infinity } },
+    { earned: -4 }, { xp: NaN }, { done: [1] }, { hints: 1 }, { ride: 'moto' },
+    { owned: ['invalid'] }, { bonds: { hana: 7 } }, { bonds: [] }, { jacket: 3 },
+    { invitations: { dawit: 'unrecognized' } }, { invitations: { nahom: 'date' } },
+  ]) {
+    const state = { ...rider, ...changes }
+    expect(resumeRide({ state, revision: 'A' }), JSON.stringify(changes)).toEqual({ ride: begin(), failed: true })
+  }
+  for (const invalid of [null, {}, false, { state: rider }, { revision: 'old' }]) {
+    expect(resumeRide(invalid)).toEqual({ ride: begin(), failed: true })
+  }
 })
