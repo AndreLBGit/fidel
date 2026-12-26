@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { signal } from '@preact/signals'
+import { cacheAudio, clipPath } from '../audio'
 import { chooseRide, coats, firstOpen, gear, level, meetup, relationship, restored, upgrade, type Journey } from './journey'
-import { contact, distance, memories, residents, type Point } from './stories'
+import { contact, distance, gamePhrases, memories, residents, type Point } from './stories'
 import { mapPins } from './pins'
 import { streets, type Spot } from './navigation'
 import { Panel, Pin, Symbol } from './ui'
@@ -161,6 +163,30 @@ export function Journal({ s, close, save, go }: Close & {
   </Panel>
 }
 
+const audioPack = signal<'idle' | 'saved' | 'failed' | number>('idle')
+
+function OfflineAudio() {
+  if (location.protocol === 'file:' || !('caches' in window) || !('serviceWorker' in navigator)) return null
+  const status = audioPack.value
+  async function download() {
+    if (typeof audioPack.value === 'number') return
+    const sources = gamePhrases.map(id => clipPath('phrase', String(id)))
+    audioPack.value = 0
+    const paths = sources.filter((path): path is string => !!path)
+    const saved = await cacheAudio(paths, done => { audioPack.value = done }).catch(() => false)
+    audioPack.value = saved && paths.length === gamePhrases.length ? 'saved' : 'failed'
+  }
+  return <div class="ride-offline">
+    {status === 'saved'
+      ? <p role="status">Game pronunciation saved for offline play.</p>
+      : <button class="ride-link" disabled={typeof status === 'number'} onClick={download}>
+          {typeof status === 'number' ? 'Saving ' + status + ' of ' + gamePhrases.length + ' clips…'
+            : status === 'failed' ? 'Retry missing game clips'
+            : 'Save ' + gamePhrases.length + ' game clips for offline play'}
+        </button>}
+  </div>
+}
+
 export function HowTo({ close, view, setView, reduced, setReduced }: Close & {
   view: ViewMode; setView: (next: ViewMode) => void; reduced: boolean; setReduced: (value: boolean) => void
 }) {
@@ -183,6 +209,7 @@ export function HowTo({ close, view, setView, reduced, setReduced }: Close & {
         Reduced motion {reduced ? 'on' : 'off'}
       </button>
     </div>
+    <OfflineAudio />
     <button class="ride-primary" onClick={close}>Back to the game</button>
   </Panel>
 }

@@ -249,6 +249,12 @@ export const memories: Memory[] = [
 
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 export const flashback = (era: Past) => memories.find(m => m.id === era)!
+export const gamePhrases = [...new Set([
+  1, 4, 75,
+  ...residents.flatMap(r => r.tasks.flatMap(t => t.options).concat(r.outing?.task.options ?? [])),
+  ...memories.flatMap(m => m.task.options),
+])]
+
 export const contact = (id: string) => residents.find(r => r.id === id)!
 export const pastGuide = { x: 2, z: 12 }
 export const pastEvent = { x: -2, z: -7 }
