@@ -150,6 +150,10 @@ web/src/app/addis/past-aksum.ts
 web/src/app/addis/past-assembly.ts
 web/src/app/addis/past-geometry.ts
 web/src/app/addis/past.ts
+web/src/app/addis/people-geometry.ts
+web/src/app/addis/people-style.ts
+web/src/app/addis/people-vehicles.ts
+web/src/app/addis/people.ts
 web/src/app/addis/stories.ts
 web/src/app/audio.ts
 web/src/app/db.ts
@@ -214,6 +218,7 @@ web/tests/e2e/scenes.spec.ts
 web/tests/e2e/tracing.spec.ts
 web/tests/unit/addis-navigation.test.ts
 web/tests/unit/addis-past.test.ts
+web/tests/unit/addis-people.test.ts
 web/tests/unit/addis-save.test.ts
 web/tests/unit/addis.test.ts
 web/tests/unit/artwork.ts
