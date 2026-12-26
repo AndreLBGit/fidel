@@ -18,13 +18,15 @@
     "@preact/signals": "^2.11.4",
     "@supabase/supabase-js": "^2.120.0",
     "idb": "^8.0.4",
-    "preact": "^10.29.8"
+    "preact": "^10.29.8",
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "^1.65.1",
     "@preact/preset-vite": "^2.10.6",
     "@types/node": "^22.20.5",
+    "@types/three": "0.188.0",
     "fake-indexeddb": "^6.2.8",
     "lighthouse": "^12.8.2",
     "subset-font": "^2.9.0",
