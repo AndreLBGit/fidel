@@ -41,7 +41,9 @@ npx playwright install chromium webkit
 npm run e2e
 ```
 
-The [Web workflow](.github/workflows/pages.yml) checks types, runs unit tests and builds the production site on pull requests. Chrome then checks starting and completing a lesson, saving Addis progress and using the app offline. Add the `full-e2e` label to run the full Chromium and WebKit suite before merging.
+The [Web workflow](.github/workflows/pages.yml) checks types, runs unit tests and builds the production site on pull requests. Chrome then checks starting and completing a lesson, saving Addis progress and using the app offline.
+
+To run all Chromium and WebKit tests before merging, include `[full-e2e]` in the pull request title when you open it or before your next push. You can also run **Web** manually from the Actions tab for any branch.
 
 Every deployment from `main` requires a passing full suite. The workflow can reuse that result from a pull request only when the source tree and built files match. Run `FIDEL_BASE=/fidel/ npm run e2e` to test the Pages path locally.
 
