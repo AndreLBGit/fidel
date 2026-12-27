@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths: ['web/**', 'curriculum/**', 'fixtures/**', '.github/workflows/pages.yml', '.github/scripts/**']
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
     paths: ['web/**', 'curriculum/**', 'fixtures/**', '.github/workflows/pages.yml', '.github/scripts/**']
   workflow_dispatch:
 
@@ -57,13 +56,21 @@ jobs:
           wait "$types"
           wait "$units"
       - name: Check lessons, offline access and Addis progress in Chrome
+        id: smoke
         run: node_modules/.bin/playwright test --project=mobile-chromium --workers=2
         env:
           FIDEL_E2E_PREBUILT: '1'
           FIDEL_E2E_SUITE: smoke
+      - uses: actions/upload-artifact@v4
+        if: failure() && steps.smoke.outcome == 'failure'
+        with:
+          name: playwright-smoke
+          path: web/test-results
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Identify the source tree and all published files
         id: pages
-        if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-e2e')
+        if: github.event_name != 'pull_request' || contains(github.event.pull_request.title, '[full-e2e]')
         shell: bash
         run: |
           matrix=$(node ../.github/scripts/browser-matrix.cjs)
@@ -90,7 +97,7 @@ jobs:
           retention-days: 7
 
   e2e:
-    name: ${{ matrix.name }}
+    name: ${{ matrix.name || 'Release browser tests' }}
     needs: ci
     if: needs.ci.outputs.artifact != '' && needs.ci.outputs.verified != 'true'
     runs-on: ubuntu-24.04
