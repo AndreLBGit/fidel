@@ -4,9 +4,10 @@ import { historyScene } from '../../src/app/addis/atlas-history'
 import { makeCity } from '../../src/app/addis/city'
 import { controls, createDrive } from '../../src/app/addis/drive'
 import { begin, enter, type Journey } from '../../src/app/addis/journey'
-import { limit, markers, move, nearby, objective, routeTo, still, walkable, type Block } from '../../src/app/addis/navigation'
+import { dropOff, limit, markers, move, nearby, objective, routeTo, still, walkable, type Block } from '../../src/app/addis/navigation'
 import { makePast } from '../../src/app/addis/past'
-import { distance, pastGate, signOff, start } from '../../src/app/addis/stories'
+import { makeFleet } from '../../src/app/addis/traffic-engine'
+import { contact, distance, pastGate, signOff, start } from '../../src/app/addis/stories'
 
 it('reaches Hana by following the bike lane north from the starting point', () => {
   const body = still(start)
@@ -164,4 +165,29 @@ it.each([10, 30, 60])('allows time to notice Hana and release the controls on th
     for (let i = 0; i < hz * 5; i++) drive.tick(s, sites, input, 1 / hz)
     expect(drive.pose().z).toBeLessThan(125)
   }
+})
+
+it('guides the upgraded bicycle from Almaz past a yielding minibus to Lily', () => {
+  const ride: Journey = { ...begin(), pose: dropOff(contact('almaz')), owned: ['gears'], follow: 'lily' }
+  const sites = markers(ride)
+  const fleet = makeFleet()
+  // Leaving at this phase puts a westbound minibus in the crossing at (-100, 0).
+  const departure = 73
+  for (let second = 1; second <= departure; second++) fleet.advance(second, ride.pose)
+  const drive = createDrive({
+    blocks: makeCity().blocks,
+    vehicles: fleet.cars.map(car => car.block),
+    draw: (_, body, _sites, time) => fleet.advance(departure + time, body),
+    dispose() {},
+  }, ride, false)
+
+  const input = controls()
+  expect(drive.guide(sites.find(site => site.id === ride.follow)!)).toBe(true)
+  for (let frame = 0; frame < 120 * 60; frame++) {
+    const event = drive.tick(ride, sites, input, 1 / 60)
+    drive.render(ride, sites)
+    if (event) break
+  }
+  const { x, z } = drive.pose()
+  expect(drive.snapshot(sites).near?.id, `Ride ended at (${x.toFixed(1)}, ${z.toFixed(1)})`).toBe('lily')
 })

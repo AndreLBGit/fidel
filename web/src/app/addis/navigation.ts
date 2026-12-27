@@ -111,7 +111,9 @@ export function nearby(at: Point, spots: Spot[]) {
   return nearest
 }
 
-export function walkable(p: Point, blocks: Block[], edge: number, margin = 0.48) {
+const riderMargin = .48
+
+export function walkable(p: Point, blocks: Block[], edge: number, margin = riderMargin) {
   return Math.abs(p.x) <= edge && Math.abs(p.z) <= edge &&
     !blocks.some(b => Math.abs(p.x - b.x) < b.w / 2 + margin && Math.abs(p.z - b.z) < b.d / 2 + margin)
 }
@@ -183,6 +185,18 @@ const routeMargin = .66
 const neighbors = [[step, 0], [-step, 0], [0, step], [0, -step]] as const
 
 function clear(a: Point, b: Point, cells: Map<number, Block[]>, edge: number) {
+  // A stopped rider can already be inside the extra route margin. Check the
+  // segment against the actual collision box before the first half-metre sample.
+  const startCell = cells.get(Math.floor(a.x / 8) + Math.floor(a.z / 8) * 128)
+  if (startCell) for (const block of startCell) {
+    const x = block.x - a.x, z = block.z - a.z
+    if (Math.abs(x) >= block.w / 2 + routeMargin || Math.abs(z) >= block.d / 2 + routeMargin) continue
+    const w = block.w / 2 + riderMargin, d = block.d / 2 + riderMargin
+    const dx = b.x - a.x, dz = b.z - a.z
+    if (x + w <= Math.min(0, dx) || x - w >= Math.max(0, dx) ||
+        z + d <= Math.min(0, dz) || z - d >= Math.max(0, dz)) continue
+    if (Math.abs(dx * z - dz * x) < w * Math.abs(dz) + d * Math.abs(dx)) return false
+  }
   const count = Math.ceil(distance(a, b) / 0.5)
   for (let i = 1; i <= count; i++) {
     const x = a.x + (b.x - a.x) * i / count

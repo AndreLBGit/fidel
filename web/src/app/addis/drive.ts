@@ -111,7 +111,7 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
       } else {
         tracking += dt
         body.speed = 0
-        if (tracking > 2) {
+        if (tracking > .65) {
           const detour = route(target, view.vehicles)
           if (!detour.length) { stop(); return 'blocked' }
           trail = detour
