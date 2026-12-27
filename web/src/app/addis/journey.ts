@@ -25,6 +25,7 @@ interface Progress {
   hints: boolean
   evening?: boolean
   style?: number
+  greeting?: 1 | 75 | 524
   relay?: { active: boolean; delivered: number }
 }
 

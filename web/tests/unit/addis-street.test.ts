@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three'
 import { expect, it } from 'vitest'
-import { followCamera } from '../../src/app/addis/camera'
+import { followCamera, speakerCamera } from '../../src/app/addis/camera'
 import { makeCity } from '../../src/app/addis/city'
 import { controls, createDrive } from '../../src/app/addis/drive'
 import { begin, type Journey } from '../../src/app/addis/journey'
@@ -79,6 +79,22 @@ it.each([
   }
   expect(status).toBe('arrived')
   expect(engine.snapshot(sites).near?.id).toBe(to)
+})
+
+it('keeps the speaker above phone choices or beside laptop choices at every stop', () => {
+  for (const site of sites.filter(p => p.kind === 'talk')) {
+    for (const [w, h, bottom] of [[320, 568, .32], [393, 659, .35], [390, 844, .35], [844, 390, 1], [1280, 720, 1]] as const) {
+      const camera = new PerspectiveCamera(w < h ? 68 : 55, w / h, .065, 700)
+      speakerCamera(camera, still(dropOff(site)), site, blocks, w, h)
+      camera.updateMatrixWorld()
+      for (const y of [1.03, 1.89]) {
+        const point = new Vector3(site.x, y, site.z).project(camera)
+        expect((1 - point.y) / 2).toBeGreaterThan(0)
+        expect((1 - point.y) / 2).toBeLessThan(bottom)
+        expect((point.x + 1) / 2).toBeLessThan(w < h ? .55 : .4)
+      }
+    }
+  }
 })
 
 it('rests only when guidance, manual movement, and camera turns have settled', () => {

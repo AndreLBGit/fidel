@@ -292,7 +292,7 @@ export const signOff: Task = {
 }
 
 export const gamePhrases = [...new Set([
-  1, 4, 75, ...signOff.options,
+  1, 4, 75, 524, ...signOff.options,
   ...residents.flatMap(r => r.tasks.flatMap(t => t.options).concat(r.outing?.task.options ?? [])),
   ...memories.flatMap(m => m.task.options),
 ])]

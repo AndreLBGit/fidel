@@ -14,7 +14,7 @@ import { Radio } from './Radio'
 import { currentTape } from './relay'
 import { Postcard } from './Postcard'
 import { Pin, Radar, SaveAlert, SaveState, Symbol } from './ui'
-import type { View, ViewMode } from './view'
+import type { CloseUp, View, ViewMode } from './view'
 import './addis.css'
 
 type Overlay = { kind: 'map' | 'journal' | 'help' | 'event' | 'clue' | 'moment' | 'camera' } | { kind: 'tune'; era: Past } | { kind: 'talk'; id: string }
@@ -45,6 +45,7 @@ function Adventure({ profile, initial, revision, failed }: {
   const [ready, setReady] = useState(false)
   const [fatal, setFatal] = useState(false)
   const [notice, message] = useState('')
+  const [firstRide, coach] = useState(initial.done.length === 0 && !initial.relay)
   const [saving, setSaving] = useState<'ok' | 'conflict' | 'broken'>(failed ? 'broken' : 'ok')
   const [dash, setDash] = useState<Dashboard>({
     body: still(initial.pose), heading: initial.pose.heading, near: undefined, guiding: false, path: [],
@@ -57,6 +58,7 @@ function Adventure({ profile, initial, revision, failed }: {
   const state = useRef(initial)
   const paused = useRef(false)
   const replay = useRef<number>()
+  const shot = useRef<CloseUp>()
   const messageTimer = useRef(0)
   const sites = useMemo(() => markers(s), [s])
   const allSites = useRef(sites)
@@ -123,12 +125,21 @@ function Adventure({ profile, initial, revision, failed }: {
     if (p) checkpoint()
     paused.current = !!p
     photo.current = p?.kind === 'camera'
+    const speaker = p?.kind === 'talk' || p?.kind === 'radio' ? allSites.current.find(site => site.id === p.id) : undefined
+    shot.current = speaker ? { speaker, gesture: { kind: 'wave', elapsed: 0 } } : undefined
     replay.current = p?.kind === 'moment' ? 0 : undefined
     overlay(p)
   }
 
   const close = () => show(null)
   const here = () => drive.current?.pose() ?? state.current.pose
+
+  function react(right: boolean) {
+    if (shot.current) shot.current = {
+      speaker: shot.current.speaker,
+      gesture: { kind: right ? 'welcome' : 'nod', elapsed: 0 },
+    }
+  }
 
   function transfer(era?: Past) {
     const current = { ...state.current, pose: here() }
@@ -217,6 +228,7 @@ function Adventure({ profile, initial, revision, failed }: {
     let last = 0, report = 0, lastWrite = 0, restingSince = 0
     let drawn: Journey | undefined
     let lastReplay: number | undefined
+    let lastShot: CloseUp | undefined
     const resize = new ResizeObserver(() => { drawn = undefined })
     resize.observe(host)
     let engine: Drive | undefined
@@ -234,12 +246,15 @@ function Adventure({ profile, initial, revision, failed }: {
     canvas.addEventListener('webglcontextlost', fallback)
     function refresh(now: number) {
       if (!active || !engine || engine !== drive.current) return
+      const closeUp = mode === 'street' ? shot.current : undefined
       const playing = replay.current !== undefined
+      if (lastShot !== closeUp) drawn = undefined
       const idle = !playing && engine.atRest(input.current)
       if (!idle) restingSince = 0
       const settled = idle && restingSince > 0 && state.current === drawn && lastReplay === undefined
       const frozen = playing && reduced && lastReplay === 5 && drawn === state.current
-      if (document.hidden || (!playing && paused.current) || frozen || (settled && reduced)) {
+      const holding = closeUp && (reduced || closeUp.gesture.elapsed >= 2.8) && drawn === state.current
+      if (document.hidden || (!playing && !closeUp && paused.current) || holding || frozen || (settled && reduced)) {
         last = now
         frame = requestAnimationFrame(refresh)
         return
@@ -252,7 +267,10 @@ function Adventure({ profile, initial, revision, failed }: {
       last = now
       const sites = allSites.current
       try {
-        if (replay.current !== undefined) {
+        if (closeUp) {
+          closeUp.gesture.elapsed += Math.min(.1, dt)
+          engine.render(state.current, sites, undefined, undefined, closeUp)
+        } else if (replay.current !== undefined) {
           replay.current = reduced ? 5 : Math.min(12, replay.current + Math.min(dt, .1))
           engine.render(state.current, sites, Math.max(0, replay.current - .42))
         } else {
@@ -271,6 +289,7 @@ function Adventure({ profile, initial, revision, failed }: {
         }
         drawn = state.current
         lastReplay = replay.current
+        lastShot = closeUp
       } catch (error) {
         console.error('Addis view failed', error)
         fallback()
@@ -313,6 +332,7 @@ function Adventure({ profile, initial, revision, failed }: {
       const k = e.key.toLowerCase()
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 's', 'a', 'd', 'shift'].includes(k)) {
         e.preventDefault()
+        if (k !== 'shift') coach(false)
         input.current.keys.add(k)
         return
       }
@@ -349,6 +369,7 @@ function Adventure({ profile, initial, revision, failed }: {
     const box = el.getBoundingClientRect()
     const x = (e.clientX - box.x - box.width / 2) / (box.width * .33)
     const y = (e.clientY - box.y - box.height / 2) / (box.height * .33)
+    if (Math.hypot(x, y) > .18) coach(false)
     const k = Math.max(1, Math.hypot(x, y))
     input.current.stick = { x: Math.abs(x) > .18 ? x / k : 0, y: Math.abs(y) > .18 ? y / k : 0 }
     el.style.setProperty('--dx', x / k * 33 + '%')
@@ -361,6 +382,7 @@ function Adventure({ profile, initial, revision, failed }: {
   }
 
   return <SaveState.Provider value={saving}><div class="ride" data-view={mode} data-era={s.era} data-light={evening ? 'evening' : 'day'}
+    data-nearby={!!available || undefined} data-speaking={mode === 'street' && (panel?.kind === 'talk' || panel?.kind === 'radio') || undefined}
     data-x={dash.body.x.toFixed(1)} data-z={dash.body.z.toFixed(1)}>
     <h1 class="visually-hidden">Echoes of Addis</h1>
     <div class="ride-world" ref={mount} onPointerDown={e => {
@@ -430,9 +452,9 @@ function Adventure({ profile, initial, revision, failed }: {
         {available ? <button class="ride-interact" aria-keyshortcuts="E" onClick={() => interact()}>
           <kbd aria-hidden="true">E</kbd><Symbol name={available.kind === 'talk' ? 'chat' : available.kind === 'clue' ? 'eye' : 'radio'} /> {available.label}
         </button> : dash.guiding ? <button class="ride-interact" onClick={halt}>Stop guidance</button>
-          : <button class="ride-tip" onClick={() => show({ kind: 'help' })}>
+          : firstRide && !s.earned && !s.relay && <button class="ride-tip" onClick={() => show({ kind: 'help' })}>
             <span class="ride-desktop"><kbd>W A S D</kbd> Move <kbd>B</kbd> Switch ride <kbd>J</kbd> Journal</span>
-            <span class="ride-mobile">Drag to steer · Tap a stop for directions</span>
+            <span class="ride-mobile">Steer with the stick</span>
           </button>}
       </div>
       {notice && <div class="ride-notice" role="status">{notice}</div>}
@@ -445,7 +467,7 @@ function Adventure({ profile, initial, revision, failed }: {
     }} reduced={reduced} setReduced={value => { checkpoint(); reduce(value); close() }} />}
     {panel?.kind === 'radio' && <Radio s={s} save={save} index={panel.index} go={guideTo} close={close}
       talk={() => show({ kind: 'talk', id: panel.id })} />}
-    {panel?.kind === 'talk' && <Talk s={s} id={panel.id} close={close} save={save} guide={next} />}
+    {panel?.kind === 'talk' && <Talk s={s} id={panel.id} close={close} save={save} guide={next} react={react} />}
     {panel?.kind === 'tune' && <Tune story={flashback(panel.era)} close={close} travel={() => transfer(panel.era)} />}
     {panel?.kind === 'clue' && <Witness s={s} close={close} save={save} clue watch={next} />}
     {panel?.kind === 'event' && <Witness s={s} close={close} save={save} watch={() => show({ kind: 'moment' })} />}

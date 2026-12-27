@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { requireContent } from '../store'
 import type { makeFitting } from './fitting'
 import { coats, type Journey } from './journey'
 import { riderStyles } from './rider-style'
@@ -68,6 +69,14 @@ export function Appearance({ s, save, back }: Wardrobe & { back: () => void }) {
       </button>)}
     </div>
     <Jackets s={s} save={save} />
+    <h3>How friends greet you</h3>
+    <div class="ride-answers" role="group" aria-label="Welcome phrase">
+      {([1, 75, 524] as const).map((id, i) => <button key={id} class="ride-secondary"
+        aria-pressed={(s.greeting ?? 1) === id} onClick={() => save({ ...s, greeting: id })}>
+        <span lang="am">{requireContent().phrases.find(p => p.id === id)?.amharic}</span>
+        {['Hello', 'Welcome · masculine', 'Welcome · feminine'][i]}
+      </button>)}
+    </div>
     <p class="ride-note">Your helmet goes on automatically when you ride the motorcycle.</p>
   </>
 }

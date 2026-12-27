@@ -77,6 +77,25 @@ export function followCamera(camera: PerspectiveCamera, blocks: Block[], era: Er
   }
 }
 
+export function speakerCamera(camera: PerspectiveCamera, body: Motion, host: Point, blocks: Block[], w: number, h: number) {
+  const beside = w >= 760 || (w > h && h <= 545)
+  const height = beside ? 1.94 : 3.5
+  const desired = height / (2 * Math.tan(camera.fov * Math.PI / 360))
+  const heading = distance(body, host) < .2 ? body.heading : angle(body, host)
+  let yaw = heading
+  let span = 0
+  for (const offset of [0, .58, -.58, 1.1, -1.1, Math.PI]) {
+    const trial = heading + offset
+    const room = cameraDistance(host, Math.sin(trial), Math.cos(trial), desired, blocks)
+    if (room > span) { span = room; yaw = trial }
+    if (room >= desired) break
+  }
+  camera.position.set(host.x - Math.sin(yaw) * span, 1.38, host.z + Math.cos(yaw) * span)
+  camera.lookAt(host.x, 1.38, host.z)
+  const panel = Math.min(.48 * w, 450) + 20
+  camera.setViewOffset(w, h, beside ? panel * .5 : 0, beside ? 0 : h * .314, w, h)
+}
+
 export function photoCamera(camera: PerspectiveCamera, body: Motion, blocks: Block[], lens: Lens) {
   const yaw = body.heading + lens.yaw
   const sin = Math.sin(yaw), cos = Math.cos(yaw)

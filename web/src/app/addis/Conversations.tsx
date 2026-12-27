@@ -40,7 +40,9 @@ function Changes({ result }: { result: Outcome }) {
   </div>
 }
 
-export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; guide: () => void }) {
+export function Talk({ s, id, save, close, guide, react }: SceneProps & {
+  id: string; guide: () => void; react: (right: boolean) => void
+}) {
   const [feedback, setFeedback] = useState<{ result: Outcome; phrase: number; text: string; taskId: string } | null>(null)
   const [practice, setPractice] = useState<number>()
   const [show, setShow] = useState(s.hints)
@@ -70,6 +72,7 @@ export function Talk({ s, id, save, close, guide }: SceneProps & { id: string; g
     if (!task || feedback) return
     stop()
     const result = practice === undefined ? answer(s, id, phrase) : rehearse(s, id, practice, phrase)
+    react(result.right)
     const date = outing && task.id === outing.task.id && s.invitations?.[id] === 'date'
     const earned = result.state.bonds[id] ?? 0
     const needsPractice = resident && earned < friendBond && pendingOuting(result.state, resident)

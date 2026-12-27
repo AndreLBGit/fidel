@@ -1,13 +1,15 @@
 import * as T from 'three'
 import { makeCity } from './city'
 import { makeGreeting, gestureFor } from './greeting'
+import { stageWitness } from './replay-actors'
 import { makePast } from './past'
 import { makePerson } from './people'
 import { makeTraffic, makeTrain } from './traffic'
 import { coats } from './journey'
-import { angle, objective, streets, type Spot } from './navigation'
+import { makeSidewalks, walkerCount } from './sidewalks'
+import { angle, objective, type Spot } from './navigation'
 import { distance, type Era } from './stories'
-import { broadcastCamera, followCamera, photoCamera } from './camera'
+import { broadcastCamera, followCamera, photoCamera, speakerCamera } from './camera'
 import type { View } from './view'
 
 function release(root: T.Object3D) {
@@ -183,14 +185,11 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
     today: [], adwa: [[-5,7], [5.2,9], [-6,1], [4.8,-10]],
     assembly: [[-6.5,5], [6.5,5], [-5.2,-4], [5.2,-4]], aksum: [[-6,7], [4.9,-3], [-5,-10], [4.8,-15]],
   }[era]
-  const passers = Array.from({ length: city ? 28 : bystanders.length }, (_, i) => {
+  const sidewalks = city ? makeSidewalks() : undefined
+  const passers = Array.from({ length: city ? walkerCount : bystanders.length }, (_, i) => {
     const person = makePerson(era === 'adwa' ? [11, 13, 14, 15, 16][i]! : 18 + i, 'walk')
-    const root = person.root
-    scene.add(root)
-    const road = streets[(i * 3 + 2) % 5]!
-    const side = i % 2 === 0 ? -1 : 1
-    root.rotation.y = side > 0 ? 0 : Math.PI
-    return { person, root, road, side }
+    scene.add(person.root)
+    return person
   })
   let width = 0, height = 0
   let rider: ReturnType<typeof makePerson> | undefined
@@ -200,7 +199,7 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
 
   return {
     blocks: terrain.blocks, vehicles: traffic?.vehicles,
-    draw(s, body, places, time, heading, replay, lens) {
+    draw(s, body, places, time, heading, replay, lens, shot) {
       if (glDisposed) return
       const w = canvas.clientWidth, h = canvas.clientHeight
       if (!w || !h) return
@@ -230,12 +229,15 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
       } else sun.position.set(body.x - 21, 30, body.z + 13.5)
       rider.root.rotation.y = -body.heading
       rider.animate(reduced && !body.speed ? 0 : time, body.speed, body.turn)
-      rider.root.visible = replay === undefined && (!lens || lens.portrait)
+      rider.root.visible = !shot && replay === undefined && (!lens || lens.portrait)
+      shade.visible = rider.root.visible
+      if (!shot && camera.view?.enabled) camera.clearViewOffset()
       if (camera.zoom !== (lens?.zoom ?? 1)) {
         camera.zoom = lens?.zoom ?? 1
         camera.updateProjectionMatrix()
       }
-      if (lens) photoCamera(camera, body, terrain.blocks, lens)
+      if (shot) speakerCamera(camera, body, shot.speaker, terrain.blocks, w, h)
+      else if (lens) photoCamera(camera, body, terrain.blocks, lens)
       else if (replay !== undefined && era !== 'today') broadcastCamera(camera, era, replay)
       else track(body, heading, s.mode, places, time)
       sky.position.copy(camera.position)
@@ -246,6 +248,14 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
         const member = cast.get(site.id)
         if (!member) continue
         const { actor } = member
+        if (shot && shot.speaker.id === site.id) {
+          actor.root.position.set(shot.speaker.x, .045, shot.speaker.z)
+          actor.root.visible = true
+          actor.root.rotation.y = -angle(shot.speaker, camera.position)
+          actor.animate(reduced ? 0 : time + shot.gesture.elapsed, 0, 0, reduced ? undefined : shot.gesture)
+          if (glow) glow.position.set(camera.position.x, 2.2, camera.position.z)
+          continue
+        }
         actor.root.position.set(site.x, .045, site.z)
         const dist = distance(body, site)
         if (dist > 12) member.greetAt = null
@@ -261,7 +271,7 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
             glow.position.y -= blend
           }
           member.greetAt ??= time
-          if (!lens && greeting.show(camera, site, kind, s.hints, w, h)) speaking = site.id
+          if (!shot && !lens && greeting.show(camera, site, kind, s.hints, w, h, s.greeting)) speaking = site.id
         }
         const gesture = reduced || member.greetAt === null ? undefined : { kind, elapsed: time - member.greetAt }
         actor.animate(reduced ? 0 : time + site.x, 0, 0, gesture)
@@ -280,7 +290,7 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
           }
         }
         const dist = distance(site, body)
-        pin.group.visible = !lens && replay === undefined && site.id !== speaking && dist <= 60 && dist > .55
+        pin.group.visible = !shot && !lens && replay === undefined && site.id !== speaking && dist <= 60 && dist > .55
         if (!pin.group.visible) continue
         pin.group.position.set(site.x, pin.height + (reduced ? 0 : .075 * Math.sin(time * 2.4)), site.z)
         pin.group.quaternion.copy(camera.quaternion)
@@ -289,19 +299,30 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
       }
 
       const t = reduced ? 0 : time
-      passers.forEach(({ person, root, road, side }, i) => {
-        if (city) {
-          const travel = ((i * 71 + t * (1.1 + i % 4 * .13)) % 474 - 237) * -side
-          if (i % 3 === 1) {
-            root.position.set(travel, .04, road + side * 8.8)
-            root.rotation.y = side * Math.PI / 2
-          } else root.position.set(road + side * 8.9, .04, travel)
+      const walkers = sidewalks?.(t, body, places, camera.position)
+      passers.forEach((person, i) => {
+        const { root } = person
+        if (replay !== undefined && era !== 'today') {
+          const witness = stageWitness(era, i, replay)
+          root.visible = true
+          root.position.set(witness.x, .04, witness.z)
+          root.rotation.y = -witness.heading
+          person.animate(t + replay + i, witness.speed, 0, witness.gesture)
+          return
+        }
+        const walker = walkers?.[i]
+        if (walker) {
+          root.position.set(walker.x, .04, walker.z)
+          root.rotation.y = -walker.heading
+        } else if (walkers) {
+          root.visible = false
+          return
         } else {
           root.position.set(bystanders[i]![0]!, .04, bystanders[i]![1]!)
           root.rotation.y = -angle(root.position, { x: 0, z: -12 })
         }
-        root.visible = distance(root.position, body) < 54
-        if (root.visible) person.animate(t + i, city && !reduced ? 1.2 : 0, 0)
+        root.visible = !shot || distance(root.position, shot.speaker) > 4
+        if (root.visible) person.animate(t + i, walker?.speed ?? 0, 0)
       })
       traffic?.animate(t, body, camera.position)
       train?.animate(t)

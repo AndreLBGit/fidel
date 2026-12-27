@@ -30,6 +30,8 @@ test('choose a rider, turn the preview and keep the look after a reload', async 
     await capture(look)
   }
   await button('Teal jacket').click()
+  const greeting = page.getByRole('button', { name: /Welcome · feminine/ })
+  await greeting.click()
   if (await mirror.isVisible()) {
     await mirror.focus()
     await mirror.press('End')
@@ -42,6 +44,7 @@ test('choose a rider, turn the preview and keep the look after a reload', async 
   await open()
   await expect(button('Teal jacket')).toHaveAttribute('aria-pressed', 'true')
   await expect(button('Braids')).toHaveAttribute('aria-pressed', 'true')
+  await expect(greeting).toHaveAttribute('aria-pressed', 'true')
   await button('Close').click()
   await capture('restored-look')
   if (await button('Photo mode').count()) {

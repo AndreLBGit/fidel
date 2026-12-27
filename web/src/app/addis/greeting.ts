@@ -20,11 +20,10 @@ export function makeGreeting() {
   const projected = new Vector3()
   let last = ''
 
-  function paint(name: string, kind: Gesture['kind'], hints: boolean) {
-    const key = name + kind + hints + document.fonts.status
+  function paint(name: string, id: number, hints: boolean) {
+    const key = name + id + hints + document.fonts.status
     if (key === last) return
     last = key
-    const id = kind === 'welcome' ? 75 : kind === 'nod' ? 4 : 1
     const words = requireContent().phrases.find(p => p.id === id)!
     pen.clearRect(0, 0, card.width, card.height)
     pen.beginPath()
@@ -48,7 +47,7 @@ export function makeGreeting() {
     texture.needsUpdate = true
   }
 
-  function show(camera: PerspectiveCamera, site: Spot, kind: Gesture['kind'], hints: boolean, width: number, height: number) {
+  function show(camera: PerspectiveCamera, site: Spot, kind: Gesture['kind'], hints: boolean, width: number, height: number, preferred = 1) {
     balloon.position.set(site.x, 2.04, site.z)
     camera.updateMatrixWorld()
     projected.copy(balloon.position).applyMatrix4(camera.matrixWorldInverse)
@@ -59,7 +58,7 @@ export function makeGreeting() {
     projected.applyMatrix4(camera.projectionMatrix)
     if ((1 - Math.abs(projected.x)) * width < pixels || projected.y > .40) return false
     balloon.scale.set(pixels * scale, pixels * scale * card.height / card.width, 1)
-    paint(site.name, kind, hints)
+    paint(site.name, kind === 'welcome' ? preferred : kind === 'nod' ? 4 : 1, hints)
     balloon.visible = true
     return true
   }

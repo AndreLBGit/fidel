@@ -28,7 +28,7 @@ Visit Hana and Dawit again to arrange a second meeting. At three bond points you
 
 For a repeatable listening mission, open **Rider journal → Relay**. Visit three people and match each recording to its English label. Use **Read Amharic** for silent play. A correct run earns 16 game XP. Each miss costs up to 2 game XP. Pause the relay to save your place. Relays leave your course XP and relationships unchanged.
 
-Spend game XP on gears, shoes, a jacket and a motorcycle. Your level reflects total game XP earned. Spending and missed answers leave your level and Fidel lesson XP intact. The archive records the broadcasts and the optional clues you collect.
+Spend game XP on gears, shoes, a jacket and a motorcycle. In **Customize rider**, choose a look and how friends greet you. The default greeting works for anyone. The two forms of “Welcome” are optional and independent of your appearance. Your level reflects total game XP earned. Spending and missed answers leave your level and Fidel lesson XP intact. The archive records the broadcasts and the optional clues you collect.
 
 ## Three broadcasts
 

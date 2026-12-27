@@ -535,16 +535,25 @@
   .ride .ride-location span { font-size: 12px; }
   .ride .ride-location { max-width: 48%; }
   .ride .ride-boost { width: 54px; height: 54px; }
-  .ride .ride-bottom { bottom: calc(var(--pad-b) + 133px); }
-  .ride .ride-tip { padding: 9px 13px; max-width: min(62vw, 230px); }
+  .ride .ride-bottom {
+    left: calc(var(--pad-x) + clamp(112px, 27vw, 150px) + 7px);
+    right: calc(var(--pad-x) + 61px);
+    bottom: calc(var(--pad-b) + 6px);
+    transform: none;
+    white-space: normal;
+  }
+  .ride .ride-tip { padding: 8px 11px; max-width: 100%; }
+  .ride .ride-interact { width: fit-content; max-width: 100%; padding: 11px 10px; line-height: 1.17; }
   .ride .ride-speaker img { width: 62px; height: 62px; }
   .ride .ride-track { top: calc(var(--pad-t) + 67px); }
   .ride .ride-radar { width: 94px; }
-  .ride .ride-interact { max-width: 58vw; }
+  .ride .ride-interact svg { flex-shrink: 0; width: 17px; }
 }
 @media (max-width: 375px) {
   .ride { --pad-x: 9px; }
   .ride-location { max-width: 40%; }
+  .ride .ride-level { white-space: nowrap; flex-shrink: 0; }
+  .ride[data-nearby] .ride-broadcasts { display: none; }
   .ride .ride-level svg, .ride .ride-objective .ride-pin { display: none; }
   .ride .ride-track { max-width: calc(100% - 125px); }
   .ride .ride-radar { width: 84px; }
@@ -561,11 +570,60 @@
   .ride .ride-radar { width: 84px; bottom: auto; left: auto; right: max(var(--pad-x), env(safe-area-inset-right)); }
   .ride .ride-stick { width: 108px; }
   .ride .ride-under { flex-direction: row; }
-  .ride .ride-bottom { bottom: var(--pad-b); }
+  .ride .ride-bottom { left: 50%; right: auto; transform: translateX(-50%); bottom: var(--pad-b); }
   .ride .ride-notice { top: 39%; }
   .ride .ride-map-key { display: none; }
   .ride .ride-tach { padding: 8px; }
   .ride .ride-tip { max-width: 160px; }
+}
+
+.ride[data-speaking] > :is(.ride-top, .ride-track, .ride-radar, .ride-under, .ride-stick, .ride-bottom, .ride-notice) {
+  visibility: hidden;
+}
+.ride[data-speaking] .ride-panel {
+  margin: auto max(20px, env(safe-area-inset-right)) auto auto;
+  width: min(48vw, 450px);
+}
+.ride[data-speaking] .ride-panel::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@media (max-width: 759px) and (orientation: portrait), (max-width: 759px) and (min-height: 546px) {
+  .ride[data-speaking] .ride-panel {
+    margin: auto auto max(8px, env(safe-area-inset-bottom));
+    width: min(510px, calc(100vw - 16px));
+    max-height: calc(63dvh - env(safe-area-inset-bottom));
+    border-radius: 20px;
+  }
+  .ride[data-speaking] .ride-sheet { padding: 15px 16px 20px; }
+  .ride[data-speaking] .ride-speaker img { width: 46px; height: 46px; }
+  .ride[data-speaking] .ride-speaker { gap: 9px; }
+  .ride[data-speaking] .ride-speaker h2 { font-size: 22px; margin: 1px 35px 1px 0; }
+  .ride[data-speaking] .ride-eyebrow { font-size: 10px; }
+  .ride[data-speaking] .ride-quote { margin-top: 10px; font-size: 15px; line-height: 1.34; }
+  .ride[data-speaking] h3 { margin-block: 11px 8px; font-size: 17px; }
+  .ride[data-speaking] .ride-choice > button:first-child { padding: 7px 10px; }
+  .ride[data-speaking] .ride-choice strong { font-size: 19px; }
+  .ride[data-speaking] .ride-answers { gap: 6px; }
+  .ride[data-speaking] .ride-actions { margin-top: 11px; }
+}
+
+.ride[data-speaking] .ride-choice small:has(+ span)::after { content: ' · '; }
+.ride[data-speaking] .ride-choice > button:first-child { display: block; }
+.ride[data-speaking] .ride-choice strong { display: block; }
+@media (max-height: 710px) and (max-width: 759px) {
+  .ride[data-speaking] .ride-sheet { padding: 12px 13px 15px; }
+  .ride[data-speaking] .ride-quote { margin-top: 7px; font-size: 14px; }
+  .ride[data-speaking] .ride-choice > button:first-child { padding: 5px 9px; line-height: 1.18; }
+  .ride[data-speaking] .ride-choice strong { font-size: 18px; }
+  .ride[data-speaking] .ride-choice span, .ride[data-speaking] .ride-choice small { font-size: 13px; }
+  .ride[data-speaking] .ride-listen { margin: 4px 8px; }
+  .ride[data-speaking] .ride-speaker img { width: 41px; height: 41px; }
+  .ride[data-speaking] .ride-eyebrow { margin: 0; }
+}
+@media (max-height: 620px) and (orientation: portrait) {
+  .ride[data-speaking] .ride-panel { max-height: calc(66dvh - env(safe-area-inset-bottom)); }
 }
 
 .ride-moment {

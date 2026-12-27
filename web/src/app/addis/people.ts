@@ -39,8 +39,12 @@ function limbs(g: Figure, s: number, look: Outfit, riding: boolean) {
     g.oval(skin, -s * .037, -.011, .011, .019, .018, .031)
     for (let i = -1; i <= 1; i++) g.oval(skin, i * .021, -.01, -.029, .011, .025, .015, 5)
   } else {
-    g.oval(skin, 0, -.021, 0, .029, .064, .042)
-    g.oval(skin, -s * .014, -.012, -.037, .016, .034, .016)
+    g.form(skin, [[-.063, .017, .038], [-.034, .024, .044], [.018, .026, .03]], 8)
+    g.rod(skin, [-s * .01, -.014, -.026], [-s * .021, -.066, -.059], .016, 6, .01)
+    for (const [finger, length] of [.06, .071, .065, .05].entries()) {
+      const across = (finger - 1.5) * .019
+      g.rod(skin, [0, -.05, across], [-s * .007, -.05 - length, across * 1.29], .011, 5, .008)
+    }
   }
 
   const thigh = g.joint('hip' + s)
