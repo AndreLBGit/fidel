@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'preact/hooks'
+import { useState } from 'preact/hooks'
 import type { SentenceExercise } from '../../../content/types'
 import { wordClip } from '../../audio'
-import { actions, requireContent } from '../../store'
+import { usePracticeRound } from '../../practiceRound'
+import { requireContent } from '../../store'
 import { Bar, PlayButton, Result, shuffle, TopBar } from '../../ui'
 
 interface Question {
@@ -28,35 +29,36 @@ export function makeQuestion(exercise: SentenceExercise): Question | null {
 
 export function Cloze() {
   const content = requireContent()
-  const [round, setRound] = useState(0)
-  const questions = useMemo(
+  const round = usePracticeRound(
     () => shuffle(content.sentenceExercises.filter((e) => e.amharicTokens.length >= 2)).slice(0, 8).map(makeQuestion).filter((q): q is Question => !!q),
-    [round],
   )
-  const [index, setIndex] = useState(0)
-  const [score, setScore] = useState(0)
   const [chosen, setChosen] = useState<string | null>(null)
 
-  const restart = () => { setRound(round + 1); setIndex(0); setScore(0); setChosen(null) }
-  if (index >= questions.length) {
+  const restart = () => { round.restart(); setChosen(null) }
+  const q = round.current
+  if (!q) {
     return (
       <div class="stack">
         <TopBar title="Fill the Blank" />
-        <Result title="Nicely done" detail={`${score} of ${questions.length} correct`} xp={score * 10} onAgain={restart} />
+        <Result title="Nicely done" detail={`${round.score} of ${round.total} correct`} xp={round.xp} onAgain={restart} />
       </div>
     )
   }
-  const q = questions[index]!
   const correct = chosen !== null && chosen === q.answer
+  const choose = (amharic: string) => {
+    if (chosen !== null) return
+    setChosen(amharic)
+    round.record(amharic === q.answer)
+  }
   const next = () => {
-    if (index === questions.length - 1 && score > 0) actions.addXP(score * 10)
-    setIndex(index + 1); setChosen(null)
+    round.advance()
+    setChosen(null)
   }
 
   return (
     <div class="stack">
-      <TopBar title="Fill the Blank"><span class="chip">{index + 1}/{questions.length}</span></TopBar>
-      <Bar value={index / questions.length} label="Progress" />
+      <TopBar title="Fill the Blank"><span class="chip">{round.index + 1}/{round.total}</span></TopBar>
+      <Bar value={round.progress} label="Progress" />
       <div class="card stack">
         <p class="secondary" style={{ margin: 0 }}>{q.exercise.english}</p>
         <p class="amharic-lg" lang="am" style={{ margin: 0 }}>
@@ -68,7 +70,7 @@ export function Cloze() {
       <div class="options">
         {q.options.map((o) => (
           <button key={o.amharic} class="list-item option" disabled={chosen !== null}
-            onClick={() => { setChosen(o.amharic); if (o.amharic === q.answer) setScore(score + 1) }}
+            onClick={() => choose(o.amharic)}
             data-state={chosen !== null && o.amharic === q.answer ? 'correct' : chosen === o.amharic ? 'wrong' : undefined}>
             <span class="grow"><span class="amharic-md" lang="am">{o.amharic}</span><br /><span class="translit">{o.transliteration}</span></span>
           </button>
@@ -83,7 +85,7 @@ export function Cloze() {
             </div>
             <div class="translit">{q.exercise.transliteration}</div>
           </div>
-          <button class="btn primary block" onClick={next}>{index === questions.length - 1 ? 'See results' : 'Next'}</button>
+          <button class="btn primary block" onClick={next}>{round.isLast ? 'See results' : 'Next'}</button>
         </>
       )}
     </div>

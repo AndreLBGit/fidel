@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Scene, SceneLine } from '../../content/types'
 import { hasClip, playContent, stop } from '../audio'
+import { usePracticeRound } from '../practiceRound'
 import { href } from '../router'
-import { actions, requireContent } from '../store'
+import { requireContent } from '../store'
 import { Bar, Empty, Icon, Result, shuffle, TopBar } from '../ui'
 
 const asset = (file: string) => `${import.meta.env.BASE_URL}scenes/${file}`
@@ -192,17 +193,14 @@ function SceneCheck({ scene, next, onReveal, onQuestion }: {
   scene: Scene; next: Scene; onReveal: (line: number) => void; onQuestion: () => void
 }) {
   const { scenes } = requireContent()
-  const [round, setRound] = useState(0)
-  const questions = useMemo(() => prompts(scene, scenes), [round])
-  const [index, setIndex] = useState(0)
-  const [score, setScore] = useState(0)
+  const round = usePracticeRound(() => prompts(scene, scenes))
   const [chosen, setChosen] = useState<string | null>(null)
 
-  const question = questions[index]
+  const question = round.current
   if (!question) {
     return (
-      <Result title="Scene complete" detail={`${score} of ${questions.length} correct`} xp={score * 10}
-        onAgain={() => { setRound(round + 1); setIndex(0); setScore(0) }}>
+      <Result title="Scene complete" detail={`${round.score} of ${round.total} correct`} xp={round.xp}
+        onAgain={() => { round.restart(); setChosen(null) }}>
         <a class="btn secondary" href={href('scene', next.id)}>Next scene: {next.title}</a>
       </Result>
     )
@@ -211,19 +209,18 @@ function SceneCheck({ scene, next, onReveal, onQuestion }: {
   const answer = (option: string) => {
     if (chosen !== null) return
     setChosen(option)
-    if (option === line.amharic) setScore(score + 1)
+    round.record(option === line.amharic)
     onReveal(question.line)
   }
   const advance = () => {
-    if (index === questions.length - 1 && score > 0) actions.addXP(score * 10)
+    round.advance()
     onQuestion()
     setChosen(null)
-    setIndex(index + 1)
   }
 
   return (
     <div class="stack">
-      <Bar value={index / questions.length} label="Scene progress" />
+      <Bar value={round.progress} label="Scene progress" />
       <p class="secondary" style={{ margin: 0 }}>How do you say this?</p>
       <h2 style={{ margin: 0 }}>{line.english}</h2>
       <div class="options">
@@ -239,7 +236,7 @@ function SceneCheck({ scene, next, onReveal, onQuestion }: {
           <div class={`feedback ${chosen === line.amharic ? 'good' : 'bad'}`} role="status">
             {chosen === line.amharic ? 'Correct!' : 'Not quite.'} <span class="translit">{line.transliteration}</span>
           </div>
-          <button class="btn primary block" onClick={advance}>{index === questions.length - 1 ? 'See results' : 'Next'}</button>
+          <button class="btn primary block" onClick={advance}>{round.isLast ? 'See results' : 'Next'}</button>
         </>
       )}
     </div>

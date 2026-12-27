@@ -148,6 +148,7 @@ web/src/app/audio.ts
 web/src/app/db.ts
 web/src/app/links.ts
 web/src/app/main.tsx
+web/src/app/practiceRound.ts
 web/src/app/router.ts
 web/src/app/screens/Conversations.tsx
 web/src/app/screens/Learn.tsx
@@ -201,6 +202,7 @@ web/tests/e2e/guide.spec.ts
 web/tests/e2e/helpers.ts
 web/tests/e2e/learn.spec.ts
 web/tests/e2e/offline.spec.ts
+web/tests/e2e/practice-round.spec.ts
 web/tests/e2e/practice.spec.ts
 web/tests/e2e/reference-you.spec.ts
 web/tests/e2e/scenes.spec.ts

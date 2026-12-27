@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import type { Content } from '../../../content/content'
 import { wordId } from '../../../content/types'
 import { type AudioKind, hasClip, playContent, stop } from '../../audio'
+import { usePracticeRound } from '../../practiceRound'
 import { href } from '../../router'
-import { actions, requireContent } from '../../store'
+import { requireContent } from '../../store'
 import { Amharic, Bar, Icon, Result, shuffle, TopBar } from '../../ui'
 
 interface Clip {
@@ -35,29 +36,26 @@ export function lessonClips(content: Content): Clip[] {
 /** Hear a clip, choose its meaning, then see how it's written. */
 export function Listening() {
   const content = requireContent()
-  const [round, setRound] = useState(0)
-  const questions = useMemo(() => {
+  const round = usePracticeRound(() => {
     const clips = lessonClips(content)
     return shuffle(clips).slice(0, roundLength).map((clip) => {
       const wrong = shuffle(clips.filter((c) => c.kind === clip.kind && c.amharic !== clip.amharic)).slice(0, 3)
       return { clip, options: shuffle([clip, ...wrong]).map((c) => c.english) }
     })
-  }, [round])
-  const [index, setIndex] = useState(0)
-  const [score, setScore] = useState(0)
+  })
   const [chosen, setChosen] = useState<string | null>(null)
   const [skipped, setSkipped] = useState(0)
   const [failed, setFailed] = useState(false)
   useEffect(() => stop, [])
 
-  const question = questions[index]
+  const question = round.current
   if (!question) {
     return (
       <div class="stack">
         <TopBar title="Listening" />
-        <Result title="Round complete" xp={score * 10}
-          detail={`${score} of ${questions.length - skipped} correct${skipped ? `, ${skipped} skipped` : ''}`}
-          onAgain={() => { setRound(round + 1); setIndex(0); setScore(0); setSkipped(0) }} />
+        <Result title="Round complete" xp={round.xp}
+          detail={`${round.score} of ${round.total - skipped} correct${skipped ? `, ${skipped} skipped` : ''}`}
+          onAgain={() => { round.restart(); setSkipped(0); setChosen(null); setFailed(false) }} />
       </div>
     )
   }
@@ -69,22 +67,20 @@ export function Listening() {
   const answer = (option: string) => {
     if (chosen !== null) return
     setChosen(option)
-    if (option === clip.english) setScore(score + 1)
+    round.record(option === clip.english)
   }
   const advance = () => {
-    if (index === questions.length - 1 && score > 0) actions.addXP(score * 10)
-    const next = questions[index + 1]?.clip
+    const next = round.advance()?.clip
     if (next) void listen(next)
     else stop()
     setChosen(null)
     setFailed(false)
-    setIndex(index + 1)
   }
 
   return (
     <div class="stack">
-      <TopBar title="Listening"><span class="chip">{index + 1}/{questions.length}</span></TopBar>
-      <Bar value={index / questions.length} label="Listening progress" />
+      <TopBar title="Listening"><span class="chip">{round.index + 1}/{round.total}</span></TopBar>
+      <Bar value={round.progress} label="Listening progress" />
       <div class="card stack listening">
         {chosen === null
           ? <p class="secondary" style={{ margin: 0 }}>Listen, then choose the meaning.</p>
@@ -114,7 +110,7 @@ export function Listening() {
           <div class={`feedback ${chosen === clip.english ? 'good' : 'bad'}`} role="status">
             {chosen === clip.english ? 'Correct!' : `It means “${clip.english}”`}
           </div>
-          <button class="btn primary block" onClick={advance}>{index === questions.length - 1 ? 'See results' : 'Next'}</button>
+          <button class="btn primary block" onClick={advance}>{round.isLast ? 'See results' : 'Next'}</button>
         </>
       )}
     </div>

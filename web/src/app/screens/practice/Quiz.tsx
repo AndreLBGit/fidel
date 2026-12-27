@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'preact/hooks'
+import { useState } from 'preact/hooks'
 import { type VocabularyWord, wordId } from '../../../content/types'
-import { actions, requireContent } from '../../store'
+import { usePracticeRound } from '../../practiceRound'
+import { requireContent } from '../../store'
 import { Bar, Icon, PlayButton, Result, shuffle, TopBar } from '../../ui'
 
 type Kind = 'multipleChoice' | 'translation' | 'transliteration'
@@ -59,16 +60,13 @@ export const isCloseEnough = (answer: string, correct: string) =>
 
 export function Quiz() {
   const content = requireContent()
-  const [round, setRound] = useState(0)
   const [mode, setMode] = useState<(typeof quizModes)[number] | null>(null)
-  const questions = useMemo(() => (mode ? generate(content.vocabulary, mode.kinds) : []), [round, mode])
-  const [index, setIndex] = useState(0)
-  const [score, setScore] = useState(0)
+  const round = usePracticeRound(() => (mode ? generate(content.vocabulary, mode.kinds) : []), [mode])
   const [chosen, setChosen] = useState<string | null>(null)
   const [typed, setTyped] = useState('')
   const [correct, setCorrect] = useState<boolean | null>(null)
 
-  const restart = () => { setRound(round + 1); setIndex(0); setScore(0); setChosen(null); setTyped(''); setCorrect(null) }
+  const restart = () => { round.restart(); setChosen(null); setTyped(''); setCorrect(null) }
   if (!mode) {
     return (
       <div class="stack">
@@ -85,32 +83,32 @@ export function Quiz() {
       </div>
     )
   }
-  if (index >= questions.length) {
+  const q = round.current
+  if (!q) {
     return (
       <div class="stack">
         <TopBar title="Quiz" />
-        <Result title="Quiz complete" detail={`${score} of ${questions.length} correct`} xp={score * 10} onAgain={restart} />
+        <Result title="Quiz complete" detail={`${round.score} of ${round.total} correct`} xp={round.xp} onAgain={restart} />
       </div>
     )
   }
-  const q = questions[index]!
   const grade = (answer: string) => {
     if (correct !== null) return
     const a = answer.trim().toLowerCase()
     const ok = q.kind === 'multipleChoice' ? a === q.answer.toLowerCase() : isCloseEnough(a, q.answer.toLowerCase())
     setChosen(answer)
     setCorrect(ok)
-    if (ok) setScore(score + 1)
+    round.record(ok)
   }
   const next = () => {
-    if (index === questions.length - 1 && score > 0) actions.addXP(score * 10)
-    setIndex(index + 1); setChosen(null); setTyped(''); setCorrect(null)
+    round.advance()
+    setChosen(null); setTyped(''); setCorrect(null)
   }
 
   return (
     <div class="stack">
-      <TopBar title="Quiz"><span class="chip">{index + 1}/{questions.length}</span></TopBar>
-      <Bar value={index / questions.length} label="Quiz progress" />
+      <TopBar title="Quiz"><span class="chip">{round.index + 1}/{round.total}</span></TopBar>
+      <Bar value={round.progress} label="Quiz progress" />
       <div class="card stack" style={{ textAlign: 'center', justifyItems: 'center' }}>
         <p class="secondary" style={{ margin: 0 }}>{q.prompt}</p>
         <div class="amharic-xl" lang="am">{q.word.amharic}</div>
@@ -141,7 +139,7 @@ export function Quiz() {
           <div class={`feedback ${correct ? 'good' : 'bad'}`} role="status">
             {correct ? 'Correct!' : `Answer: ${q.kind === 'transliteration' ? q.word.transliteration : q.answer}`}
           </div>
-          <button class="btn primary block" onClick={next}>{index === questions.length - 1 ? 'See results' : 'Next'}</button>
+          <button class="btn primary block" onClick={next}>{round.isLast ? 'See results' : 'Next'}</button>
         </>
       )}
     </div>
