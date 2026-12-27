@@ -155,6 +155,7 @@ web/public/screenshots/chart.jpg
 web/public/screenshots/learn.jpg
 web/public/screenshots/practice.jpg
 web/public/screenshots/today.jpg
+web/scripts/addis-cast.mjs
 web/scripts/addis-cover.mjs
 web/scripts/addis-cover.py
 web/scripts/addis-offline.mjs

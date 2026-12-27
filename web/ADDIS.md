@@ -53,6 +53,16 @@ How to play remembers your view and motion choices in this browser. If you choos
 
 For offline play on the website, open the app online first and choose **How to play → Save game clips**. History source links need a connection. Postcards download locally when you choose **Save postcard**.
 
+## Reusing the cast
+
+From `web/`, run `node scripts/addis-cast.mjs` after installing dependencies. The exporter writes to `build/addis-cast/` and works without a GPU. Its optional first argument selects another output directory.
+
+Each resident and guide has a rigged GLB and a matching WebP portrait. The folder also has eight rider looks and two mounted riders. Open a GLB in a glTF 2.0 viewer or import it into Blender. Use material preview to see the vertex colors. The mesh and skeleton are self-contained. `cast.json` gives the file names, character seeds, roles, places and motion clips.
+
+People on foot have **Idle**, **Walk**, **Run**, **Wave**, **Welcome** and **Nod**. The first three loop. The bicycle and motorcycle include **Idle**, **Ride** and **Turn**. The motion stays in place. For a travelling shot, move the character along the path at the clip's listed speed in metres per second. The game uses metres, Y up and forward along negative Z.
+
+The live game builds its cast from `makePerson` in `src/app/addis/people.ts`. Reuse the same character ID and seed for a returning speaker. Keep earned task IDs stable so returning players keep their progress. Give a new encounter its own task ID. The exporter samples those same rigs and checks each exported motion against the game. Generated GLBs stay outside the website bundle.
+
 ## Development
 
 The game loads on the `#/addis` route relative to the site base. From the web directory, install dependencies with `npm ci`, then run the checks below.
