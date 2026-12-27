@@ -1,4 +1,7 @@
-import { Box3, Group, Light, Mesh, Raycaster, Triangle, Vector3, Vector4, type Intersection } from 'three'
+import {
+  Box3, Color, Group, Light, Mesh, Raycaster, ShaderLib, Triangle, Vector3, Vector4,
+  type Intersection, type MeshBasicMaterial, type WebGLProgramParametersWithUniforms, type WebGLRenderer,
+} from 'three'
 import { expect, it } from 'vitest'
 import { makeCity } from '../../src/app/addis/city'
 import { uv, type Tile } from '../../src/app/addis/city-atlas'
@@ -15,6 +18,35 @@ function tint(hit: Intersection<Mesh>) {
 it('preserves the seeded layout and collision boundaries after dark', () => {
   expect(evening.blocks).toEqual(day.blocks)
   expect(new Box3().setFromObject(evening.root)).toEqual(new Box3().setFromObject(day.root))
+})
+
+it.each([
+  { time: 'day', root: day.root, haze: 0xd1e3ea },
+  { time: 'dusk', root: evening.root, haze: 0xa47b93 },
+])('keeps the Cameroon Street skyline distinct from the $time sky fog', ({ root, haze }) => {
+  const eye = new Vector3(106.6, 2.55, 162.2)
+  const sky = new Color(haze).convertLinearToSRGB()
+  function materialAt(x: number, y: number, z: number) {
+    const target = new Vector3(x, y, z)
+    const ray = new Raycaster(eye, target.clone().sub(eye).normalize())
+    const hit = ray.intersectObject<Mesh>(root)[0]!
+    expect(hit.point.distanceTo(target)).toBeLessThan(1)
+    return hit.object.material as MeshBasicMaterial
+  }
+
+  expect(materialAt(104, 44, -344).fog).toBe(false) // Foothill
+  expect(materialAt(123, 55.5, -341).fog).toBe(false) // Village
+  // Two playable blocks and the outer belt overlap the ridge in the arrival view.
+  for (const tower of [materialAt(76, 28, -70), materialAt(84, 31, -215), materialAt(96, 27, -277)]) {
+    expect(tower.fog).toBe(true)
+    const shader = { ...ShaderLib.basic, uniforms: { ...ShaderLib.basic.uniforms } } as WebGLProgramParametersWithUniforms
+    tower.onBeforeCompile(shader, {} as WebGLRenderer)
+    const tint = shader.uniforms.skylineFog?.value
+    expect(tint).toBeInstanceOf(Color)
+    expect(tint.r).toBeLessThan(sky.r - .1)
+    expect(tint.g).toBeLessThan(sky.g - .1)
+    expect(shader.fragmentShader).toMatch(/gl_FragColor\.rgb\s*=[^;]*skylineFog/)
+  }
 })
 
 it('keeps the flower shop sign and display bright from the cycle lane as the asphalt cools', () => {

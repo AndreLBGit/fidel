@@ -75,6 +75,22 @@ export class City {
     root.name = 'Addis Ababa'
     const style = { vertexColors: true, side: DoubleSide, toneMapped: false }
     const masonry = new MeshBasicMaterial({ ...style, map: cityAtlas(this.evening) })
+    // Both city blocks and the outer belt stand in front of the unfogged hills.
+    // Keep street fog, but let high, distant facades retain some glass and stone.
+    const skylineFog = new Color(this.evening ? 0x715975 : 0x7698ad).convertLinearToSRGB()
+    masonry.onBeforeCompile = shader => {
+      shader.uniforms.skylineFog = { value: skylineFog }
+      shader.vertexShader = 'varying float cityHeight;\n' + shader.vertexShader.replace(
+        '#include <fog_vertex>', '#include <fog_vertex>\ncityHeight = position.y;')
+      shader.fragmentShader = 'varying float cityHeight;\nuniform vec3 skylineFog;\n' + shader.fragmentShader.replace(
+        '#include <fog_fragment>', `
+          vec3 facade = gl_FragColor.rgb;
+          #include <fog_fragment>
+          #ifdef USE_FOG
+            float skyline = smoothstep(2., 18., cityHeight) * smoothstep(.45, 1., fogFactor);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(facade, skylineFog, .8), skyline);
+          #endif`)
+    }
     for (const faces of this.chunks.values()) root.add(faces.mesh(masonry))
     root.add(this.horizon.mesh(new MeshBasicMaterial({ ...style, fog: false })))
     root.add(this.shadows.mesh(new MeshBasicMaterial({
