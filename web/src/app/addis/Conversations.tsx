@@ -16,7 +16,7 @@ interface SceneProps {
   save: (state: Journey, reward?: number) => void
 }
 
-function Listen({ id, rate = 1, spoken }: { id: number; rate?: number; spoken?: Promise<Played> }) {
+export function Listen({ id, rate = 1, spoken }: { id: number; rate?: number; spoken?: Promise<Played> }) {
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     void spoken?.then(status => { if (status === 'failed') setFailed(true) })
@@ -84,8 +84,8 @@ function Changes({ result }: { result: Outcome }) {
   </div>
 }
 
-export function Talk({ s, id, save, close, guide, react }: SceneProps & {
-  id: string; guide: () => void; react: (right: boolean) => void
+export function Talk({ s, id, save, close, guide, react, play, shootout, market }: SceneProps & {
+  id: string; guide: () => void; play?: () => void; market?: () => void; shootout?: () => void; react: (right: boolean) => void
 }) {
   const [feedback, setFeedback] = useState<{ result: Outcome; phrase: number; text: string; taskId: string; spoken?: Promise<Played> } | null>(null)
   const [practice, setPractice] = useState<number>()
@@ -241,6 +241,15 @@ export function Talk({ s, id, save, close, guide, react }: SceneProps & {
       </> : <p class="ride-note">Practice to reach bond {friendBond} for an outing with a friend or {dateBond} for a date.</p>}
       <button class="ride-link" onClick={guide}>Find another stop <Symbol name="arrow" /></button>
     </section>}
+    {market && practice === undefined && !feedback && <div>
+      <button class="ride-link" onClick={market}>Help Almaz at Worku’s stall</button>
+    </div>}
+    {shootout && practice === undefined && !feedback && <div>
+      <button class="ride-link" onClick={shootout}>Join Nahom’s Sunday shootout</button>
+    </div>}
+    {play && practice === undefined && !feedback && <div><button class="ride-link" onClick={play}>
+      Play gebeta with {name}
+    </button></div>}
     {!!review.length && practice === undefined && <button class="ride-link" onClick={restart}>
       Practice again with {name}
     </button>}

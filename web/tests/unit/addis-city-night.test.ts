@@ -3,8 +3,16 @@ import {
   type Intersection, type MeshBasicMaterial, type WebGLProgramParametersWithUniforms, type WebGLRenderer,
 } from 'three'
 import { expect, it } from 'vitest'
+import { buildings, lamps } from '../../src/app/addis/city-layout'
+import { corners, local, offset, type Frame } from '../../src/app/addis/city-plan'
+import { groundAt } from '../../src/app/addis/terrain'
 import { makeCity } from '../../src/app/addis/city'
 import { uv, type Tile } from '../../src/app/addis/city-atlas'
+
+function eye(frame: Frame, x: number, y: number, z: number) {
+  const at = offset(frame, x, z)
+  return new Vector3(at.x, y + groundAt(at), at.z)
+}
 
 const day = makeCity()
 const evening = makeCity(true)
@@ -24,20 +32,24 @@ it.each([
   { time: 'day', root: day.root, haze: 0xd1e3ea },
   { time: 'dusk', root: evening.root, haze: 0xa47b93 },
 ])('keeps the Cameroon Street skyline distinct from the $time sky fog', ({ root, haze }) => {
-  const eye = new Vector3(106.6, 2.55, 162.2)
   const sky = new Color(haze).convertLinearToSRGB()
-  function materialAt(x: number, y: number, z: number) {
-    const target = new Vector3(x, y, z)
-    const ray = new Raycaster(eye, target.clone().sub(eye).normalize())
-    const hit = ray.intersectObject<Mesh>(root)[0]!
-    expect(hit.point.distanceTo(target)).toBeLessThan(1)
-    return hit.object.material as MeshBasicMaterial
+  const ridge = root === day.root ? day.ridge : evening.ridge
+  const camera = eye(corners.edna, -6.6, 2.55, 62.2)
+  ridge.position.set(camera.x, groundAt(camera), camera.z)
+  root.updateMatrixWorld()
+  try {
+    const towardEntoto = new Vector3(-corners.edna.sin, .085, -corners.edna.cos).normalize()
+    const hills = new Raycaster(camera, towardEntoto).intersectObject<Mesh>(ridge)
+    expect(hills.length).toBeGreaterThan(0)
+    expect((hills[0]!.object.material as MeshBasicMaterial).fog).toBe(false)
+  } finally {
+    ridge.position.set(0, 0, 0)
+    root.updateMatrixWorld()
   }
-
-  expect(materialAt(104, 44, -344).fog).toBe(false) // Foothill
-  expect(materialAt(123, 55.5, -341).fog).toBe(false) // Village
-  // Two playable blocks and the outer belt overlap the ridge in the arrival view.
-  for (const tower of [materialAt(76, 28, -70), materialAt(84, 31, -215), materialAt(96, 27, -277)]) {
+  for (const target of [eye(corners.edna, -29, 12, 26), new Vector3(-98, 41, -5), new Vector3(-216, 29, 136)]) {
+    const hit = new Raycaster(target.clone().setY(110), new Vector3(0, -1, 0)).intersectObject<Mesh>(root)[0]!
+    expect(hit.point.y).toBeGreaterThan(target.y)
+    const tower = hit.object.material as MeshBasicMaterial
     expect(tower.fog).toBe(true)
     const shader = { ...ShaderLib.basic, uniforms: { ...ShaderLib.basic.uniforms } } as WebGLProgramParametersWithUniforms
     tower.onBeforeCompile(shader, {} as WebGLRenderer)
@@ -57,19 +69,29 @@ it('keeps the flower shop sign and display bright from the cycle lane as the asp
     expect(x > left && x < right && y > bottom && y < top, tile).toBe(true)
     return tint(hit)
   }
-  const road = (root: Group) => sample(root, new Vector3(2, 1, -27), new Vector3(0, -1, 0), 'asphalt')
+  const road = (root: Group) => sample(root, eye(corners.edna, 2, 1, 45), new Vector3(0, -1, 0), 'asphalt')
   const dusk = road(evening.root)
   expect(dusk.x).toBeLessThan(road(day.root).x / 2)
   expect(dusk.z).toBeGreaterThan(dusk.x)
-  const sign = sample(evening.root, new Vector3(21, 2, -6), new Vector3(0, 2, -8.5), 'flowers')
-  const window = sample(evening.root, new Vector3(19, 1.7, -6), new Vector3(0, 0, -1), 'flowersWindow')
+  const shop = buildings.find(b => {
+    const at = local(corners.edna, b)
+    return at.x > 16 && at.x < 24 && at.z > 30 && at.z < 40
+  })!
+  const view = (x: number, y: number) => eye(shop, x, y, shop.d / 2 + 5)
+  const toward = new Vector3(-shop.sin, 0, -shop.cos)
+  const sign = sample(evening.root, view(0, 4), toward, 'flowers')
+  const window = sample(evening.root, view(3, 1.7), toward, 'flowersWindow')
   expect(Math.min(sign.x, sign.y, sign.z)).toBeGreaterThan(0.95)
   expect(Math.min(window.x, window.y, window.z)).toBeGreaterThan(0.8)
 })
 
 it('fades warm lamplight from the crossing through the bike lane toward the road centre', () => {
   function lightAt(root: Group, x: number) {
-    const ray = new Raycaster(new Vector3(x, 1, -10.59), new Vector3(0, -1, 0))
+    const lamp = lamps.find(l => {
+      const at = local(corners.edna, l)
+      return at.x > 11 && at.x < 12 && at.z > 56 && at.z < 58
+    })!
+    const ray = new Raycaster(eye(lamp, x - 11.46, 1, 0), new Vector3(0, -1, 0))
     let opacity = 0
     for (const hit of ray.intersectObject<Mesh>(root)) {
       const material = hit.object.material

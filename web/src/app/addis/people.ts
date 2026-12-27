@@ -1,7 +1,7 @@
 import { Group, MathUtils, Vector3, type Bone } from 'three'
 import { Figure, sides, tau } from './people-geometry'
 import { appearance, head, trunk, type Outfit } from './people-style'
-import { vehicle } from './people-vehicles'
+import { vehicle, wheelchair } from './people-vehicles'
 
 const down = new Vector3(0, -1, 0)
 const arm = .31
@@ -16,9 +16,9 @@ function pulse(t: number, rise: number, hold: number, end: number) {
   return MathUtils.smoothstep(t, 0, rise) * (1 - MathUtils.smoothstep(t, hold, end))
 }
 
-function limbs(g: Figure, s: number, look: Outfit, riding: boolean) {
+function limbs(g: Figure, s: number, look: Outfit, riding: boolean, running: boolean) {
   const { top, trim, pants, skin, historical, cut } = look
-  const sleeve = cut === 'sport' || cut === 'coat'
+  const sleeve = !running && (cut === 'sport' || cut === 'coat')
   const upperArm = g.joint('shoulder' + s)
   g.form(top, [
     [-arm - .032, .045, .042], [-arm + .021, .061, .061], [-.144, .066, .068],
@@ -48,16 +48,23 @@ function limbs(g: Figure, s: number, look: Outfit, riding: boolean) {
   }
 
   const thigh = g.joint('hip' + s)
-  g.form(pants, [
+  g.form(running ? skin : pants, [
     [-leg - .046, .052, .058], [-leg, .071, .074], [-.201, .082, .092],
     [-.068, .092, .104], [.023, .081, .084], [.058, .055, .058],
   ], 9)
+  if (running) {
+    g.form(pants, [[-.214, .089, .099], [-.068, .099, .108], [.053, .077, .07]])
+    g.form(trim, [[-.207, .092, .103], [-.184, .092, .105]])
+  }
   const calf = g.joint('knee' + s)
-  g.form(historical ? skin : pants, [
+  g.form(historical || running ? skin : pants, [
     [-leg + .019, .046, .046], [-.217, .059, .066, .008], [-.124, .069, .074, .007],
     [-.031, .066, .071], [.042, .057, .053],
   ], 8)
-  if (historical) {
+  if (running) {
+    g.form(cream, [[-.42, .048, .048], [-.273, .061, .062]])
+    g.form(top, [[-.306, .062, .064], [-.282, .063, .065]])
+  } else if (historical) {
     g.form(pants, [[-.174, .086, .091], [.041, .074, .079]])
     g.form(trim, [[-.166, .088, .092], [-.145, .088, .092]])
   } else {
@@ -90,18 +97,42 @@ function bend(upper: Bone, lower: Bone, end: Bone, length: number, pole: Vector3
 }
 
 /** Local metres, Y up, forward -Z. The caller owns the root transform. */
-export function makePerson(seed: number, mode: 'walk' | 'bike' | 'moto', jacket?: string, styleIndex = 0) {
+function umbrella(g: Figure, id: number) {
+  const handle = g.joint('umbrella')
+  const fabric = [0x236da6, 0xe45836, 0x008678, 0xf0a435, 0x735192][id % 5]!
+  g.rod(ink, [0, -.091, 0], [0, .12, 0], .019)
+  g.rod(0x90a1a7, [0, .11, 0], [.18, 1.012, .19], .011)
+  g.form(cream, [[.734, .627, .627, .19, .18], [.781, .618, .618, .19, .18]], 12)
+  g.form(fabric, [
+    [.78, .622, .622, .19, .18], [.883, .495, .495, .19, .18],
+    [.965, .274, .274, .19, .18], [.996, .038, .038, .19, .18],
+  ], 12)
+  g.rod(ink, [.18, .98, .19], [.18, 1.048, .19], .023, 6, .014)
+  return handle
+}
+
+export function makePerson(seed: number, mode: 'walk' | 'bike' | 'moto' | 'chair' | 'run', jacket?: string, styleIndex = 0, wet = false) {
   const root = new Group()
   const id = Math.abs(Math.trunc(seed))
   const look = appearance(id, jacket, styleIndex)
+  const running = mode === 'run'
+  if (running) {
+    look.cut = 'sport'
+    look.pants = 0x222c4a
+    look.trim = 0xffd552
+  }
   const moto = mode === 'moto'
-  const figure = new Figure()
-  const ride = mode === 'walk' ? null : vehicle(figure, moto)
-  const { torso, hem } = trunk(figure, look, !ride)
+  const seated = mode === 'chair'
+  const figure = new Figure(id > 16 && !seated)
+  if (seated) wheelchair(figure)
+  const ride = mode === 'walk' || running || seated ? null : vehicle(figure, moto)
+  const { torso, hem } = trunk(figure, look, !ride, running)
   const eyes = ride ? null : figure.joint('eyes')
   const face = head(figure, look, moto, eyes)
-  const limbsBySide = sides.map(s => limbs(figure, s, look, !!ride))
+  const limbsBySide = sides.map(s => limbs(figure, s, look, !!ride, running))
+  const handle = wet && mode === 'walk' && !look.hero ? umbrella(figure, id) : undefined
   const mesh = figure.finish()
+  if (handle) mesh.boundingSphere!.radius = 1.72
   if (eyes) face.add(eyes)
   if (!ride) {
     mesh.scale.setScalar(look.height)
@@ -128,7 +159,10 @@ export function makePerson(seed: number, mode: 'walk' | 'bike' | 'moto', jacket?
     const run = Math.max(0, Math.min(1, (magnitude - 1.7) / 2))
     const stride = .291 * pace + .057 * run
     let stance = .5
-    if (ride) {
+    if (seated) {
+      torso.position.set(0, .563 + .002 * breath, .014)
+      torso.rotation.set(-.041 + .012 * breath, 0, 0)
+    } else if (ride) {
       distance += speed * dt
       mesh.rotation.z = -steer * Math.min(moto ? .23 : .155, .035 * magnitude)
       const pedal = ride.roll(distance, steer, mesh.rotation.z) * pace
@@ -194,6 +228,19 @@ export function makePerson(seed: number, mode: 'walk' | 'bike' | 'moto', jacket?
         hand.position.set(s * .247, upperArm.position.y - .612 + .064 * sweep * sweep + run * .232,
           upperArm.position.z - (.07 + .22 * sweep + run * (.084 + .112 * sweep)))
         hand.rotation.set(.16 + .39 * sweep + run * .54, 0, 0, 'ZXY')
+        if (seated) {
+          foot.position.set(s * .095, .199, -.467)
+          hand.position.set(s * .221, .714, -.217)
+          hand.rotation.set(1.45, 0, 0, 'ZXY')
+          pole.set(s * .43, -.85, .56)
+        }
+        if (handle && s === -1) {
+          hand.position.set(-.246, torso.position.y + .342, -.292)
+          hand.rotation.set(1.45, 0, .18, 'ZXY')
+          pole.set(-.49, -1, .4)
+          handle.position.copy(hand.position)
+          handle.rotation.set(.033 * pace * Math.sin(phase), 0, .019 * breath)
+        }
         if (s === 1 && wave) {
           axis.set(.49 + .115 * sway, .69 - .025 * sway * sway, -.215)
           hand.position.lerp(axis.applyQuaternion(torso.quaternion).add(torso.position), wave)

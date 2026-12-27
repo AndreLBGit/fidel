@@ -1,14 +1,15 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { display, shops, lightPane } from './city-windows'
+import { stations } from './railway'
 
 const labels = {
   edna: ['ኤድና ሞል', 'EDNA MALL', '#b42e38'],
   meskel: ['መስቀል አደባባይ', 'MESKEL SQUARE', '#176965'],
   hall: ['አፍሪካ አዳራሽ', 'AFRICA HALL', '#1d5375'],
-  piazza: ['ፒያሳ', 'PIAZZA', '#773934'],
+  piazza: ['ፒያሳ', 'PIASSA', '#773934'],
   market: ['መርካቶ', 'MERKATO', '#bd5223'],
   museum: ['ብሔራዊ ሙዚየም', 'NATIONAL MUSEUM', '#303a4d'],
-  station: ['ለገሃር', 'LE GEHAR', '#115a57'],
+  station: ['ለገሃር', 'LEGEHAR', '#115a57'],
   hotel: ['ስካይላይት', 'SKYLIGHT', '#19444c'],
   coffee: ['ቡና ቤት', 'BUNA  •  COFFEE', '#813c2b'],
   book: ['መጻሕፍት', 'BOOKS', '#235575'],
@@ -22,28 +23,48 @@ const labels = {
   fruit: ['ፍራፍሬ', 'FRUIT', '#9e4726'],
   cloth: ['ጨርቅ', 'TEXTILES', '#912849'],
   food: ['ምግብ ቤት', 'RESTAURANT', '#344862'],
-  cameroon: ['ካሜሩን ጎዳና', 'CAMEROON ST', '#11604d'],
+  cameroon: ['ካሜሩን መንገድ', 'CAMEROON ST', '#11604d'],
   bole: ['ቦሌ', 'BOLE', '#196451'],
   rail: ['ቀላል ባቡር', 'LIGHT RAIL', '#327547'],
+  airport: ['ቦሌ አየር ማረፊያ', 'BOLE AIRPORT', '#1d5071'],
+  medhane: ['ቦሌ መድኃኔዓለም', 'MEDHANE ALEM', '#125c56'],
+  anwar: ['አንዋር መስጊድ', 'ANWAR MOSQUE', '#0f6954'],
+  taitu: ['እቴጌ ጣይቱ ሆቴል', 'TAITU HOTEL', '#762f36'],
+  dembel: ['ደምበል', 'DEMBEL', '#714330'],
+  stGeorge: ['አራዳ ጊዮርጊስ', 'ST GEORGE', '#175951'],
+  arat: ['አራት ኪሎ', 'ARAT KILO', '#235758'],
+  sidist: ['ስድስት ኪሎ', 'SIDIST KILO', '#235758'],
+  africa: ['አፍሪካ ጎዳና', 'AFRICA AVENUE', '#155c54'],
+  stadium: ['ስታዲየም', 'STADIUM', '#125d5e'],
+  churchill: ['ቸርችል ጎዳና', 'CHURCHILL AVE', '#246556'],
+  megenagna: ['መገናኛ', 'MEGENAGNA', '#246556'],
 } as const
 export type Sign = keyof typeof labels
 const names = Object.keys(labels) as Sign[]
 const displays = [...shops.map(name => `${name}Window` as const), 'store', 'doors'] as const
 const panels = [...displays, 'pavers', 'cycle'] as const
-export type Tile = Sign | typeof panels[number] | 'white' | 'light' | 'glass' | 'windows' | 'arch'
+export const platformSigns = stations.map((_, i) => `stop${i}` as const)
+export type Tile = Sign | typeof platformSigns[number] | typeof panels[number] | 'white' | 'light' | 'glass' | 'windows' | 'arch'
   | 'bikeLane' | 'clock' | 'asphalt' | 'curb' | 'woven' | 'bark' | 'jebena'
-  | 'rustStripe' | 'jadeStripe' | 'goldStripe'
+  | 'rustStripe' | 'jadeStripe' | 'goldStripe' | 'tin' | 'yard' | 'porch'
 
 export const backlit: ReadonlySet<Tile> = new Set<Tile>([
-  ...names, ...displays, 'light', 'glass', 'windows', 'arch', 'clock', 'jebena',
+  ...names, ...displays, ...platformSigns, 'porch', 'light', 'glass', 'windows', 'arch', 'clock', 'jebena',
 ])
 
 const size = 2048
 function region(tile: Tile) {
+  if (tile.startsWith('stop')) {
+    const i = Number(tile.slice(4))
+    return [i % 12 * 128, 640 + Math.floor(i / 12) * 64, 128, 64] as const
+  }
   const panel = panels.findIndex(name => name === tile)
   if (panel >= 0) return [panel % 4 * 384, 1280 + Math.floor(panel / 4) * 192, 384, 192] as const
   switch (tile) {
-    case 'white': return [1984, 1984, 1, 1] as const
+    case 'yard': return [1700, 530, 170, 106] as const
+    case 'porch': return [1870, 530, 170, 106] as const
+    case 'tin': return [1920, 1920, 128, 48] as const
+    case 'white': return [1984, 2008, 1, 1] as const
     case 'curb': return [1536, 640, 512, 32] as const
     case 'rustStripe': return [1536, 672, 512, 32] as const
     case 'jadeStripe': return [1536, 704, 512, 32] as const
@@ -59,7 +80,7 @@ function region(tile: Tile) {
     case 'jebena': return [1920, 1856, 128, 64] as const
     default: {
       const i = names.findIndex(name => name === tile)
-      return [i % 4 * 512, Math.floor(i / 4) * 128, 512, 128] as const
+      return [i % 6 * 340, Math.floor(i / 6) * 106, 340, 106] as const
     }
   }
 }
@@ -90,9 +111,24 @@ function paint(c: CanvasRenderingContext2D, evening: boolean) {
   }
   rect(0, 0, size, size, '#fff')
   c.textAlign = 'center'
+  for (const [i, tile] of platformSigns.entries()) {
+    const stop = stations[i]!
+    const [x, y, w, h] = region(tile)
+    rect(x, y, w, h, '#173943')
+    c.fillStyle = '#fff8d6'
+    c.font = 'bold 22px "Noto Sans Ethiopic", Kefa, sans-serif'
+    c.fillText(stop.am, x + 64, y + 29, w - 18)
+    c.font = 'bold 15px Arial, sans-serif'
+    c.fillText(stop.name, x + 64, y + 51, w - 18)
+  }
+
   for (const name of names) {
     const [am, en, bg] = labels[name]
-    const [x, y] = region(name)
+    const [left, top, w, h] = region(name)
+    c.save()
+    c.translate(left, top)
+    c.scale(w / 512, h / 128)
+    const x = 0, y = 0
     rect(x, y, 512, 128, bg)
     if (evening) {
       rect(x, y, 512, 128, '#18113147')
@@ -111,6 +147,7 @@ function paint(c: CanvasRenderingContext2D, evening: boolean) {
     c.font = 'bold 38px Arial, sans-serif'
     c.fillText(en, x + 256, y + 109, 424)
     if (evening) c.restore()
+    c.restore()
   }
 
   for (const name of [...shops, 'store', 'doors'] as const) {
@@ -215,6 +252,37 @@ function paint(c: CanvasRenderingContext2D, evening: boolean) {
 
   let seed = 97
   const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296
+  const [mx, my, mw, mh] = region('tin')
+  rect(mx, my, mw, mh, '#ebebeb')
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 8; i++) {
+    const x = mx + i * 16, y = my + j * 24
+    rect(x, y, 16, 24, ['#d3d6d9', '#f7f8f9', '#dddfe1'][Math.floor(random() * 3)]!)
+    for (let u = x; u < x + 16; u += 4) rect(u, y, 1, 24, '#69655a66')
+    rect(x, y, 16, 1, '#a19d99')
+  }
+  const [gx, gy, gw, gh] = region('yard')
+  rect(gx, gy, gw, gh, '#eedec4')
+  for (let i = 0; i < 980; i++) {
+    const x = gx + random() * (gw - 8), y = gy + random() * (gh - 4)
+    const w = random() ** 5 * 6
+    rect(x, y, w + .8, .6 + w / 3, i % 2 ? '#6f61462a' : '#fff4e24d')
+  }
+  const [fx, fy, fw, fh] = region('porch')
+  rect(fx, fy, fw, fh, evening ? '#493e47' : '#d7b08f')
+  rect(fx, fy + 86, fw, 20, evening ? '#3f3a45' : '#a5674b')
+  for (const x of [fx + 11, fx + 113]) {
+    rect(x, fy + 24, 46, 53, '#f5deab')
+    for (let i = 0; i < 3; i++) {
+      rect(x + 3 + i * 14, fy + 27, 12, 46, evening ? '#f2ae54' : '#325f68')
+      rect(x + 3 + i * 14, fy + 27, 12, 11, evening ? '#fff2a4' : '#79a4ae')
+    }
+    rect(x, fy + 38, 46, 3, '#f5deab')
+    rect(x - 2, fy + 77, 50, 4, '#714938')
+  }
+  rect(fx + 65, fy + 14, 40, 92, '#493131')
+  rect(fx + 69, fy + 18, 32, 88, '#865742')
+  for (const y of [fy + 23, fy + 64]) rect(fx + 72, y, 26, 34, '#70412f')
+  circle(fx + 95, fy + 59, 2, '#fed37e')
   const [px, py] = region('pavers')
   rect(px, py, 384, 192, '#c8b49b')
   for (let i = 0; i < 6; i++) {

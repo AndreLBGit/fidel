@@ -1,0 +1,199 @@
+.ride .tale-chip { max-width: 100%; }
+.ride .tale-chip svg { color: var(--ride-gold); flex: none; }
+.tale-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tale-chip em { background: var(--ride-gold); color: var(--ride-ink); font-style: normal; font-size: 11px; font-weight: 800; border-radius: 8px; padding: 2px 6px; }
+
+.ride .ride-journal-nav { overflow-x: auto; scrollbar-width: none; }
+.ride .ride-journal-nav button { flex: 1 0 auto; min-height: 44px; }
+@media (max-width: 430px) {
+  .ride .ride-journal-nav button { font-size: 14px; }
+}
+@media (max-width: 350px) {
+  .ride .ride-journal-nav button { font-size: 13px; }
+}
+
+.ride :is(.tale-scene, .tale-shelf) .ride-link { min-height: 44px; }
+.tale-scene .ride-speaker h2 { margin-bottom: 2px; }
+.tale-text { margin-top: 14px; }
+.ride .tale-text:focus-visible { outline: none; }
+.ride-panel .tale-text p { margin: 0 0 9px; }
+.tale-thread { display: block; width: 100%; height: 18px; fill: none; stroke: #d99a12; stroke-width: 2; stroke-linecap: round; }
+.ride-panel .tale-scene h3 { margin: 10px 0; }
+
+.tale-choices, .tale-leads { display: grid; gap: 8px; }
+.ride-panel .tale-choices button, .ride-panel .tale-leads button, .ride-panel .tale-cards button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  background: #fffef8;
+  color: var(--ride-ink);
+  border: 1px solid var(--ride-rule);
+  border-radius: 14px;
+}
+.ride-panel .tale-choices button { justify-content: space-between; min-height: 50px; padding: 11px 14px 11px 16px; font-weight: 650; }
+.tale-choices .icon, .tale-leads .icon { color: var(--tale); }
+.ride-panel .tale-leads button { min-height: 60px; padding: 8px 13px 8px 9px; }
+.tale-leads img {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 45% 85%, #fce6ad, #f2bf56);
+  object-fit: contain;
+}
+.tale-leads span { display: grid; gap: 2px; margin-right: auto; min-width: 0; }
+.tale-leads b { font-size: 15px; font-weight: 750; }
+.tale-leads em { font-style: normal; font-size: 11px; font-weight: 750; color: var(--ride-ink); background: #ebe2cb; border-radius: 6px; padding: 1px 6px; margin-right: 2px; }
+
+.ride-panel .tale-errand p { margin: 0; }
+.tale-errand > .ride-primary { margin-top: 10px; }
+.ride-panel .tale-errand .tale-note { display: flex; align-items: center; gap: 6px; min-height: 24px; margin-top: 10px; font-size: 15px; font-weight: 650; line-height: 1.35; color: #84361b; }
+.ride-panel .tale-errand .tale-note.solved { color: #1c5b45; }
+.ride-panel .tale-errand .tale-reading { font-size: 15px; line-height: 1.35; margin-bottom: 10px; }
+.tale-reading b { font-size: 20px; font-variant-numeric: tabular-nums; }
+
+.tale-balance { display: block; width: 100%; height: 104px; }
+.tale-balance .post { fill: #7d8d83; }
+.tale-balance .beam { fill: #43544c; transform-origin: 110px 23px; }
+.tale-balance .dish { fill: #a9b5aa; }
+.tale-balance .brass { fill: #c48d25; stroke: #7a5410; stroke-width: .6px; }
+.tale-balance :is(.beam, .pan), .tale-dial .hand { transition: transform .35s ease-out; }
+.tale-weights { display: flex; flex-wrap: wrap; gap: 8px; }
+.ride-panel .tale-weights button {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #f5e2ad;
+  border: 2px solid #a97a1e;
+  color: var(--ride-ink);
+  font-size: 14px;
+  font-weight: 750;
+}
+.ride-panel .tale-weights button[aria-pressed=true] { background: #6f4c0e; color: #fff7df; box-shadow: inset 0 0 0 3px #e1b860; }
+
+.ride-panel .tale-errand .tale-route { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; font-size: 14px; font-weight: 650; }
+.tale-route .icon { width: 18px; height: 18px; }
+.tale-cards { display: grid; gap: 8px; }
+.ride-panel .tale-cards button { position: relative; min-height: 50px; padding: 8px 13px; }
+.tale-cards span { display: grid; gap: 1px; min-width: 0; }
+.tale-cards b { font-size: 15px; font-weight: 700; line-height: 1.25; }
+.tale-cards i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px dashed #7f9186;
+  border-radius: 50%;
+  font: 800 14px/1 var(--font);
+}
+.tale-cards button[aria-pressed=true] i { border-style: solid; border-color: #fff9eb; background: var(--tale); color: #fff; }
+.ride-panel .tale-cards button[aria-pressed=true] { border-color: var(--tale); box-shadow: inset 0 0 0 1px var(--tale); }
+.tale-cards.pictures { grid-template-columns: 1fr 1fr; }
+.ride-panel .tale-cards.pictures button { flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
+.tale-cards.pictures svg { display: block; width: 100%; aspect-ratio: 2; background: #eef3e8; }
+.tale-cards.pictures span { padding: 8px 11px 9px; }
+.tale-cards.pictures i { position: absolute; top: 7px; left: 7px; border: 2px dashed #fffffff0; background: #10292dba; color: #fff; }
+
+.tale-tuner { display: flex; align-items: center; gap: 16px; }
+.ride-panel .tale-errand .tale-tuner .tale-reading { display: grid; margin: 0; }
+.tale-dial { flex: none; width: 104px; height: 104px; }
+.tale-dial .spin { transform-origin: 60px 60px; animation: tale-spin 1s linear infinite; }
+.tale-dial .hand { transform-origin: 60px 60px; }
+@keyframes tale-spin { to { transform: rotate(360deg); } }
+.tale-slider { display: block; width: 100%; height: 44px; margin: 4px 0; accent-color: var(--tale); }
+
+.tale-stamp {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--tale);
+  color: #fff;
+}
+.tale-keepsake {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 10px;
+  padding: 16px 24px;
+  background: var(--tale);
+  color: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  animation: tale-arrive .45s ease-out;
+}
+.tale-keepsake::before, .tale-keepsake::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 9px);
+  left: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ride-paper);
+}
+.tale-keepsake::after { left: auto; right: -9px; }
+.tale-keepsake .tale-stamp { width: 58px; height: 58px; background: var(--ride-gold); color: var(--ride-ink); box-shadow: 0 0 0 4px var(--tale), 0 0 0 5px #ffffff8c; }
+.tale-keepsake .icon { width: 28px; height: 28px; }
+.ride-panel .tale-keepsake small { color: #ffe7ae; font-weight: 650; }
+.tale-keepsake b { display: block; font-size: 20px; line-height: 1.2; letter-spacing: -.02em; }
+.ride-panel .tale-keepsake p { margin: 5px 0 0; font-size: 15px; line-height: 1.35; }
+@keyframes tale-arrive { from { opacity: 0; transform: translateY(10px) rotate(-1.5deg); } }
+
+.tale-now { padding: 15px; background: var(--tale); color: #fff; border-radius: 18px; }
+.ride-panel .tale-now > small { color: #ffe7ae; font-weight: 650; }
+.ride-panel .tale-now > h3 { margin: 2px 0 12px; font-size: 21px; }
+.ride .tale-now .ride-actions { margin-top: 8px; }
+.ride .tale-now .ride-link { color: #fff3d0; padding-inline: 8px; }
+.ride-panel .tale-now :focus-visible { outline-color: var(--ride-gold); }
+.tale-sofar { margin-top: 6px; font-size: 14px; }
+.tale-sofar summary { display: flex; align-items: center; min-height: 44px; font-weight: 650; cursor: pointer; }
+.tale-sofar summary::before { content: '+'; width: 18px; font-weight: 800; }
+.tale-sofar[open] summary::before { content: '−'; }
+.tale-sofar ol { margin: 0 0 4px; padding: 0; list-style: none; display: grid; gap: 7px; }
+
+.tale-books article { display: flex; gap: 15px; padding-block: 16px; border-top: 1px solid var(--ride-rule); }
+.tale-cover {
+  flex: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 70px;
+  padding: 0 0 12px 6px;
+  border-radius: 4px 9px 9px 4px;
+  background: linear-gradient(90deg, #0000003d 7px, transparent 7px), linear-gradient(transparent 49px, #e3a920 49px, #e3a920 52px, transparent 52px), var(--tale);
+  color: #fff3d0;
+  box-shadow: 0 2px 6px #16302e40;
+}
+.ride-panel .tale-books h3 { margin: 0; }
+.ride-panel .tale-books p { margin: 4px 0 6px; font-size: 15px; line-height: 1.4; }
+.tale-books small { display: block; }
+.ride-panel .tale-books button { margin-top: 10px; }
+.tale-kept { border-top: 1px solid var(--ride-rule); }
+.tale-kept ul { display: grid; gap: 11px; margin: 0; padding: 0; list-style: none; }
+.tale-kept li { display: flex; align-items: center; gap: 12px; }
+.tale-kept li > span:last-child { display: grid; gap: 1px; }
+.tale-kept b { font-size: 15px; }
+
+@media (hover: hover) {
+  .ride-panel .tale-choices button:hover, .ride-panel .tale-leads button:hover, .ride-panel .tale-cards button:not(:disabled):hover { border-color: var(--tale); background: #f6f1df; filter: none; }
+}
+.still :is(.spin, .beam, .pan, .hand, .tale-keepsake) { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tale-dial .spin, .tale-keepsake { animation: none; }
+  .tale-balance :is(.beam, .pan), .tale-dial .hand { transition: none; }
+}
+@media (max-width: 759px), (max-height: 485px) {
+  .tale-text { margin-top: 9px; }
+  .ride-panel .tale-text p { font-size: 15px; line-height: 1.4; margin-bottom: 7px; }
+  .tale-balance, .tale-dial { height: 88px; }
+  .tale-dial { width: 88px; }
+  .ride-panel .tale-choices button { padding: 10px 13px; font-size: 15px; }
+  .tale-keepsake { padding: 13px 20px; gap: 14px; }
+}

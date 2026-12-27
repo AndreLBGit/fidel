@@ -19,6 +19,8 @@ export class Figure {
   private indices: number[] = []
   private paint = new Color()
 
+  constructor(private readonly crowd = false) {}
+
   joint(name: string) {
     const bone = new Bone()
     bone.name = name
@@ -54,6 +56,7 @@ export class Figure {
 
   /** Horizontal elliptical cross sections, bottom to top. */
   form(color: number, sections: Section[], count = 10) {
+    if (this.crowd) count = Math.min(count, 6)
     this.paint.setHex(color)
     const start = this.positions.length / 3
     for (const [y, width, depth, z = 0, x = 0] of sections) {
@@ -85,6 +88,7 @@ export class Figure {
   }
 
   rod(color: number, from: Point, to: Point, radius: number, count = 6, tip = radius) {
+    if (this.crowd) count = Math.min(count, 4)
     this.paint.setHex(color)
     const start = this.positions.length / 3
     const axis = new Vector3(...to).sub(new Vector3(...from)).normalize()

@@ -1,11 +1,13 @@
-import { streets, type Spot } from './navigation'
-import { residents, type Point, type Pose } from './stories'
+import { local, meeting, offset, roads, streetAt, type Road } from './city-plan'
+import type { Spot } from './navigation'
+import type { Point, Pose } from './stories'
 
 export const walkerCount = 12
+export const vendorSlots = [2, 6, 10]
 type Walker = Pose & { speed: number }
 type Stretch = Point & {
-  along: keyof Point
-  across: keyof Point
+  road: Road
+  lane: number
   low: number
   high: number
   pace: number
@@ -15,79 +17,69 @@ type Stretch = Point & {
 }
 
 function leaveRoom(path: Stretch, place: Point) {
-  if (Math.abs(place[path.across] - path[path.across]) > 2) return
-  const at = place[path.along]
-  if (at < (path.low + path.high) / 2) path.low = Math.max(path.low, at + 2.4)
-  else path.high = Math.min(path.high, at - 2.4)
+  const { x, z } = local(path.road, place)
+  if (Math.abs(x - path.lane) > 2 || z < path.low - 2.4 || z > path.high + 2.4) return
+  if (z < (path.low + path.high) / 2) path.low = Math.max(path.low, z + 2.4)
+  else path.high = Math.min(path.high, z - 2.4)
 }
 
 function stretches() {
   const paths: Stretch[] = []
-  const centers = [-232, -218]
-  for (const block of streets.slice(0, -1)) {
-    for (let offset = 20; offset <= 80; offset += 15) centers.push(block + offset)
-  }
-  centers.push(218, 232)
-  for (const along of ['x', 'z'] as const) {
-    const across = along === 'x' ? 'z' : 'x'
-    for (const road of streets) for (const side of [-1, 1]) {
-      for (const center of centers) {
-        const seed = paths.length
-        const path: Stretch = {
-          x: 0, z: 0, along, across, low: center - 5, high: center + 5,
-          pace: 1.1 + seed * 7 % 5 * .11, phase: seed * .618 % 1, score: 0, crossing: 0,
-        }
-        path[along] = center
-        path[across] = road + side * (8.8 + seed * 3 % 7 * .07)
-        // Keep the route unchanged when a resident moves to an outing.
-        for (const person of residents) if (person.outing) {
-          leaveRoom(path, person)
-          leaveRoom(path, person.outing)
-        }
-        paths.push(path)
+  for (const road of roads) {
+    const count = Math.floor((road.length - 20) / 12)
+    for (const side of [-1, 1]) for (let i = 0; i < count; i++) {
+      const center = 10 + (i + .5) * (road.length - 20) / count
+      const seed = paths.length
+      const lane = side * (8.8 + seed * 3 % 7 * .07)
+      const path: Stretch = {
+        ...offset(road, lane, center), road, lane, low: center - 3.96, high: center + 3.96,
+        pace: 1.1 + seed * 7 % 5 * .11, phase: seed * .618 % 1, score: 0, crossing: 0,
       }
+      for (const place of Object.values(meeting)) leaveRoom(path, place)
+      if (path.high - path.low < 1.3) continue
+      if ([path.low, center, path.high].some(z => streetAt(offset(road, side * 9.6, z)).distance < 9.58)) continue
+      paths.push(path)
     }
   }
   return paths
 }
 
 function walk(walker: Walker, path: Stretch, time: number, body: Point, previous: Point, places: Spot[]) {
-  const { along, across, pace } = path
+  const { road, lane, pace } = path
   for (const place of places) leaveRoom(path, place)
-  const duration = (path.high - path.low) / pace
+  const duration = Math.max(0, path.high - path.low) / pace
   const leg = duration + 1
   const clock = (time + path.phase * 2 * leg) % (2 * leg)
   const forward = clock < leg
   const elapsed = clock % leg
   const travel = Math.min(duration, elapsed) * pace
   const turn = Math.max(0, elapsed - duration)
-  walker[along] = forward ? path.low + travel : path.high - travel
-  walker.heading = (along === 'x' ? Math.PI / 2 : Math.PI) + Math.PI * (forward ? turn : 1 - turn)
+  let along = forward ? path.low + travel : path.high - travel
+  walker.heading = Math.atan2(road.sin, -road.cos) + Math.PI * (forward ? turn : 1 - turn)
   walker.speed = time > 0 && !turn ? pace : 0
 
-  const lane = path[across]
-  const gap = walker[along] - body[along]
-  const lateral = Math.abs(lane - body[across])
+  const here = local(road, body)
+  const gap = along - here.z
+  const lateral = Math.abs(lane - here.x)
   // When the rider cuts across the pavement, hold the same side until they pass.
   if (lateral >= 1.5 || Math.abs(gap) >= 1.5) path.crossing = 0
-  else if (Math.abs(previous[across] - lane) >= 1.5) {
-    path.crossing = Math.sign(gap) || Math.sign((path.low + path.high) / 2 - walker[along]) || 1
+  else if (Math.abs(local(road, previous).x - lane) >= 1.5) {
+    path.crossing = Math.sign(gap) || Math.sign((path.low + path.high) / 2 - along) || 1
   }
-  // Step aside before the rider reaches us, staying inside the clear 8–10 m strip.
   const approach = Math.max(0, Math.min(1, (4 - Math.abs(gap)) / 3))
-  const road = Math.round(lane / 100) * 100
-  const side = Math.sign(lane - road)
-  const rider = side * (body[across] - road)
-  const offset = side * (lane - road)
-  const clear = rider > 8.8 ? Math.min(offset, rider - .95) : Math.max(offset, rider + .95)
-  walker[across] = lane + side * (Math.max(8.05, Math.min(9.55, clear)) - offset) * approach
+  const side = Math.sign(lane)
+  const rider = side * here.x, width = Math.abs(lane)
+  const clear = rider > 8.8 ? Math.min(width, rider - .95) : Math.max(width, rider + .95)
+  let across = lane + side * (Math.max(8.05, Math.min(9.55, clear)) - width) * approach
   if (path.crossing) {
     const passed = -gap * path.crossing
     const room = Math.min(.95, (1.5 - lateral) * 1.5)
     const shift = Math.max(0, Math.min(1, room * 2, 1.5 - passed, room + passed))
-    walker[along] += path.crossing * shift
-    walker[across] = lane + (walker[across] - lane) * Math.max(0, Math.min(1, passed * 2))
+    along += path.crossing * shift
+    across = lane + (across - lane) * Math.max(0, Math.min(1, passed * 2))
   }
+  walker.x = road.x + across * road.cos + along * road.sin
+  walker.z = road.z + along * road.cos - across * road.sin
 }
 
 export function makeSidewalks() {
@@ -141,6 +133,11 @@ export function makeSidewalks() {
         slots[i] = undefined
         visible[i] = undefined
       }
+    }
+    const vendors = places.find(p => p.vendors)?.vendors
+    if (vendors) for (const [i, vendor] of vendors.entries()) {
+      const gap = Math.hypot(vendor.x - body.x, vendor.z - body.z)
+      if (gap < 32 && gap > .72) visible[vendorSlots[i]!] = vendor
     }
     previous.x = body.x
     previous.z = body.z

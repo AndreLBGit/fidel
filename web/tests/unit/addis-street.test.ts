@@ -1,6 +1,8 @@
 import { PerspectiveCamera, Vector3 } from 'three'
 import { expect, it } from 'vitest'
 import { followCamera, speakerCamera } from '../../src/app/addis/camera'
+import { groundAt } from '../../src/app/addis/terrain'
+import { cityLimit } from '../../src/app/addis/city-plan'
 import { makeCity } from '../../src/app/addis/city'
 import { controls, createDrive } from '../../src/app/addis/drive'
 import { begin, type Journey } from '../../src/app/addis/journey'
@@ -14,14 +16,14 @@ const sites = markers({ ...begin(), done: [signOff.id] })
 it('drops riders on a clear surface facing each stop, with both people in frame', () => {
   for (const site of sites) {
     const pose = dropOff(site)
-    expect(walkable(pose, blocks, 238), site.name).toBe(true)
+    expect(walkable(pose, blocks, cityLimit), site.name).toBe(true)
     for (const [width, height] of [[390, 844], [1280, 720]] as const) {
       const camera = new PerspectiveCamera(width < height ? 68 : 55, width / height, .065, 700)
       const view = followCamera(camera, blocks, 'today', false)
       view(still(pose), pose.heading, 'bike', sites, 0)
       camera.updateMatrixWorld()
-      const here = new Vector3(pose.x, 1.48, pose.z).project(camera)
-      const there = new Vector3(site.x, 1.55, site.z).project(camera)
+      const here = new Vector3(pose.x, groundAt(pose) + 1.48, pose.z).project(camera)
+      const there = new Vector3(site.x, groundAt(site) + 1.55, site.z).project(camera)
       expect(Math.abs(here.x - there.x) * width / 2, site.name).toBeGreaterThan(65)
       for (const point of [here, there]) {
         expect(Math.abs(point.x), site.name).toBeLessThan(.88)
@@ -42,8 +44,8 @@ it.each(residents.filter(r => r.outing))('updates directions and the drop-off wh
   const destination = stops.find(t => t.id === person.id)!
   expect(destination).toMatchObject({ x: person.outing!.x, z: person.outing!.z })
   expect(stops.filter(t => t.id === person.id)).toHaveLength(1)
-  expect(walkable(destination, blocks, 238)).toBe(true)
-  expect(walkable(dropOff(destination), blocks, 238)).toBe(true)
+  expect(walkable(destination, blocks, cityLimit)).toBe(true)
+  expect(walkable(dropOff(destination), blocks, cityLimit)).toBe(true)
   engine.tick(going, stops, input, .05)
   const replan = engine.snapshot(stops).path.at(-1)
   expect(replan).not.toEqual(original)
@@ -75,7 +77,7 @@ it.each([
   for (let i = 0; i < hz * 170 && !status; i++) {
     status = engine.tick(s, sites, input, 1 / hz)
     engine.render(s, sites)
-    if (!walkable(engine.pose(), vehicles, 238, .31)) throw new Error('A vehicle crossed the rider')
+    if (!walkable(engine.pose(), vehicles, cityLimit, .31)) throw new Error('A vehicle crossed the rider')
   }
   expect(status).toBe('arrived')
   expect(engine.snapshot(sites).near?.id).toBe(to)

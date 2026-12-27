@@ -53,6 +53,23 @@ class Body {
   }
 }
 
+export function signalArm() {
+  const b = new Body()
+  b.box(0x596676, 0, 3.2, 0, .18, 6.4, .18)
+  b.box(0x34414d, 0, .24, 0, .31, .48, .31)
+  b.box(chrome, -2.75, 6.24, 0, 5.62, .16, .15)
+  for (let i = 0; i < 3; i++) b.box(0xf9c532, 0, .64 + i * .55, 0, .19, .27, .19)
+  for (const [x, y] of [[-4.74, 5.51], [-.22, 3.04]] as const) {
+    b.box(0xffcb55, x, y, .07, .59, 1.42, .19)
+    b.box(0x1f292f, x, y, .17, .51, 1.34, .09)
+    for (let i = -1; i <= 1; i++) {
+      b.add(new THREE.CircleGeometry(.165, 10), 0x303843, x, y + i * .42, .218)
+      b.box(trim, x, y + i * .42 + .18, .261, .42, .04, .17)
+    }
+  }
+  return b.geometry()
+}
+
 export function axles() {
   const b = new Body()
   for (const side of sides) {
@@ -157,16 +174,15 @@ export function body(model: Model) {
   return b.geometry()
 }
 
-export function train() {
+export function train(car = 0, color = 0x07865d) {
   const b = new Body()
-  const green = 0x07865d
-  for (const center of [-11, 0, 11]) {
+  for (const center of [car * 11]) {
     b.box(trim, 0, 0.56, center, 2.26, 0.64, 10.1, 0.15)
     b.box(white, 0, 1.4, center, 2.58, 0.97, 10.55, 0.21)
-    b.box(green, 0, 0.86, center, 2.61, 0.43, 10.59, 0.11)
+    b.box(color, 0, 0.86, center, 2.61, 0.43, 10.59, 0.11)
     b.box(yellow, 0, 1.63, center, 2.59, 0.08, 10.56)
     b.windows(2.39, center, 2.49, 1.35, 10.52, center < 0 ? 0.64 : 0, center > 0 ? 0.64 : 0)
-    b.box(green, 0, 3.08, center * 0.97, 2.58, 0.31, center ? 10.01 : 10.56, 0.14)
+    b.box(color, 0, 3.08, center * 0.97, 2.58, 0.31, center ? 10.01 : 10.56, 0.14)
     b.box(chrome, 0, 3.34, center, 1.91, 0.26, 4.65, 0.1)
     for (let z = -2; z <= 2; z += 0.4) b.box(trim, 0, 3.47, center + z, 1.26, 0.02, 0.14)
     for (const side of sides) {
@@ -175,7 +191,7 @@ export function train() {
         b.box(white, side * 1.25, 2.37, center + z, 0.04, 1.21, 0.12)
       }
       for (const z of [-2.84, 2.84]) {
-        b.box(green, side * 1.3, 1.95, center + z, 0.06, 2.06, 1.59)
+        b.box(color, side * 1.3, 1.95, center + z, 0.06, 2.06, 1.59)
         for (const door of sides) {
           b.box(glass, side * 1.34, 2.16, center + z + door * 0.36, 0.035, 1.29, 0.54)
         }
@@ -184,14 +200,15 @@ export function train() {
     }
   }
   for (const end of sides) {
-    b.box(trim, 0, 1.88, end * 5.5, 2.25, 2.44, 0.56)
-    for (const side of sides) {
+    if (!car) b.box(trim, 0, 1.88, end * 5.5, 2.25, 2.44, 0.56)
+    if (car === end) for (const side of sides) {
       b.box(0xfff1ad, side * 0.93, 1.33, end * 16.28, 0.43, 0.17, 0.075)
       b.box(trim, side * 1.19, 2.35, end * 15.89, 0.13, 1.47, 0.12, 0, -end * 0.45)
     }
+    if (car) continue
     b.box(trim, 0, 3.87, end * 0.52, 0.09, 1.34, 0.08, 0, end * 0.89)
     b.box(trim, 0, 4.4, end * 0.52, 0.09, 1.2, 0.08, 0, -end * 1.14)
   }
-  b.box(trim, 0, 4.66, 0, 1.65, 0.07, 0.17)
+  if (!car) b.box(trim, 0, 4.66, 0, 1.65, 0.07, 0.17)
   return b.geometry()
 }

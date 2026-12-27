@@ -1,3 +1,7 @@
+import { goods, marketPhrases } from './market-stock'
+import { cues } from './street-language'
+import { departure, meeting } from './city-plan'
+
 export type Point = { x: number; z: number }
 export type Past = 'adwa' | 'assembly' | 'aksum' | 'gondar'
 export type Era = 'today' | Past
@@ -34,8 +38,8 @@ export interface Resident extends Point {
 
 export const residents: Resident[] = [
   {
-    id: 'hana', seed: 1, name: 'Hana', role: 'Radio producer', place: 'Cameroon Street', am: 'ካሜሩን ጎዳና',
-    x: 109.1, z: 144, job: 'The lost broadcasts',
+    id: 'hana', seed: 1, name: 'Hana', role: 'Radio producer', place: 'Cameroon Street', am: 'ካሜሩን መንገድ',
+    ...meeting.hana, job: 'The lost broadcasts',
     tasks: [
       { id: 'hello', goal: 'Say hello to Hana', line: 'Hey, you found my radio! I’m Hana. Let’s hear your everyday greeting on the air.',
         options: [12, 1, 10], answer: 1, reply: 'Selam! Three old broadcasts are missing from my archive. This radio picks them up at the places on your map.',
@@ -50,7 +54,7 @@ export const residents: Resident[] = [
     reunion: 'I have a few minutes before we go on air. What have you heard on the radio today?',
     outing: {
       invitation: 'I’ll save us two stools at Lily’s. Shall we meet there?',
-      activity: 'Coffee with Hana', place: 'Bole Skylight', x: 134, z: 190.9,
+      activity: 'Coffee with Hana', place: 'Bole Skylight', ...meeting.coffee,
       task: {
         id: 'hana-coffee', goal: 'Tell Hana you prefer coffee to tea',
         line: 'You made it! Lily has fresh coffee and spiced tea. Which do you prefer?',
@@ -63,7 +67,7 @@ export const residents: Resident[] = [
   },
   {
     id: 'nahom', seed: 2, name: 'Nahom', role: 'Minibus conductor', place: 'Meskel Square', am: 'መስቀል አደባባይ',
-    x: -9.2, z: 17, job: 'The right stop',
+    ...meeting.nahom, job: 'The right stop',
     tasks: [
       { id: 'stop', goal: 'Ask where the minibus stops', line: 'Room for one more! We pass the old railway station.',
         options: [52, 54, 274], answer: 274, reply: 'Just beyond the steps. Look for the blue stripe on the van if you need a lift.',
@@ -79,7 +83,7 @@ export const residents: Resident[] = [
   },
   {
     id: 'saba', seed: 3, name: 'Saba', role: 'Interpreter', place: 'Africa Hall', am: 'አፍሪካ አዳራሽ',
-    x: 90.9, z: -81, job: 'On the guest list',
+    ...meeting.saba, job: 'On the guest list',
     tasks: [
       { id: 'formal', goal: 'Ask a senior guest how they are, formally', line: 'Our first guest is at the door. Can you welcome them with a respectful question?',
         options: [3, 4, 2], answer: 4, reply: 'You used ነዎት for one guest, respectfully. For a group of friends, you’d use ናችሁ.',
@@ -94,8 +98,8 @@ export const residents: Resident[] = [
     reunion: 'Ready for the next delegation? You already know your way around the hall.',
   },
   {
-    id: 'dawit', seed: 4, name: 'Dawit', role: 'Record seller', place: 'Piazza', am: 'ፒያሳ',
-    x: -90.9, z: -118, job: 'Side B',
+    id: 'dawit', seed: 4, name: 'Dawit', role: 'Record seller', place: 'Piassa', am: 'ፒያሳ',
+    ...meeting.dawit, job: 'Side B',
     tasks: [
       { id: 'records', goal: 'Tell Dawit you like listening to music', line: 'I found this record tucked inside a radio case. Do you enjoy listening to music?',
         options: [165, 37, 240], answer: 165, reply: 'Then you’ll appreciate the handwritten label. Somebody marked it “Adwa”.',
@@ -110,7 +114,7 @@ export const residents: Resident[] = [
     reunion: 'The cover is on the counter. I’m still deciding what to put on the other side.',
     outing: {
       invitation: 'Meet me by the steps at Meskel Square. I’ll bring my sketchbook.',
-      activity: 'A ride with Dawit', place: 'Meskel Square', x: -9.2, z: 39,
+      activity: 'A ride with Dawit', place: 'Meskel Square', ...meeting.ride,
       task: {
         id: 'dawit-square', goal: 'Suggest walking together from here',
         line: 'We can leave our bikes here. How should we get to the steps?',
@@ -123,7 +127,7 @@ export const residents: Resident[] = [
   },
   {
     id: 'almaz', seed: 5, name: 'Almaz', role: 'Spice merchant', place: 'Merkato', am: 'መርካቶ',
-    x: -190.9, z: -80, job: 'A pinch of berbere',
+    ...meeting.almaz, job: 'A pinch of berbere',
     tasks: [
       { id: 'price', goal: 'Ask the price of a packet', line: 'Fresh berbere! One little packet will last you a while.',
         options: [21, 194, 24], answer: 194, reply: 'Thirty birr for this one. My nephew makes the paper packets himself.',
@@ -139,7 +143,7 @@ export const residents: Resident[] = [
   },
   {
     id: 'rahel', seed: 6, name: 'Rahel', role: 'Museum guide', place: 'National Museum', am: 'ብሔራዊ ሙዚየም',
-    x: 9.1, z: -181, job: 'An unmarked exhibit',
+    ...meeting.rahel, job: 'An unmarked exhibit',
     tasks: [
       { id: 'object', goal: 'Ask what this is', line: 'The label has fallen off this little carved stone.',
         options: [20, 23, 21], answer: 21, reply: 'It’s a model of a stela in Aksum. Look closely at those carved windows.',
@@ -155,7 +159,7 @@ export const residents: Resident[] = [
   },
   {
     id: 'eli', seed: 7, name: 'Eli', role: 'Street photographer', place: 'Legehar', am: 'ለገሃር',
-    x: -118, z: 109.1, job: 'The last exposure',
+    ...meeting.eli, job: 'The last exposure',
     tasks: [
       { id: 'late', goal: 'Apologize for being late', line: 'There you are! I’ve been saving the last frame on this roll for you.',
         options: [89, 40, 41], answer: 89, reply: 'You made it just before the light changed. We still have time.',
@@ -171,7 +175,7 @@ export const residents: Resident[] = [
   },
   {
     id: 'lily', seed: 8, name: 'Lily', role: 'Café owner', place: 'Bole Skylight', am: 'ቦሌ',
-    x: 118, z: 190.9, job: 'Coffee for the road',
+    ...meeting.lily, job: 'Coffee for the road',
     tasks: [
       { id: 'order', goal: 'Order a coffee', line: 'You’ve been pedalling for a while. What can I bring you?',
         options: [33, 32, 52], answer: 32, reply: 'One coffee coming up. I roast the beans here every morning.',
@@ -223,7 +227,7 @@ export interface Memory extends Point {
 export const memories: Memory[] = [
   {
     id: 'assembly', title: 'The charter', date: '25 May 1963',
-    place: 'Africa Hall', am: 'አፍሪካ አዳራሽ', near: 'saba', x: 109, z: -116,
+    place: 'Africa Hall', am: 'አፍሪካ አዳራሽ', near: 'saba', ...meeting.assembly,
     voice: 'Mekdes', role: 'Conference usher', seed: 9,
     briefing: 'Addis Ababa, 1963. Delegates from independent African states are gathered here to form the Organization of African Unity, the OAU. The radio announcer needs the right document.',
     task: { id: 'hall-door', goal: 'Invite the delegate to enter ahead of you', line: 'We reached the entrance together. Could you let our guest through first?',
@@ -244,7 +248,7 @@ export const memories: Memory[] = [
   },
   {
     id: 'adwa', title: 'A message from Adwa', date: '1 March 1896',
-    place: 'Adwa', am: 'አድዋ', near: 'dawit', x: -116, z: -90.9,
+    place: 'Adwa', am: 'አድዋ', near: 'dawit', ...meeting.adwa,
     voice: 'Aster', role: 'Messenger', seed: 11,
     briefing: 'Northern Ethiopia, 1896. News is spreading across the camp. Ethiopian forces at Adwa have defeated an Italian army attempting to conquer the country.',
     task: { id: 'get-water', goal: 'Ask for water for the walk', line: 'The message must reach the next ridge before sunset. What would you like to drink before you go?',
@@ -264,7 +268,7 @@ export const memories: Memory[] = [
   },
   {
     id: 'aksum', title: 'The final stone', date: '31 July 2008',
-    place: 'Aksum', am: 'አክሱም', near: 'rahel', x: -9, z: -217,
+    place: 'Aksum', am: 'አክሱም', near: 'rahel', ...meeting.aksum,
     voice: 'Yonas', role: 'Site guide', seed: 10,
     briefing: 'Aksum, 2008. Taken to Rome in 1937, this carved stone monument returned to Ethiopia in 2005. Today a team is fitting the last of its three sections.',
     task: { id: 'stone-time', goal: 'Ask when the lift will happen', line: 'The camera team wants to record the last section going into place.',
@@ -286,7 +290,7 @@ export const memories: Memory[] = [
 
 export const gondar: Memory = {
   id: 'gondar', title: 'Stone by stone', date: 'From 1636',
-  place: 'Gondar', am: 'ጎንደር', near: 'eli', x: -164, z: 90.9,
+  place: 'Gondar', am: 'ጎንደር', near: 'eli', ...meeting.gondar,
   voice: 'Abel', role: 'Apprentice mason', seed: 12,
   briefing: 'A listener heard a fourth signal. In 1636 Gondar became a permanent capital. Join the builders and watch decades of work unfold at Fasil Ghebbi.',
   task: {
@@ -352,10 +356,13 @@ export function learnedReplies(done: string[]) {
   return done.flatMap(id => byTask.get(id) ?? []).reverse()
 }
 
-export const gamePhrases = [...new Set([1, 4, 75, 524, ...replies.flatMap(reply => reply.task.options)])]
+export const gamePhrases = [...new Set([1, 4, 75, 524, ...replies.flatMap(reply => reply.task.options),
+  ...[...marketPhrases, ...cues].filter(c => c.kind === 'phrase').map(c => Number(c.id))])]
+export const gameClips = [...gamePhrases.map(id => ({ kind: 'phrase' as const, id: String(id) })),
+  ...[...cues, ...Object.values(goods)].filter(c => c.kind !== 'phrase').map(({ kind, id }) => ({ kind, id }))]
 
 export const contact = (id: string) => residents.find(r => r.id === id)!
 export const pastGuide = { x: 2, z: 12 }
 export const pastEvent = { x: -2, z: -7 }
 export const pastGate = { x: 0, z: 21 }
-export const start: Pose = { x: 106.6, z: 157, heading: 0 }
+export const start: Pose = departure

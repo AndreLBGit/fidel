@@ -1,6 +1,12 @@
 import { allMemories, flashback, learnedReplies, memories, pastGate, residents, signOff, start } from './stories'
 import type { ViewMode } from './view'
-import type { Mode, Past, Pose, Resident, Task } from './stories'
+import type { Mode, Past, Point, Pose, Resident, Task } from './stories'
+import type { TaleLog } from './tales'
+import type { Edition } from './newsroom'
+import type { MarketLog } from './market'
+import type { Sunday } from './cup-engine'
+import type { Book } from './open-streets'
+import type { League } from './cafe-league'
 
 export const gear = [
   { id: 'gears', name: 'Touring gears', cost: 24, detail: 'Pedal 40% faster on straight streets.' },
@@ -14,6 +20,7 @@ export const coats = ['#c34b2d', '#127b74', '#424986', '#e69d21'] as const
 export type Invitation = 'friends' | 'date'
 interface Progress {
   v: 1
+  world?: 2
   xp: number
   earned: number
   done: string[]
@@ -23,14 +30,25 @@ interface Progress {
   jacket: number
   pose: Pose
   follow: string | null
+  waypoint?: Point & { address?: string }
   hints: boolean
   readAloud?: boolean
   view?: ViewMode
   reducedMotion?: boolean
   evening?: boolean
+  rain?: boolean
+  club?: Book
+  directions?: boolean
   style?: number
   greeting?: 1 | 75 | 524
   relay?: { active: boolean; delivered: number }
+  tales?: TaleLog
+  bestTimes?: Record<string, number>
+  visitedStations?: string[]
+  edition?: Edition
+  cafe?: League
+  market?: MarketLog
+  sunday?: Sunday
 }
 
 export type Journey = Progress & (
@@ -40,7 +58,7 @@ export type Journey = Progress & (
 
 export function begin(): Journey {
   return {
-    v: 1, era: 'today', mode: 'bike', pose: { ...start }, xp: 10, earned: 0, done: [],
+    v: 1, world: 2, era: 'today', mode: 'bike', pose: { ...start }, xp: 10, earned: 0, done: [],
     bonds: {}, owned: [], jacket: 0, follow: 'hana', hints: true,
   }
 }

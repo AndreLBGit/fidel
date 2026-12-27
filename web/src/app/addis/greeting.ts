@@ -7,7 +7,7 @@ export function gestureFor(bond: number): Gesture['kind'] {
   return bond < 0 ? 'nod' : bond < 3 ? 'wave' : 'welcome'
 }
 
-export function makeGreeting() {
+export function makeGreeting(groundAt: (point: Point) => number) {
   const card = document.createElement('canvas')
   card.width = 512
   card.height = 216
@@ -49,7 +49,7 @@ export function makeGreeting() {
   }
 
   function show(camera: PerspectiveCamera, site: Point, id: number, hints: boolean, width: number, height: number, name = '') {
-    balloon.position.set(site.x, 2.04, site.z)
+    balloon.position.set(site.x, groundAt(site) + 2.04, site.z)
     camera.updateMatrixWorld()
     projected.copy(balloon.position).applyMatrix4(camera.matrixWorldInverse)
     const depth = -projected.z
@@ -73,7 +73,7 @@ export function makeGreeting() {
     camera.updateMatrixWorld()
     for (const site of places) {
       if (distance(at, site) > 14) continue
-      projected.set(site.x, 2.2, site.z).project(camera)
+      projected.set(site.x, groundAt(site) + 2.2, site.z).project(camera)
       if (projected.z < 1 && Math.abs(projected.x) < 1) return
     }
     if (speaker) {

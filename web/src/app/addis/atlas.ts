@@ -1,16 +1,18 @@
+import { arrows } from './directions'
 import { cream, Frame, ink, person, shade, yellow } from './atlas-art'
 import { cityScene } from './atlas-city'
 import { riderStyles } from './rider-style'
 import { historyScene } from './atlas-history'
 import { coats, type Journey } from './journey'
 import { limit, objective, type Block, type Motion, type Spot } from './navigation'
-import type { Era } from './stories'
+import type { Lens } from './view'
+import type { Era, Point } from './stories'
 
-function rider(a: Frame, s: Journey) {
+function rider(a: Frame, s: Journey, ghost?: Motion) {
   const walk = s.mode === 'walk', motor = s.mode === 'moto'
-  const { x, z, turn, speed, heading } = a.body
+  const { x, z, turn, speed, heading } = ghost ?? a.body
   const stride = Math.sin(a.time * (walk ? 12 : 8)) * Math.min(1, Math.abs(speed) / 2)
-  const jacket = coats[s.jacket] ?? coats[0]
+  const jacket = ghost ? '#5afcff' : coats[s.jacket] ?? coats[0]
   const look = riderStyles[s.style ?? 0]!
   const skin = '#' + look.skin.toString(16).padStart(6, '0')
   a.upright(x, z, () => {
@@ -69,14 +71,32 @@ function rider(a: Frame, s: Journey) {
 
 function marker(a: Frame, site: Spot, active: boolean) {
   const { x, z, kind, done } = site
-  const color = done ? '#9aedd0' : kind === 'talk' ? yellow : kind === 'clue' ? '#dfb1ff' : '#78d3ff'
+  const color = done ? '#9aedd0' : kind === 'waypoint' ? '#ff9870' : kind === 'talk' ? yellow : kind === 'clue' || kind === 'place' ? '#dfb1ff' : '#78d3ff'
   const pulse = active ? Math.sin(a.time * 3) * 0.16 : 0
+  if (kind === 'gate') {
+    a.ring(ink, x, z, 5.35, .72)
+    a.ring(yellow, x, z, 5.35, .46)
+    a.upright(x, z, () => {
+      a.oval(ink, 0, 0, 2.36, 1.18)
+      a.text(site.name, yellow, 0, 0, 1.12)
+    })
+    return
+  }
   a.oval(shade, x, z, 1.7, 1.7)
   a.ring(ink, x, z, 1.52 + pulse, 0.39)
   a.ring(color, x, z, 1.52 + pulse, 0.2)
-  if (kind === 'talk') person(a, x, z, site.seed ?? 0, 1.33)
+  if (site.seed !== undefined) person(a, x, z, site.seed, site.chair ? 1.04 : 1.33)
+  if (site.chair) a.upright(x, z, () => {
+    a.rect('#295270', -.68, -.86, 1.36, .42)
+    for (const sign of [-1, 1]) {
+      a.oval(ink, sign * .72, -.42, .22, .68)
+      a.line('#c4e9e6', .095, sign * .74, -.9, sign * .72, .1)
+      a.oval(ink, sign * .48, .3, .12, .17)
+    }
+    a.oval(yellow, -.74, -.97, .14)
+  })
   a.upright(x, z, () => {
-    if (kind !== 'talk') {
+    if (site.seed === undefined) {
       a.oval(ink, 0, -0.22, 1.12)
       if (kind === 'return') {
         a.line(color, 0.17, -0.68, -0.36, 0.55, -0.36, 0.55, 0.31)
@@ -95,7 +115,7 @@ function marker(a: Frame, site: Spot, active: boolean) {
     p.font = `bold ${size}px system-ui, sans-serif`
     const half = p.measureText(label).width / 2 + 12
     const depth = a.depth(x, z)
-    const lift = Math.max(kind === 'talk' ? 3.52 : 1.76, 4.1 + depth) + pulse
+    const lift = Math.max(site.seed !== undefined ? 3.52 : 1.76, 4.1 + depth) + pulse
     const below = kind === 'return' && Math.abs(depth) < 1 ? Math.cos(a.heading) >= 0 : depth > 0.5
     const top = below ? 2.55 * a.scale : -lift * a.scale - size - 14
     p.beginPath()
@@ -109,6 +129,23 @@ function marker(a: Frame, site: Spot, active: boolean) {
   })
 }
 
+function rain(pen: CanvasRenderingContext2D, time: number, width: number, height: number, reduced: boolean) {
+  pen.fillStyle = 'rgba(29,57,91,.25)'
+  pen.fillRect(0, 0, width, height)
+  if (reduced) return
+  pen.strokeStyle = 'rgba(230,245,255,.45)'
+  pen.lineWidth = 1
+  pen.beginPath()
+  const count = Math.min(420, Math.ceil(width * height / 1950))
+  for (let i = 0; i < count; i++) {
+    const x = ((i * 137.57 + i * i * .23 + time * 46) % (width + 12)) - 6
+    const y = ((i * 73.37 + time * (246 + 14 * (i % 7))) % (height + 18)) - 9
+    pen.moveTo(x, y)
+    pen.lineTo(x + 1.3, y + 7 + i % 4)
+  }
+  pen.stroke()
+}
+
 export function makeAtlas(canvas: HTMLCanvasElement, era: Era, _sites?: Spot[], reduced = false) {
   const pen = canvas.getContext('2d', { alpha: false })
   if (!pen) throw new Error('Canvas 2D is unavailable')
@@ -116,7 +153,8 @@ export function makeAtlas(canvas: HTMLCanvasElement, era: Era, _sites?: Spot[], 
   const blocks: Block[] = scene.blocks
   const edge = limit(era)
 
-  const draw = (s: Journey, body: Motion, sites: Spot[], time: number, heading: number, replay?: number) => {
+  let path: readonly Point[] = []
+  const draw = (s: Journey, body: Motion, sites: Spot[], time: number, heading: number, replay?: number, lens?: Lens) => {
     const width = canvas.clientWidth, height = canvas.clientHeight
     if (!width || !height) return
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1)
@@ -139,10 +177,10 @@ export function makeAtlas(canvas: HTMLCanvasElement, era: Era, _sites?: Spot[], 
       pen.restore()
       return
     }
-    const a = new Frame(pen, body, reduced ? 0 : time, heading, width, height)
-    scene.paint(a, s.done.includes(era), sites)
+    const a = new Frame(pen, body, reduced && !lens?.train ? 0 : time, lens?.train ? 0 : heading, width, height, lens?.train ? .44 : 1)
+    scene.paint(a, s.done.includes(era), sites, lens?.train, lens?.club)
     if (s.era === 'today' && s.evening) {
-      a.rect('rgba(31,26,81,.44)', -260, -260, 520, 520)
+      a.rect('rgba(31,26,81,.44)', -edge, -edge, 2 * edge, 2 * edge)
       for (const site of sites) {
         if (!a.visible(site.x, site.z, 8)) continue
         const light = pen.createRadialGradient(site.x, site.z, 0, site.x, site.z, 6)
@@ -152,20 +190,47 @@ export function makeAtlas(canvas: HTMLCanvasElement, era: Era, _sites?: Spot[], 
         pen.fillRect(site.x - 6, site.z - 6, 12, 12)
       }
     }
+    if (s.era === 'today' && s.rain) {
+      pen.save()
+      pen.setTransform(w / width, 0, 0, h / height, 0, 0)
+      rain(pen, time, width, height, reduced)
+      pen.restore()
+    }
+    if (lens?.train) {
+      pen.restore()
+      return
+    }
     for (let i = 0; i < 4; i++) a.local(0, 0, i * Math.PI / 2, () => {
       a.rect(shade, -edge, edge, 2 * edge + 250, 250)
       a.rect(ink, -edge, edge, 2 * edge, 0.47)
       a.pen.setLineDash([2, 2])
       a.line('#f3c470', 0.23, -edge, edge + 0.23, edge, edge + 0.23)
     })
+    arrows(body, path, (x, z, heading) => {
+      a.local(x, z, heading, () => {
+        a.poly(ink, -1.06, .12, 0, -.84, 1.06, .12, 1.06, .9, 0, -.03, -1.06, .9)
+        a.poly(yellow, -.91, .15, 0, -.65, .91, .15, .91, .6, 0, -.22, -.91, .6)
+      })
+    })
     const target = objective(s, sites)
     for (const site of sites) {
-      if (site !== target && a.visible(site.x, site.z, 6)) marker(a, site, false)
+      if (site !== target && target?.kind !== 'gate' && a.visible(site.x, site.z, 6)) marker(a, site, false)
     }
     if (target && a.visible(target.x, target.z, 6)) marker(a, target, true)
+    if (target?.ghost && a.visible(target.ghost.x, target.ghost.z, 5)) {
+      pen.save()
+      pen.globalAlpha = .7
+      a.ring('#63f1ff', target.ghost.x, target.ghost.z, 1.86, .22)
+      rider(a, s, target.ghost)
+      pen.restore()
+    }
     rider(a, s)
     pen.restore()
   }
 
-  return { blocks, draw, dispose() {} }
+  return {
+    blocks, vehicles: 'vehicles' in scene ? scene.vehicles : undefined, draw,
+    trace: era === 'today' ? (_: Point, points: readonly Point[]) => { path = points } : undefined,
+    dispose() {},
+  }
 }

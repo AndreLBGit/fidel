@@ -1,3 +1,5 @@
+import { corners } from './city-plan'
+import { awnings, ednaCafe, ednaMain, mall, market, marketPosts, nationalMuseum, stalls } from './city-layout'
 import { canopy, coffeeCounter, coffeeSign, plaque, tower } from './city-buildings'
 import { flowers, tree } from './city-gardens'
 import type { City, Point, Site } from './city-mesh'
@@ -39,10 +41,32 @@ function portico(s: Site, count: number, w: number, h: number) {
   s.box(0, h, -1.5, w + 2, 0.57, 4.82, ivory)
 }
 
+function terrace(s: Site, fabric: number) {
+  const edge = (i: number, y: number): Point => [2.54 * Math.sin(i * Math.PI / 5), y, 2.54 * Math.cos(i * Math.PI / 5)]
+  s.block(0, 0, 1.76, 2.26)
+  s.box(0, 0, -.42, .1, 3.62, .1, dark)
+  for (let i = 0; i < 10; i++) {
+    const color = i % 2 ? ivory : fabric
+    s.face([edge(i, 2.73), edge(i + 1, 2.73), [0, 3.62, -.42]], color)
+    s.face([edge(i, 2.53), edge(i + 1, 2.53), edge(i + 1, 2.73), edge(i, 2.73)], color)
+  }
+  s.pool(0, 0, 3.1, 3.1, .35, 2)
+  s.box(0, 0, 0, .49, .75, .32, dark)
+  s.box(0, .75, 0, 1.62, .08, 1.05, 0xe1a85e)
+  s.box(0, .83, 0, .95, .054, .39, wood)
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 6; i++) s.floor((i - 2.5) * .15, side * .09, .11, .12, .887, ink)
+    s.box(side * .61, .83, side * .18, .14, .14, .14, ivory)
+    s.floor(side * .61, side * .18, .11, .11, .972, ink)
+    s.box(0, 0, side * .9, .34, .43, .34, wood)
+    s.box(0, .43, side * .9, .51, .09, .48, fabric)
+  }
+}
+
 function ednaMall(city: City) {
-  const s = city.site(130, 126)
-  s.solid(0, 0, 28, 22, 17.4, 0xf8d9ad)
-  for (const [face, width] of [[s.at(0, 11), 27], [s.at(-14, 0, -1), 21]] as const) {
+  const s = city.facing(mall)
+  s.solid(0, 0, ednaMain.w, ednaMain.d, 17.4, 0xf8d9ad)
+  for (const [face, width] of [[s.at(0, 11), 27], [s.at(14, 0, 1), 21]] as const) {
     face.front(0, 0.18, 0.08, width, 16.9, 0xf3feff, 'glass')
     for (const x of [-9.8, -6.7, 6.7, 9.8]) face.box(x, 0, 0.41, 1.16, 18.47, 1.02, brick)
     for (let i = 1; i <= 4; i++) face.box(0, 4.2 * i, 0.41, width + 0.8, 0.48, 1.29, ivory)
@@ -56,12 +80,19 @@ function ednaMall(city: City) {
   s.box(0, 19.9, 0, 20.6, 0.52, 17.53, 0xfee6b9)
   for (const x of [-7, 7]) s.box(x, 18, 11, 0.39, 4.62, 0.36, dark)
   plaque(s.at(0, 11), 'edna', 14.5, 20.15, 3.25)
-  s.box(-16.42, 6.52, 9.18, 5.12, 0.18, 0.22, dark)
-  plaque(s.at(-16.58, 9.18), 'edna', 4.96, 5.08, 1.43)
-  tree(s.at(-18.66, 23.71), 'jacaranda', 2.58)
-  flowers(s.at(-10, 24.72), 4.2)
-  const cafe = s.at(-2.45, 18.96)
-  cafe.solid(0, 0, 24.3, 7.4, 5.5, 0xefa258)
+  s.box(17.55, 6.52, 9.18, 7.36, 0.18, 0.22, dark)
+  plaque(s.at(18.7, 9.18), 'edna', 4.96, 5.08, 1.43)
+  s.at(18.7, 9.18, 2).front(0, 5.08, .06, 4.96, 1.43, 0xffffff, 'edna')
+  tree(s.at(18.66, 23.71), 'jacaranda', 2.58)
+  tree(s.at(16.75, 37.6), 'palm')
+  tree(s.at(18.42, -6.5), 'jacaranda', 1.25)
+  flowers(s.at(18.3, 13.54, 1), 4.1, true)
+  flowers(s.at(18.27, -4.36, 1), 3.1)
+  tree(s.at(41.55, 12.5), 'palm')
+  tree(s.at(41.52, -2.62), 'jacaranda')
+  flowers(s.at(10, 24.72), 4.2)
+  const cafe = s.at(ednaCafe.x, ednaCafe.z)
+  cafe.solid(0, 0, ednaCafe.w, ednaCafe.d, 5.5, 0xefa258)
   cafe.front(0, 0.15, 3.77, 3.32, 3.33, 0xffffff, 'doors')
   for (const side of [-1, 1]) {
     cafe.front(side * 5.21, 0.15, 3.77, 6.54, 3.33, 0xffffff, side === 1 ? 'teaWindow' : 'coffeeWindow')
@@ -72,17 +103,23 @@ function ednaMall(city: City) {
   }
   canopy(cafe.at(0, 3.76), 23.9, 2.8, 0xc95b3e)
   plaque(cafe.at(0, 3.8), 'coffee', 7.96, 3.55, 1.62)
-  const west = cafe.at(-12.15, 0, -1)
-  west.front(0, 0.21, 0.051, 7.04, 3.37, 0xffffff, 'coffeeWindow')
-  coffeeSign(west.at(2.94, 0))
-  coffeeCounter(west.at(0.57, 0))
-  canopy(west, 7.32, 2.7, 0xc95b3e)
-  plaque(west, 'coffee', 6.8, 3.49, 1.69)
-  tree(s.at(15.7, 13), 'palm')
+  const sidewalk = cafe.at(12.15, 0, 1)
+  sidewalk.front(0, 0.21, 0.051, 7.04, 3.37, 0xffffff, 'coffeeWindow')
+  coffeeSign(sidewalk.at(-2.94, 0))
+  coffeeCounter(sidewalk.at(-0.57, 0))
+  canopy(sidewalk, 7.32, 2.7, 0xc95b3e)
+  plaque(sidewalk, 'coffee', 6.8, 3.49, 1.69)
+  tree(s.at(-15.7, 13), 'palm')
+  for (let i = 0; i < 4; i++) s.floor(-3 + 6 * i, 28.7, 6, 12, -.018, 0xffe0ab, 'pavers')
+  terrace(s.at(11.3, 29.6, .86), 0xc83f25)
+  terrace(s.at(4.9, 29.6, .15), jade)
+  terrace(s.at(-2.1, 29.6, -.16), 0xd88021)
+  flowers(s.at(9.4, 34.9, 2), 5.1, true)
+  flowers(s.at(-.5, 34.9, 2), 4, true)
 }
 
 function africaHall(city: City) {
-  const s = city.site(130, -133)
+  const s = city.facing(corners.hall).at(30, -7)
   s.solid(0, 0, 31, 18, 12.95, 0xe8ca96)
   s.box(0, 12.94, 0, 32.9, 1.1, 19.5, ivory)
   const west = s.at(-15.5, 0, -1)
@@ -106,11 +143,11 @@ function africaHall(city: City) {
 }
 
 function museum(city: City) {
-  const s = city.site(30, -232)
+  const s = city.facing(nationalMuseum)
   s.solid(0, 0, 30.3, 19.8, 9.5, 0xd1a873)
-  const west = s.at(-15.15, 0, -1)
-  west.front(0, 0.24, 0.05, 18.5, 8.68, 0xfff2d0, 'windows')
-  plaque(west.at(0, 0.06), 'museum', 9.62, 6.21)
+  const east = s.at(-15.15, 0, -1)
+  east.front(0, 0.24, 0.05, 18.5, 8.68, 0xfff2d0, 'windows')
+  plaque(east.at(0, 0.06), 'museum', 9.62, 6.21)
   s.front(0, 0.19, 10, 29, 8.52, 0xfff2d0, 'windows')
   portico(s.at(0, 13.1), 6, 17, 7.82)
   s.box(0, 9.46, 0, 31.41, 0.73, 20.7, ivory)
@@ -126,7 +163,7 @@ function museum(city: City) {
 }
 
 function legehar(city: City) {
-  const s = city.site(-130, 72)
+  const s = city.facing(corners.station).at(-7, 29, 2)
   s.solid(0, 0, 31.8, 16.4, 7.6, 0xe3ac65)
   for (const dir of [-1, 1]) {
     const side = s.at(dir * 15.9, 0, dir)
@@ -148,7 +185,7 @@ function legehar(city: City) {
 }
 
 function piazza(city: City) {
-  const s = city.site(-130, -132)
+  const s = city.facing(corners.piazza).at(31, 34, 2)
   for (const wing of [s.at(-2.37, 6.41), s.at(7.14, -1, 1)]) {
     wing.solid(0, 0, 26.71, 11.96, 11.13, 0xffc17c)
     arcade(wing.at(0, 5.98), 6, 26, 4.46, 0xfffaeb)
@@ -172,7 +209,7 @@ function piazza(city: City) {
 }
 
 function skylight(city: City) {
-  const s = city.site(130, 232, 2)
+  const s = city.facing(corners.skylight).at(30, 31, 2)
   tower(s, 31, 22, 33.22)
   for (const x of [-10, 10]) tower(s.at(x, 2), 8, 23, 40.3)
   s.box(0, 4.8, 13, 21.45, 0.7, 7, 0xdea65b)
@@ -181,40 +218,36 @@ function skylight(city: City) {
   plaque(s.at(0, 11.5), 'hotel', 12.7, 30.47, 2.8)
 }
 function merkato(city: City) {
-  const s = city.site(-170, -130)
+  const s = city.facing(market)
   const produce = [0xffb522, 0xe04823, 0xa5b838, 0x6f9b29, 0xea7324, 0x9f3973]
-  const cloth = [0xd5592e, 0x3a8993, 0xf2a226, 0x874475, 0x399560]
-  for (let i = 0; i < 5; i++) {
-    for (let j = 0; j < 4; j++) {
-      const stall = s.at(i * 7 - 14, j * 8.75 - 13.12, j % 2 === 0 ? 0 : 2)
-      stall.solid(0, 0, 5.15, 2.22, 0.89, 0x965631)
-      for (const x of [-2.31, 2.31]) stall.box(x, 0.85, -0.81, 0.15, 1.89, 0.16, dark)
-      canopy(stall.at(0, -0.98), 5.81, 2.26, cloth[(i * 3 + j) % 5]!, 2.49)
-      for (let bin = 0; bin < 3; bin++) {
-        const cx = (bin - 1) * 1.67
-        const color = produce[(i + j * 4 + bin) % 6]!
-        stall.box(cx, 0.88, 0, 1.56, 0.24, 1.91, 0xd29b57)
-        for (let k = 0; k < 9; k++) {
-          stall.crown(cx + (k % 3 - 1) * 0.47, k === 4 ? 1.43 : 1.23, (Math.floor(k / 3) - 1) * 0.59, 0.31, 0.34, 0.32, color, 5)
-        }
+  for (const { col, row, x, z, w, d, color, sign } of stalls) {
+    const stall = s.at(x, z, sign === 1 ? 0 : 2)
+    stall.solid(0, 0, w, d, .89, 0x965631)
+    for (const x of [-2.31, 2.31]) stall.box(x, 0.85, -1.32, 0.15, 2.24, 0.16, dark)
+    canopy(stall.at(0, -1.42), 5.81, 2.57, color, 2.93)
+    for (let bin = 0; bin < 3; bin++) {
+      const cx = (bin - 1) * 1.67
+      const color = produce[(col + row * 4 + bin) % produce.length]!
+      stall.box(cx, 0.88, .16, 1.56, 0.24, 1.65, 0xd29b57)
+      for (let k = 0; k < 9; k++) {
+        stall.crown(cx + (k % 3 - 1) * 0.47, k === 4 ? 1.26 : 1.15, (Math.floor(k / 3) - 1) * .52 + .16, 0.30, 0.23, 0.30, color, 5)
       }
     }
   }
+  for (const post of marketPosts) s.solid(post.x, post.z, post.w, post.d, post.height, dark)
   for (const z of [-8.75, 8.75]) {
-    for (const x of [-16.95, 16.95]) s.solid(x, z, 0.15, 0.15, 5, dark)
     const tie = (x: number): Point => [x, 3.8 + 1.17 * (x / 17) ** 2, z]
     for (let i = -17; i < 17; i++) {
       const a = tie(i), b = tie(i + 1)
       s.face([a, b, [i + 1, b[1] + 0.052, z], [i, a[1] + 0.052, z]], dark)
-      s.face([a, [i + 0.47, a[1] - 0.77, z], b], cloth[(i + 20) % cloth.length]!)
+      s.face([a, [i + 0.47, a[1] - 0.77, z], b], awnings[(i + 20) % awnings.length]!)
     }
   }
-  for (const x of [-5.7, 5.7]) s.solid(x, 16.64, 0.59, 0.59, 5.28, dark)
   plaque(s.at(0, 16.64), 'market', 12.8, 4.32, 2.74)
 }
 
 function meskelSquare(city: City) {
-  const s = city.site(-12, 12)
+  const s = city.site(-26, 51, 0, .395)
   s.floor(-38, 38, 73, 73, 0.02, 0xe6c396)
   for (let i = 0; i < 14; i++) {
     s.floor(-4 - i * 5.25, 38, 0.065, 73, 0.023, 0xad856c)
@@ -408,6 +441,6 @@ export function landmarks(city: City) {
   skylight(city)
   merkato(city)
   meskelSquare(city)
-  coffeeStand(city.site(132.68, 189.4, -1))
-  cycleRack(city.site(-11.72, 39.8, 2))
+  coffeeStand(city.facing(corners.skylight).at(32.68, -10.6, -1))
+  cycleRack(city.facing(corners.meskel).at(-11.72, 39.8, 2))
 }

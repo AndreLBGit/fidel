@@ -1,8 +1,11 @@
 import * as THREE from 'three'
-import type { Block } from './navigation'
+import { rayToBlock, type Block } from './footprints'
+import { groundAt, heightAt, slope } from './terrain'
+import { carriage, trains, type Line, type TrainPosition } from './railway'
 import { contact, start, type Point } from './stories'
 import { makeFleet, models, type Model } from './traffic-engine'
-import { axles, body, signs, train } from './traffic-models'
+import { signalAt, signals, lightColors, lightHeight } from './signals'
+import { axles, body, signalArm, signs, train } from './traffic-models'
 
 const sides = [-1, 1]
 
@@ -51,14 +54,7 @@ function shadow() {
 }
 
 function obstructsCamera(rider: Point, camera: Point, block: Block) {
-  const x = block.x - rider.x, z = block.z - rider.z
-  const w = block.w / 2 + .16, d = block.d / 2 + .16
-  const dx = camera.x - rider.x || 1e-8
-  const dz = camera.z - rider.z || 1e-8
-  const left = (x - w) / dx, right = (x + w) / dx
-  const front = (z - d) / dz, back = (z + d) / dz
-  return Math.max(0, Math.min(left, right), Math.min(front, back)) <
-    Math.min(1, Math.max(left, right), Math.max(front, back))
+  return rayToBlock(rider, camera.x - rider.x, camera.z - rider.z, block, .16) < 1
 }
 
 export function makeTraffic() {
@@ -94,6 +90,9 @@ export function makeTraffic() {
     return batch(place, new THREE.PlaneGeometry(), routeBoard(place), buses.length * 2)
   })
 
+  const arms = batch('Signals', signalArm(), enamel, signals.length)
+  const bulbs = batch('Crossing lights', new THREE.CircleGeometry(.163, 10), new THREE.MeshBasicMaterial(), signals.length * 2)
+  const colors = { go: new THREE.Color(lightColors.go), wait: new THREE.Color(lightColors.wait), stop: new THREE.Color(lightColors.stop) }
   const frame = new THREE.Matrix4()
   const part = new THREE.Object3D()
   const world = new THREE.Matrix4()
@@ -106,7 +105,25 @@ export function makeTraffic() {
     mesh.setMatrixAt(mesh.count++, world.multiplyMatrices(frame, part.matrix))
   }
 
-  function draw(rider: Point, camera?: Point) {
+  const projection = new THREE.Matrix4()
+  const frustum = new THREE.Frustum()
+  const bounds = new THREE.Sphere()
+  const range = new Map<Model, number>()
+  for (const model of shells.keys()) {
+    const { width, length } = models[model]
+    range.set(model, Math.hypot(length * .64, width * .88, 2))
+  }
+  function visible(pos: Point, height: number, radius: number) {
+    bounds.center.set(pos.x, groundAt(pos) + height, pos.z)
+    bounds.radius = radius
+    return frustum.intersectsSphere(bounds)
+  }
+
+  function draw(rider: Point, camera?: Point, time = 0, lens?: THREE.Camera) {
+    if (lens) {
+      lens.updateMatrixWorld()
+      frustum.setFromProjectionMatrix(projection.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse))
+    }
     vehicles.length = 0
     for (const mesh of batches) mesh.count = 0
     for (const car of cars) {
@@ -114,9 +131,23 @@ export function makeTraffic() {
       const distanceSq = (block.x - rider.x) ** 2 + (block.z - rider.z) ** 2
       if (distanceSq > 180 ** 2) continue
       if (distanceSq < 36 ** 2) vehicles.push(block)
+      const outside = lens && !visible(block, 1.3, range.get(model)!)
+      // Keeping two tiny sign quads per bus avoids a long first textured draw as a bus enters view.
+      const passenger = model === 'minibus' || model === 'bus'
+      if (outside && !passenger) continue
       if (camera && distanceSq < 12 ** 2 && obstructsCamera(rider, camera, block)) continue
       const { width, length, axle, radius } = models[model]
-      frame.makeRotationY(yaw).setPosition(block.x, 0, block.z)
+      frame.makeRotationY(yaw).setPosition(block.x, groundAt(block), block.z)
+      frame.elements[1] = slope(block, Math.PI / 2 - yaw, width)
+      frame.elements[9] = slope(block, Math.PI - yaw, length)
+      if (passenger) {
+        const sign = signs[model]
+        const board = boards[car.lane.board]!
+        for (const side of sides) {
+          instance(board, 0, sign.y, side * (length / 2 - 0.014), sign.width, sign.height, 1, 0, side < 0 ? Math.PI : 0)
+        }
+      }
+      if (outside) continue
       const shell = shells.get(model)!
       shell.setMatrixAt(shell.count++, frame)
       instance(shades, 0, 0.045, 0, width * 1.54, 1, length * 1.29)
@@ -127,33 +158,47 @@ export function makeTraffic() {
         lights.setColorAt(lights.count, car.braking ? brake : tail)
         instance(lights, side * width * 0.37, radius + 0.41, length / 2 - 0.04, width * 0.15, 0.24, 0.075)
       }
-      if (model === 'minibus' || model === 'bus') {
-        const sign = signs[model]
-        const board = boards[yaw === 0 ? 0 : yaw === Math.PI / 2 ? 1 : 2]!
-        for (const side of sides) {
-          instance(board, 0, sign.y, side * (length / 2 - 0.014), sign.width, sign.height, 1, 0, side < 0 ? Math.PI : 0)
-        }
-      }
     }
-    for (const mesh of batches) mesh.instanceMatrix.needsUpdate = true
     if (lights.instanceColor) lights.instanceColor.needsUpdate = true
+    const eye = camera ?? rider
+    for (const signal of signals) {
+      if ((signal.x - eye.x) ** 2 + (signal.z - eye.z) ** 2 > 92 ** 2) continue
+      if (lens && !visible(signal, 3.2, 6.6)) continue
+      const state = signalAt(time, signal.at, signal)
+      frame.makeRotationY(signal.yaw).setPosition(signal.x, groundAt(signal), signal.z)
+      arms.setMatrixAt(arms.count++, frame)
+      bulbs.setColorAt(bulbs.count, colors[state])
+      instance(bulbs, -4.74, lightHeight[state], .226, 1, 1, 1)
+      bulbs.setColorAt(bulbs.count, colors[state])
+      instance(bulbs, -.22, lightHeight[state] - 2.47, .226, 1, 1, 1)
+    }
+    if (bulbs.instanceColor) bulbs.instanceColor.needsUpdate = true
+    for (const mesh of batches) mesh.instanceMatrix.needsUpdate = true
   }
 
   draw(start)
-  function animate(time: number, rider: Point, camera?: Point) {
+  function animate(time: number, rider: Point, camera?: Point, lens?: THREE.Camera) {
     advance(time, rider)
-    draw(rider, camera)
+    draw(rider, camera, time, lens)
   }
   return { root, animate, vehicles }
 }
 
-export function makeTrain() {
+export function makeTrain(line: Line = 'green') {
   const root = new THREE.Group()
-  const cars = new THREE.Mesh(train(), new THREE.MeshPhongMaterial({ vertexColors: true }))
-  cars.rotation.y = Math.PI / 2
-  root.add(cars)
-  function animate(time: number) {
-    root.position.x = 230 * Math.sin((time - 5) * 0.054)
+  const material = new THREE.MeshPhongMaterial({ vertexColors: true })
+  const cars = [-1, 0, 1].map(car => {
+    const mesh = new THREE.Mesh(train(car, line === 'blue' ? 0x25639f : 0x07865d).translate(0, 0, -11 * car), material)
+    root.add(mesh)
+    return mesh
+  })
+  function animate(time: number, ride?: TrainPosition) {
+    const position = ride?.line === line ? ride : trains[line](time)
+    cars.forEach((mesh, index) => {
+      const { x, z, yaw } = carriage(position, index - 1)
+      mesh.position.set(x, heightAt(x, z), z)
+      mesh.rotation.set(Math.atan(slope(mesh.position, -yaw, 10)), yaw, 0, 'YXZ')
+    })
   }
   animate(0)
   return { root, animate }
