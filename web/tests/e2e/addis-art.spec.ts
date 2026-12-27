@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { join } from 'node:path'
 import { mkdir } from 'node:fs/promises'
 
-test('a rider can open the map and recognize the street and a returning speaker', async ({ page }, info) => {
+test('a rider can open the map and recognize the street and a returning speaker', { tag: '@webgl' }, async ({ page }, info) => {
   test.setTimeout(90000)
   const target = process.env.FIDEL_ADDIS_SHOTS
   const errors: string[] = []
@@ -24,8 +24,7 @@ test('a rider can open the map and recognize the street and a returning speaker'
   await invite.click()
   await expect(page.getByRole('button', { name: 'City map' })).toBeVisible({ timeout: 30000 })
   const city = page.locator('[data-era=today]')
-  const active = await city.getAttribute('data-view')
-  console.log('Active renderer', active)
+  await expect(city).toHaveAttribute('data-view', 'street')
   await expect(city.locator('canvas').first()).toBeVisible()
   await page.waitForTimeout(400)
   await capture('street')
@@ -47,13 +46,11 @@ test('a rider can open the map and recognize the street and a returning speaker'
   await page.getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('button', { name: 'How to play' }).click()
   await expect(page.getByRole('dialog', { name: 'How to play' })).toBeVisible()
-  const aerial = page.getByRole('button', { name: 'Use aerial view' })
-  if (await aerial.isVisible()) {
-    await aerial.click()
-    await expect(city).toHaveAttribute('data-view', 'atlas')
-    await expect(page.getByRole('button', { name: 'City map' })).toBeVisible()
-    await capture('aerial')
-  }
+  await page.getByRole('button', { name: 'Use aerial view' }).click()
+  await expect(city).toHaveAttribute('data-view', 'atlas')
+  await expect(page.getByRole('button', { name: 'City map' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Photo mode' })).toHaveCount(0)
+  await capture('aerial')
   expect(errors).toEqual([])
 })
 

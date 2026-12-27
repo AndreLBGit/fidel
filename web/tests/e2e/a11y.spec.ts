@@ -51,7 +51,7 @@ test.describe('dark mode', () => {
   }
 })
 
-test('the Addis street, map, conversation and journal have accessible controls', async ({ page }) => {
+test('the Addis street, map, conversation and journal have accessible controls', { tag: '@webgl' }, async ({ page }) => {
   test.setTimeout(90000)
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
   await page.goto('./#/addis')
@@ -79,11 +79,9 @@ test('the Addis street, map, conversation and journal have accessible controls',
   await button('Customize rider').click()
   await audit()
   await button('Close').click()
-  if (await button('Photo mode').count()) {
-    await button('Photo mode').click()
-    await audit()
-    await button('Take photo').click()
-    await audit()
-    await button('Close camera').click()
-  }
+  await button('Photo mode').click()
+  await audit()
+  await button('Take photo').click()
+  await audit()
+  await button('Close camera').click()
 })

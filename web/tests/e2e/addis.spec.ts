@@ -146,7 +146,7 @@ test('a trip into 1963 survives reload and awards the broadcast only once', asyn
   expect(await totalXP(page)).toBe(7)
 })
 
-test('move on a keyboard or thumbstick, pause on map, dismount and switch to aerial view', async ({ page, isMobile }) => {
+test('move on a keyboard or thumbstick, pause on map, dismount and switch to aerial view', { tag: '@webgl' }, async ({ page, isMobile }) => {
   await openCity(page)
   const game = page.locator('[data-era=today]')
   if (isMobile) {
@@ -175,9 +175,7 @@ test('move on a keyboard or thumbstick, pause on map, dismount and switch to aer
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'How to play' }).click()
   await expect(page.getByRole('dialog', { name: 'How to play' })).toBeVisible()
-  if (await page.getByRole('button', { name: 'Use aerial view' }).isVisible()) {
-    await page.getByRole('button', { name: 'Use aerial view' }).click()
-  } else await close(page)
+  await page.getByRole('button', { name: 'Use aerial view' }).click()
   await expect(game).toHaveAttribute('data-view', 'atlas')
   await expect(page.getByRole('button', { name: 'City map' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Ride bicycle' })).toBeVisible()

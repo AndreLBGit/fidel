@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
-test('frame a rider postcard, save it locally and return to the same street', async ({ page }, info) => {
+test('frame a rider postcard, save it locally and return to the same street', { tag: '@webgl' }, async ({ page }, info) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const scene = page.locator('.ride')
   const dir = process.env.FIDEL_ADDIS_SHOTS
@@ -13,10 +13,7 @@ test('frame a rider postcard, save it locally and return to the same street', as
   }
   await page.goto('./#/addis')
   await expect(button('City map')).toBeVisible({ timeout: 22000 })
-  if (await scene.getAttribute('data-view') === 'atlas') {
-    await expect(button('Photo mode')).toHaveCount(0)
-    return
-  }
+  await expect(scene).toHaveAttribute('data-view', 'street')
   const start = await scene.getAttribute('data-z')
   await button('Photo mode').click()
   await shot('landscape')

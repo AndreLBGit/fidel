@@ -36,7 +36,12 @@ AppStore/
 .env*
 
 # Local operating instructions and private project work
+/.audit/
+/.git-blame-ignore-revs
+/.mcp.json
+/AGENTS.md
 /CLAUDE.md
+/GLOSSARY.md
 /reports/
 /research_notes/
 /tools/growth/
