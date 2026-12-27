@@ -47,21 +47,21 @@ jobs:
           retention-days: 7
 
   e2e:
-    name: E2E (${{ matrix.project.name }}, ${{ matrix.suite }})
+    name: E2E (${{ matrix.project }}, ${{ matrix.suite }}) ${{ matrix.shard }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        project:
-          - name: mobile-chromium
-            browser: chromium
-          - name: mobile-webkit
-            browser: webkit
-          - name: desktop-chromium
-            browser: chromium
-        suite: [learning, journeys, street]
+        project: [mobile-chromium, mobile-webkit, desktop-chromium]
+        suite: [learning, street]
+        include:
+          - { project: mobile-webkit, suite: journeys, shard: '1/3' }
+          - { project: mobile-webkit, suite: journeys, shard: '2/3' }
+          - { project: mobile-webkit, suite: journeys, shard: '3/3' }
+          - { project: mobile-chromium, suite: journeys }
+          - { project: desktop-chromium, suite: journeys }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -80,17 +80,17 @@ jobs:
           tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C dist
           test -f dist/index.html && test -f dist/content.json
       - name: Install Playwright browser
-        run: npx playwright install --with-deps ${{ matrix.project.browser }}
+        run: npx playwright install --with-deps ${{ endsWith(matrix.project, 'webkit') && 'webkit' || 'chromium' }}
       - name: Playwright against the shared Pages build
         timeout-minutes: 17
-        run: npx playwright test --project="${{ matrix.project.name }}"
+        run: npx playwright test --project="${{ matrix.project }}" --shard="${{ matrix.shard || '1/1' }}"
         env:
           FIDEL_E2E_PREBUILT: '1'
           FIDEL_E2E_SUITE: ${{ matrix.suite }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-results-${{ matrix.project.name }}-${{ matrix.suite }}
+          name: playwright-results-${{ matrix.project }}-${{ matrix.suite }}-${{ strategy.job-index }}
           path: web/test-results
           retention-days: 7
           if-no-files-found: ignore
