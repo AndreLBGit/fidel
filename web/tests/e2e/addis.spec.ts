@@ -200,6 +200,7 @@ test('recover a lost spark through practice without duplicate XP and distinguish
   await choose(/ቡና እንጠጣ/)
   await expect(dialog).toContainText('Friends')
   await expect(dialog).not.toContainText('Mutual spark')
+  await choose('Make plans')
   await expect(dialog.getByRole('button', { name: 'Make it a date' })).toBeDisabled()
   await expect(dialog).toContainText('unlock a date at bond 5')
   await close(page)

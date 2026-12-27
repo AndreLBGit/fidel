@@ -1,4 +1,25 @@
 import { test, expect } from '@playwright/test'
+import { totalXP } from './helpers'
+
+test('retry a missing spoken reply without repeating the reward', async ({ page }) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.route('**/phrase-001-hello.mp3', route => route.fulfill({ status: 503 }), { times: 1 })
+  await page.goto('./#/addis')
+  await button('City map').click({ timeout: 25000 })
+  await button('Take minibus').click()
+  await button('Talk to Hana').click()
+  await page.getByRole('button', { name: /ጤና ይስጥልኝ/ }).click()
+  const speaker = button('Generated pronunciation')
+  await expect(speaker).toContainText('Audio unavailable')
+  await expect(page.getByRole('dialog')).toContainText('+2 Fidel XP')
+  await speaker.click()
+  await expect(speaker).toHaveAttribute('aria-pressed', 'true')
+  await expect(speaker).toHaveAttribute('aria-pressed', 'false', { timeout: 12000 })
+  await expect(speaker).not.toContainText('Audio unavailable')
+  await button('Keep talking').click()
+  await expect(page.getByRole('dialog')).toContainText('Tell Hana')
+  expect(await totalXP(page)).toBe(2)
+})
 
 test('ride sounds are optional and stay separate from generated pronunciation', async ({ page }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true })

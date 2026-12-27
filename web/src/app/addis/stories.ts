@@ -26,6 +26,7 @@ export interface Resident extends Point {
   outing?: Point & {
     place: string
     activity: string
+    invitation: string
     task: Task
     dateReply: string
   }
@@ -48,6 +49,7 @@ export const residents: Resident[] = [
     ],
     reunion: 'I have a few minutes before we go on air. What have you heard on the radio today?',
     outing: {
+      invitation: 'I’ll save us two stools at Lily’s. Shall we meet there?',
       activity: 'Coffee with Hana', place: 'Bole Skylight', x: 134, z: 190.9,
       task: {
         id: 'hana-coffee', goal: 'Tell Hana you prefer coffee to tea',
@@ -107,6 +109,7 @@ export const residents: Resident[] = [
     ],
     reunion: 'The cover is on the counter. I’m still deciding what to put on the other side.',
     outing: {
+      invitation: 'Meet me by the steps at Meskel Square. I’ll bring my sketchbook.',
       activity: 'A ride with Dawit', place: 'Meskel Square', x: -9.2, z: 39,
       task: {
         id: 'dawit-square', goal: 'Suggest walking together from here',

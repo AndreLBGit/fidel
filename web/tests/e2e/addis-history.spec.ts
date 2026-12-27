@@ -89,6 +89,8 @@ test('restore the recordings, return to Addis, go on air and visit Gondar', asyn
   await capture('radio')
   await page.getByRole('button', { name: /ሌላ ጊዜ እንገናኛለን/ }).click()
   await expect(page.getByRole('dialog')).toContainText('Echoes of Addis · On air')
+  await expect(page.getByRole('button', { name: /Evening ride unlocked/ })).toBeInViewport({ ratio: .98 })
+  await expect(page.getByText('Stone by stone', { exact: true })).toBeInViewport()
   await capture('broadcast')
   await page.getByRole('button', { name: /Evening ride unlocked/ }).click()
   await expect(world).toHaveAttribute('data-light', 'evening')

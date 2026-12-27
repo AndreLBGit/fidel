@@ -1,5 +1,5 @@
-import { useContext, useEffect, useRef, useState } from 'preact/hooks'
-import { playContent, playing, stop } from '../audio'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { playContent, playing, stop, type Played } from '../audio'
 import { requireContent } from '../store'
 import {
   answer, bondLabel, canInvite, dateBond, finishMemory, friendBond, investigate, invite, pendingOuting, practiceTasks,
@@ -16,8 +16,11 @@ interface SceneProps {
   save: (state: Journey, reward?: number) => void
 }
 
-function Listen({ id, rate = 1 }: { id: number; rate?: number }) {
+function Listen({ id, rate = 1, spoken }: { id: number; rate?: number; spoken?: Promise<Played> }) {
   const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    void spoken?.then(status => { if (status === 'failed') setFailed(true) })
+  }, [spoken])
   const active = playing.value === 'phrase:' + id
   return <button class="ride-listen" aria-label="Generated pronunciation" aria-pressed={active}
     onClick={async () => {
@@ -84,9 +87,9 @@ function Changes({ result }: { result: Outcome }) {
 export function Talk({ s, id, save, close, guide, react }: SceneProps & {
   id: string; guide: () => void; react: (right: boolean) => void
 }) {
-  const [feedback, setFeedback] = useState<{ result: Outcome; phrase: number; text: string; taskId: string } | null>(null)
+  const [feedback, setFeedback] = useState<{ result: Outcome; phrase: number; text: string; taskId: string; spoken?: Promise<Played> } | null>(null)
   const [practice, setPractice] = useState<number>()
-  const [show, setShow] = useState(s.hints && !s.done.length)
+  const [show, setShow] = useState(!s.done.length)
   const content = requireContent()
   const story = s.era === 'today' ? null : flashback(s.era)
   const resident = s.era === 'today' ? contact(id) : null
@@ -105,14 +108,16 @@ export function Talk({ s, id, save, close, guide, react }: SceneProps & {
   const response = useRef<HTMLHeadingElement>(null)
   const prompt = useRef<HTMLHeadingElement>(null)
   useEffect(() => () => stop(), [])
-  useEffect(() => {
-    if (feedback) response.current?.focus()
-    else prompt.current?.focus({ preventScroll: true })
+  useLayoutEffect(() => {
+    const heading = feedback ? response.current : prompt.current
+    const panel = heading?.closest('dialog')
+    if (panel) panel.scrollTop = 0
+    heading?.focus({ preventScroll: true })
   }, [feedback, practice])
   function select(phrase: number) {
     if (!task || feedback) return
-    if (s.readAloud === false) stop()
-    else void playContent('phrase', String(phrase))
+    const spoken = s.readAloud === false ? undefined : playContent('phrase', String(phrase))
+    if (!spoken) stop()
     const result = practice === undefined ? answer(s, id, phrase) : rehearse(s, id, practice, phrase)
     react(result.right)
     const date = outing && task.id === outing.task.id && s.invitations?.[id] === 'date'
@@ -120,7 +125,7 @@ export function Talk({ s, id, save, close, guide, react }: SceneProps & {
     const needsPractice = resident && earned < friendBond && pendingOuting(result.state, resident)
     const reply = needsPractice ? 'Let’s get to know each other a bit better first. We can practice together.'
       : date && earned >= dateBond ? outing.dateReply : task.reply
-    setFeedback({ phrase, result, taskId: task.id, text: result.right ? reply : task.tip })
+    setFeedback({ phrase, result, spoken, taskId: task.id, text: result.right ? reply : task.tip })
     save(result.right && practice === undefined ? afterReply(result.state, id) : result.state, result.fidel)
   }
   const status = resident ? relationship(s, resident) : bondLabel(bond)
@@ -145,9 +150,15 @@ export function Talk({ s, id, save, close, guide, react }: SceneProps & {
     setPractice(0)
     setFeedback(null)
   }
-  const reunion = outing && bond < dateBond
+  const reward = broadcast || !!offer
+  const said = feedback && <div class="ride-said">
+    <span><strong lang="am">{read(feedback.phrase).amharic}</strong>
+      <small>{read(feedback.phrase).transliteration} · {read(feedback.phrase).english}</small></span>
+    <Listen id={feedback.phrase} spoken={feedback.spoken} />
+  </div>
+  const reunion = offer && bond < friendBond
     ? 'I’m glad you stopped by. Let’s try a few more phrases together.'
-    : resident?.reunion
+    : offer ? offer.invitation : resident?.reunion
   return <Panel label={'Talking to ' + name} close={close}>
     <div class="ride-speaker">
       <img width="76" height="76" alt="" src={portrait(id)} />
@@ -162,18 +173,10 @@ export function Talk({ s, id, save, close, guide, react }: SceneProps & {
     </div>
     {feedback ? <>
       <h3 ref={response} tabIndex={-1}>{broadcast ? 'Echoes of Addis · On air' : feedback.result.right ? 'That works!' : 'Try a different phrase'}</h3>
-      <div class="ride-said">
-        <span><strong lang="am">{read(feedback.phrase).amharic}</strong>
-          <small>{read(feedback.phrase).transliteration} · {read(feedback.phrase).english}</small></span>
-        <Listen id={feedback.phrase} />
-      </div>
+      {!reward && said}
       <p>{feedback.result.right ? '“' + feedback.text + '”' : feedback.text}</p>
       <Changes result={feedback.result} />
-      {broadcast && <div class="ride-final">
-        {memories.map(m => <span key={m.id}><img src={portrait(m.id)} alt={m.voice} />
-          <b>{m.place}</b>{m.date.slice(-4)}</span>)}
-      </div>}
-      {broadcast && <p>A listener caught another signal near Legehar. Find <b>Stone by stone</b> on the map to travel to Gondar.</p>}
+      {broadcast && <p>New trip to Gondar! Find <b>Stone by stone</b> near Legehar.</p>}
       {broadcast && <button class="ride-link" onClick={() => { save({ ...s, evening: true }); close() }}>
         <Symbol name="moon" /> Evening ride unlocked · Try it now
       </button>}
@@ -182,11 +185,17 @@ export function Talk({ s, id, save, close, guide, react }: SceneProps & {
           ? <button class="ride-primary" onClick={advance}>
             {!feedback.result.right ? 'Try again' : more ? 'Keep talking' : 'Finish practice'} <Symbol name="arrow" />
           </button>
-          : <button class={offer ? 'ride-link' : 'ride-primary'} onClick={guide}>
+          : offer ? <button class="ride-primary" onClick={advance}>Make plans <Symbol name="arrow" /></button>
+          : <button class="ride-primary" onClick={guide}>
               {story ? 'Find the event' : meetAfterShow ? 'Go for coffee' : lastStop ? 'Try a radio relay' : 'Next stop'} <Symbol name="compass" />
             </button>}
         <button class="ride-secondary" onClick={close}>Back to {story ? story.place : 'Addis'}</button>
       </div>
+      {broadcast && <div class="ride-final">
+        {memories.map(m => <span key={m.id}><img src={portrait(m.id)} alt={m.voice} />
+          <b>{m.place}</b>{m.date.slice(-4)}</span>)}
+      </div>}
+      {reward && said}
     </> : task ? <>
       {practice === undefined && task.id === signOff.id && <div class="ride-eyebrow"><Symbol name="radio" /> Live from Addis · Final broadcast</div>}
       {practice !== undefined && <p class="ride-note">Practice {practice + 1} of {review.length} · Only your bond changes.</p>}
@@ -208,21 +217,18 @@ export function Talk({ s, id, save, close, guide, react }: SceneProps & {
         })}
       </div>
       <div class="ride-subrow">
-        <button class="ride-link" aria-pressed={show} onClick={() => {
-          setShow(!show)
-          save({ ...s, hints: !show })
-        }}>{show ? 'Hide English' : 'Show English'}</button>
+        <button class="ride-link" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Hide English' : 'Show English'}</button>
         <small>Generated pronunciation</small>
       </div>
     </> : <>
       <p class="ride-quote">“{resident ? reunion : s.done.includes(id) ? 'Listen. Your broadcast is coming through now.' : story?.task.reply}”</p>
-      <button class={offer ? 'ride-link' : 'ride-primary'} onClick={guide}>
+      {!offer && <button class="ride-primary" onClick={guide}>
         {story ? 'Continue' : lastStop ? 'Try a radio relay' : 'Find another stop'} <Symbol name="arrow" />
-      </button>
+      </button>}
     </>}
-    {resident && offer && <section class="ride-entry">
+    {resident && offer && !feedback && <section class="ride-entry">
       <div class="ride-eyebrow">{offer.place} · Bond {bond}</div>
-      <h3>{offer.activity}</h3>
+      <h3 ref={prompt} tabIndex={-1}>{offer.activity}</h3>
       {canInvite(s, resident) ? <>
         <p class="ride-note">Choose once for this outing. {name}’s pin will move to {offer.place}.</p>
         {bond < dateBond && <p class="ride-note">Practice first to unlock a date at bond {dateBond}.</p>}
@@ -233,6 +239,7 @@ export function Talk({ s, id, save, close, guide, react }: SceneProps & {
           </button>
         </div>
       </> : <p class="ride-note">Practice to reach bond {friendBond} for an outing with a friend or {dateBond} for a date.</p>}
+      <button class="ride-link" onClick={guide}>Find another stop <Symbol name="arrow" /></button>
     </section>}
     {!!review.length && practice === undefined && <button class="ride-link" onClick={restart}>
       Practice again with {name}

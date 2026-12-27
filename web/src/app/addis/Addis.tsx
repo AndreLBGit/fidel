@@ -492,8 +492,8 @@ function Adventure({ profile, initial, revision, failed }: {
     {panel?.kind === 'map' && <MapPanel drive={drive.current} s={s} sites={sites} here={here()} current={target} go={visit} close={close} />}
     {(panel?.kind === 'journal' || panel?.kind === 'relay') &&
       <Journal s={s} close={close} save={save} go={guideTo} initial={panel.kind === 'relay' ? 'Relay' : 'Gear'} />}
-    {panel?.kind === 'help' && <HowTo close={close} sounds={sounds} readAloud={s.readAloud !== false}
-      setReadAloud={readAloud => save({ ...s, readAloud })} view={mode} setView={value => {
+    {panel?.kind === 'help' && <HowTo close={close} sounds={sounds} s={s} save={save}
+      view={mode} setView={value => {
         save({ ...s, view: value }); viewMode(value); close()
       }} reduced={reduced} setReduced={value => { save({ ...s, reducedMotion: value }); close() }} />}
     {panel?.kind === 'radio' && <Radio s={s} save={save} index={panel.index} go={guideTo} close={close}

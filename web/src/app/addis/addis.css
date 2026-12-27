@@ -378,6 +378,7 @@
 }
 .ride .ride-listen[aria-pressed=true] { background: var(--ride-gold); }
 .ride .ride-listen small { max-width: 85px; color: #813223; padding: 0 4px 6px; font-size: 12px; }
+.ride-actions + .ride-said, .ride-final + .ride-said { margin-top: 14px; }
 .ride-phrases .ride-speaker h3 { margin: 3px 0; }
 .ride-phrases .ride-said { margin-top: 18px; }
 .ride-phrases .ride-meaning { margin: 12px 0 0; }
@@ -603,6 +604,8 @@
     max-height: calc(63dvh - env(safe-area-inset-bottom));
     border-radius: 20px;
   }
+}
+@media (max-width: 759px), (max-height: 485px) {
   .ride[data-speaking] .ride-sheet { padding: 15px 16px 20px; }
   .ride[data-speaking] .ride-speaker img { width: 46px; height: 46px; }
   .ride[data-speaking] .ride-speaker { gap: 9px; }
@@ -628,6 +631,8 @@
   .ride[data-speaking] .ride-listen { margin: 4px 8px; }
   .ride[data-speaking] .ride-speaker img { width: 41px; height: 41px; }
   .ride[data-speaking] .ride-eyebrow { margin: 0; }
+  .ride[data-speaking] .ride-changes { gap: 4px; }
+  .ride[data-speaking] .ride-changes > span { font-size: 12px; padding: 6px; }
 }
 @media (max-height: 620px) and (orientation: portrait) {
   .ride[data-speaking] .ride-panel { max-height: calc(66dvh - env(safe-area-inset-bottom)); }

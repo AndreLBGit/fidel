@@ -257,11 +257,12 @@ function OfflineAudio() {
   </div>
 }
 
-export function HowTo({ close, sounds, readAloud, setReadAloud, view, setView, reduced, setReduced }: Close & {
-  readAloud: boolean; setReadAloud: (value: boolean) => void
+export function HowTo({ close, sounds, s, save, view, setView, reduced, setReduced }: Close & {
+  s: Journey; save: (state: Journey) => void
   sounds: ReturnType<typeof useRideSounds>
   view: ViewMode; setView: (next: ViewMode) => void; reduced: boolean; setReduced: (value: boolean) => void
 }) {
+  const readAloud = s.readAloud !== false
   return <Panel label="How to play" close={close}>
     <div class="ride-eyebrow">Echoes of Addis</div>
     <h2>How to play</h2>
@@ -285,8 +286,11 @@ export function HowTo({ close, sounds, readAloud, setReadAloud, view, setView, r
       <button class="ride-secondary" aria-pressed={sounds.state === 'on'} onClick={sounds.toggle}>
         <Symbol name="speaker" /> Ride sounds {sounds.state === 'loading' ? 'loading…' : sounds.state === 'on' ? 'on' : 'off'}
       </button>
-      <button class="ride-secondary" aria-pressed={readAloud} onClick={() => setReadAloud(!readAloud)}>
+      <button class="ride-secondary" aria-pressed={readAloud} onClick={() => save({ ...s, readAloud: !readAloud })}>
         Read replies aloud {readAloud ? 'on' : 'off'}
+      </button>
+      <button class="ride-secondary" aria-pressed={s.hints} onClick={() => save({ ...s, hints: !s.hints })}>
+        Street translations {s.hints ? 'on' : 'off'}
       </button>
     </div>
     {sounds.state === 'unavailable' && <p role="status">Ride sounds unavailable. You can keep playing.</p>}
