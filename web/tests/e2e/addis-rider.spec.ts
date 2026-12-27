@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
-test('choose a rider, turn the preview and keep the look after a reload', async ({ page }, info) => {
+test('choose a rider, turn the preview and keep the look after a reload', { tag: '@webgl' }, async ({ page }, info) => {
   const dir = process.env.FIDEL_ADDIS_SHOTS
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const errors: string[] = []
@@ -23,7 +23,7 @@ test('choose a rider, turn the preview and keep the look after a reload', async 
   const looks = page.getByRole('group', { name: 'Rider style' }).getByRole('button')
   await expect(looks).toHaveCount(8)
   const mirror = page.getByRole('slider', { name: 'Turn rider' })
-  if (await button('Photo mode').count()) await expect(mirror).toBeVisible()
+  await expect(mirror).toBeVisible()
   for (const look of ['Fade', 'Coils', 'Headscarf', 'Braids']) {
     await button(look).click()
     await expect(button(look)).toHaveAttribute('aria-pressed', 'true')
@@ -32,12 +32,10 @@ test('choose a rider, turn the preview and keep the look after a reload', async 
   await button('Teal jacket').click()
   const greeting = page.getByRole('button', { name: /Welcome · feminine/ })
   await greeting.click()
-  if (await mirror.isVisible()) {
-    await mirror.focus()
-    await mirror.press('End')
-    await expect(mirror).toHaveValue('180')
-    await capture('turned')
-  }
+  await mirror.focus()
+  await mirror.press('End')
+  await expect(mirror).toHaveValue('180')
+  await capture('turned')
   await button('Back to gear').click()
   await button('Close').click()
   await page.reload()
@@ -47,10 +45,8 @@ test('choose a rider, turn the preview and keep the look after a reload', async 
   await expect(greeting).toHaveAttribute('aria-pressed', 'true')
   await button('Close').click()
   await capture('restored-look')
-  if (await button('Photo mode').count()) {
-    await button('Photo mode').click()
-    await button('Selfie').click()
-    await capture('rider')
-  }
+  await button('Photo mode').click()
+  await button('Selfie').click()
+  await capture('rider')
   expect(errors).toEqual([])
 })

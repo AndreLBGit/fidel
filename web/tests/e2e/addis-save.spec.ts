@@ -21,7 +21,7 @@ async function guestSave(page: Page, insert?: unknown) {
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
 
-test('switching to street view stays at Nahom’s counter when the street model has a wall there', async ({ page }) => {
+test('switching to street view stays at Nahom’s counter when the street model has a wall there', { tag: '@webgl' }, async ({ page }) => {
   const pose = { x: -11.7, z: 19.5, heading: 1 }
   const state = { ...begin(), pose, follow: 'nahom', view: 'atlas' }
   await openApp(page)
@@ -124,7 +124,7 @@ test('showing English on one reply leaves the street caption preference alone', 
   await expect.poll(() => guestSave(page)).toMatchObject({ state: { hints: true } })
 })
 
-test('keeps the chosen view and reduced motion after a reload and return from Fidel', async ({ page }) => {
+test('keeps the chosen view and reduced motion after a reload and return from Fidel', { tag: '@webgl' }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('./#/addis')
   const how = button(page, 'How to play')

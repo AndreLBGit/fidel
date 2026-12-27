@@ -1,7 +1,5 @@
 name: Web
 
-# Builds the browser version from web/ (reading content from curriculum/)
-# and deploys it to GitHub Pages. Pull requests run the checks without deploying.
 on:
   push:
     branches: [main]
@@ -12,51 +10,25 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  VITE_FIDEL_OFFICIAL: ${{ github.repository == 'samuelkahessay/fidel' }}
+  FIDEL_BASE: /${{ github.event.repository.name }}/
+  FIDEL_SITE_URL: https://${{ github.repository_owner }}.github.io
 
 defaults:
   run:
     working-directory: web
 
 jobs:
-  test:
-    name: Typecheck, unit and end-to-end tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - run: npm ci
-      - run: npm run typecheck
-      - name: Golden fixtures (shared with the iOS tests)
-        run: npm test
-      - run: npx playwright install --with-deps chromium webkit
-      - name: Playwright against the production build
-        run: npx playwright test
-        env:
-          VITE_FIDEL_OFFICIAL: ${{ github.repository == 'samuelkahessay/fidel' }}
-          FIDEL_BASE: /${{ github.event.repository.name }}/
-          FIDEL_SITE_URL: https://${{ github.repository_owner }}.github.io
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: playwright-report
-          path: web/test-results
-          retention-days: 7
-
   build:
-    name: Build for Pages
-    needs: test
-    if: github.event_name != 'pull_request'
+    name: Units, typecheck and Pages build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -65,24 +37,77 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - name: Build with the project-site base path
+      - name: Golden fixtures and unit tests
+        run: npm test
+      - name: Typecheck and build with the project-site base path
         run: npm run build
-        env:
-          VITE_FIDEL_OFFICIAL: ${{ github.repository == 'samuelkahessay/fidel' }}
-          FIDEL_BASE: /${{ github.event.repository.name }}/
-          FIDEL_SITE_URL: https://${{ github.repository_owner }}.github.io
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist
+          retention-days: 7
+
+  e2e:
+    name: E2E (${{ matrix.project.name }}, ${{ matrix.suite }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - name: mobile-chromium
+            browser: chromium
+          - name: mobile-webkit
+            browser: webkit
+          - name: desktop-chromium
+            browser: chromium
+        suite: [learning, journeys, street]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/pages
+      - name: Unpack Pages build artifact
+        run: |
+          mkdir dist
+          tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C dist
+          test -f dist/index.html && test -f dist/content.json
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps ${{ matrix.project.browser }}
+      - name: Playwright against the shared Pages build
+        timeout-minutes: 17
+        run: npx playwright test --project="${{ matrix.project.name }}"
+        env:
+          FIDEL_E2E_PREBUILT: '1'
+          FIDEL_E2E_SUITE: ${{ matrix.suite }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results-${{ matrix.project.name }}-${{ matrix.suite }}
+          path: web/test-results
+          retention-days: 7
+          if-no-files-found: ignore
 
   deploy:
     name: Deploy to GitHub Pages
-    needs: build
+    needs: [build, e2e]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/configure-pages@v5
       - id: deployment
         uses: actions/deploy-pages@v4

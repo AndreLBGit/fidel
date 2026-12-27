@@ -1,10 +1,26 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const baseURL = new URL(process.env.FIDEL_BASE ?? '/', 'http://localhost:4173').href
+const prebuilt = process.env.FIDEL_E2E_PREBUILT === '1'
+const suite = process.env.FIDEL_E2E_SUITE
+const game = ['**/addis*.spec.ts', '**/offline.spec.ts']
+const street = /@webgl/
+const suites = {
+  learning: { testIgnore: game, grepInvert: street },
+  journeys: { testMatch: game, grepInvert: street },
+  street: { grep: street, workers: 1 },
+}
+if (suite !== undefined && suite !== 'learning' && suite !== 'journeys' && suite !== 'street') {
+  throw new Error(`Unknown FIDEL_E2E_SUITE: ${suite}`)
+}
 
-/** End-to-end tests run against the production build served by `vite preview`. */
+const chromium = suite === 'journeys'
+  ? { launchOptions: { args: ['--disable-gpu', '--disable-webgl'] } }
+  : {}
+
 export default defineConfig({
   testDir: 'tests/e2e',
+  ...(suite ? suites[suite] : {}),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -12,18 +28,18 @@ export default defineConfig({
   timeout: 60_000,
   use: {
     baseURL,
-    trace: 'retain-on-failure',
+    trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
     serviceWorkers: 'block',
   },
   webServer: {
-    command: 'npm run build && npm run preview',
+    command: prebuilt ? 'npm run preview' : 'npm run build && npm run preview',
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
   },
   projects: [
-    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
+    { name: 'mobile-chromium', use: { ...devices['Pixel 7'], ...chromium } },
     { name: 'mobile-webkit', use: { ...devices['iPhone 15'] } },
-    { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'], ...chromium } },
   ],
 })
