@@ -1,6 +1,6 @@
 import { CanvasTexture, PerspectiveCamera, SRGBColorSpace, Sprite, SpriteMaterial, Vector3 } from 'three'
 import { requireContent } from '../store'
-import type { Spot } from './navigation'
+import { distance, streetLines, type Point } from './stories'
 import type { Gesture } from './people'
 
 export function gestureFor(bond: number): Gesture['kind'] {
@@ -43,11 +43,12 @@ export function makeGreeting() {
     pen.fillText(words.amharic, 256, 89, 441)
     pen.fillStyle = '#13665e'
     pen.font = '600 40px system-ui, sans-serif'
-    pen.fillText(hints ? name + ' · ' + words.english : name, 256, 145, 446)
+    const caption = name ? (hints ? name + ' · ' + words.english : name) : (hints ? words.english : words.transliteration)
+    pen.fillText(caption, 256, 145, 446)
     texture.needsUpdate = true
   }
 
-  function show(camera: PerspectiveCamera, site: Spot, kind: Gesture['kind'], hints: boolean, width: number, height: number, preferred = 1) {
+  function show(camera: PerspectiveCamera, site: Point, id: number, hints: boolean, width: number, height: number, name = '') {
     balloon.position.set(site.x, 2.04, site.z)
     camera.updateMatrixWorld()
     projected.copy(balloon.position).applyMatrix4(camera.matrixWorldInverse)
@@ -57,10 +58,43 @@ export function makeGreeting() {
     const pixels = Math.min(182, Math.max(136, width * .39), height * .32)
     projected.applyMatrix4(camera.projectionMatrix)
     if ((1 - Math.abs(projected.x)) * width < pixels || projected.y > .40) return false
+    if (!name && (projected.y < -.08 || Math.abs(projected.x) < .14)) return false
     balloon.scale.set(pixels * scale, pixels * scale * card.height / card.width, 1)
-    paint(site.name, kind === 'welcome' ? preferred : kind === 'nod' ? 4 : 1, hints)
+    paint(name, id, hints)
     balloon.visible = true
     return true
   }
-  return { balloon, show }
+  let lastLine = 0
+  let next = 0
+  let speaker: Point | undefined
+  let started = 0
+  function overhear(camera: PerspectiveCamera, walkers: readonly (Point | undefined)[], at: Point,
+    places: Point[], done: string[], hints: boolean, width: number, height: number, time: number) {
+    camera.updateMatrixWorld()
+    for (const site of places) {
+      if (distance(at, site) > 14) continue
+      projected.set(site.x, 2.2, site.z).project(camera)
+      if (projected.z < 1 && Math.abs(projected.x) < 1) return
+    }
+    if (speaker) {
+      if (time - started < 3.5 && walkers.includes(speaker) && distance(at, speaker) < 21 &&
+        show(camera, speaker, lastLine, hints, width, height)) return
+      speaker = undefined
+      next = time + 6
+    }
+    if (time < next) return
+    next = time + .5
+    const lines = streetLines(done, at)
+    if (!lines.length) return
+    const phrase = lines[(lines.indexOf(lastLine) + 1) % lines.length]!
+    for (const walker of walkers) {
+      if (!walker || distance(at, walker) > 18) continue
+      if (!show(camera, walker, phrase, hints, width, height)) continue
+      speaker = walker
+      started = time
+      lastLine = phrase
+      break
+    }
+  }
+  return { balloon, show, overhear }
 }

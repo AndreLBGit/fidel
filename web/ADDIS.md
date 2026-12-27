@@ -24,6 +24,8 @@ Choose **Guide me** to follow a route automatically. Steer to take over. In pres
 
 Tap a speaker to hear a generated pronunciation before answering. Your rider reads the selected phrase aloud. You can switch this off in **How to play**. Your first conversation starts with English translations. Later questions give a short language cue. **Show English** reveals the meanings for that question. Each new correct reply awards 12 game XP and 2 Fidel XP. A miss costs up to 3 game XP and can weaken the relationship. A successful reply strengthens it. After a conversation, practice with any resident or historical guide to rebuild trust. Practice changes your bond and leaves both XP totals alone.
 
+Slow down in street view to see passersby use phrases you’ve learned. Some depend on the neighborhood. Look for prices near Almaz or an order for coffee near Lily.
+
 Visit Hana and Dawit again to arrange a second meeting. At three bond points you can go as friends. At five, you can choose a date instead. Practice before choosing if you want to raise your bond. The choice lasts for that outing. The map follows them to the new meeting place.
 
 For a repeatable listening mission, open **Rider journal → Relay**. Visit three people and match each recording to its English label. Use **Read Amharic** for silent play. A correct run earns 16 game XP. Each miss costs up to 2 game XP. Pause the relay to save your place. Relays leave your course XP and relationships unchanged.

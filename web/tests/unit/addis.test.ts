@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { afterReply, dropOff, markers, nextStop, objective } from '../../src/app/addis/navigation'
 import { buildContent } from '../../plugins/content'
-import { allMemories, gondar, residents, memories, signOff } from '../../src/app/addis/stories'
+import { allMemories, gondar, residents, memories, signOff, streetLines } from '../../src/app/addis/stories'
 import { answer, begin, chooseRide, enter, finishMemory, invite, leave, meetup, pendingOuting, practiceTasks, question, readyToBroadcast, rehearse, relationship, upgrade } from '../../src/app/addis/journey'
 
 describe('A ride through Addis', () => {
+  it('lets passersby repeat learned phrases and keeps market prices near Almaz', () => {
+    const market = residents.find(r => r.id === 'almaz')!
+    expect(streetLines([], market)).toEqual([])
+    const done = ['price', 'coffee-date', 'sign-off', 'hospitality']
+    expect(streetLines(done, market)).toEqual([74, 194])
+    expect(streetLines(done, residents[0]!)).toEqual([74])
+  })
+
   it('can lose game XP, recover, and become a friend without farming a greeting', () => {
     const rider = begin()
     const first = residents[0]!

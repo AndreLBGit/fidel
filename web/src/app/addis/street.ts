@@ -272,7 +272,8 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
             glow.position.y -= blend
           }
           member.greetAt ??= time
-          if (!shot && !lens && greeting.show(camera, site, kind, s.hints, w, h, s.greeting)) speaking = site.id
+          const phrase = kind === 'welcome' ? s.greeting ?? 1 : kind === 'nod' ? 4 : 1
+          if (!shot && !lens && greeting.show(camera, site, phrase, s.hints, w, h, site.name)) speaking = site.id
         }
         const gesture = reduced || member.greetAt === null ? undefined : { kind, elapsed: time - member.greetAt }
         actor.animate(reduced ? 0 : time + site.x, 0, 0, gesture)
@@ -327,6 +328,9 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
       })
       traffic?.animate(t, body, camera.position)
       train?.animate(t)
+      if (walkers && !shot && !lens && !reduced && !speaking && s.done.length && !s.relay?.active && Math.abs(body.speed) <= 8) {
+        greeting.overhear(camera, walkers, body, places, s.done, s.hints, w, h, time)
+      }
       past?.animate(reduced ? 0 : time + (replay ?? 0), s.done.includes(era), replay ?? (reduced && s.done.includes(era) ? 5 : undefined))
       renderer.render(scene, camera)
     },

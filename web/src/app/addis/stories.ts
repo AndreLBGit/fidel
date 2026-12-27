@@ -312,6 +312,20 @@ export const allMemories = [...memories, gondar]
 
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 export const flashback = (era: Past) => allMemories.find(m => m.id === era)!
+const greetings = new Set(['hello', 'formal', 'coffee-date', 'meet', 'thanks', 'beautiful'])
+const localLines = new Set(['stop', 'fare', 'price', 'deal', 'object', 'order', 'taste'])
+
+export function streetLines(done: string[], at: Point) {
+  const phrases: number[] = []
+  for (const person of residents) {
+    const local = distance(person, at) < 72
+    for (const task of person.tasks) {
+      if (done.includes(task.id) && (greetings.has(task.id) || (local && localLines.has(task.id)))) phrases.push(task.answer)
+    }
+  }
+  return phrases
+}
+
 export const signOff: Task = {
   id: 'sign-off', goal: 'Promise the listeners you’ll meet again',
   line: 'The red light is on. All of Addis just heard the news from Adwa, the charter at Africa Hall and the last stone in Aksum. The final words are yours.',
