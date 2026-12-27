@@ -19,7 +19,7 @@ async function guide(page: Page, place: string) {
 const journal = (page: Page) => page.getByRole('button', { name: /Rider journal/ })
 const close = (page: Page) => page.getByRole('button', { name: 'Close', exact: true }).click()
 
-test('start in Today, hear and correct a greeting, leave and resume the ride', async ({ page }) => {
+test('start in Today, hear and correct a greeting, leave and resume the ride', { tag: '@smoke' }, async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await openApp(page)

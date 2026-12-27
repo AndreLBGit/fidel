@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { openApp, totalXP } from './helpers'
 
-test('the root opens straight into a lesson recommendation', async ({ page }) => {
+test('the root opens straight into a lesson recommendation', { tag: '@smoke' }, async ({ page }) => {
   await page.goto('./')
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Greetings & Introductions' })).toBeVisible()
@@ -56,7 +56,7 @@ test('Learn shows eight open lessons in themed sections with mastery rings', asy
   await expect(page.getByRole('img', { name: /New, 0% learned/ }).first()).toBeVisible()
 })
 
-test('completing a lesson awards XP, credits characters and marks it completed', async ({ page }) => {
+test('completing a lesson awards XP, credits characters and marks it completed', { tag: '@smoke' }, async ({ page }) => {
   await openApp(page, 'lesson/1')
   for (const tab of ['Vocabulary', 'Phrases', 'Culture', 'Patterns']) {
     await page.getByRole('tab', { name: tab }).click()

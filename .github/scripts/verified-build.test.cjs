@@ -30,10 +30,11 @@ const goodRun = {
   html_url: RUN_URL,
 }
 const job = (name, conclusion = 'success', status = 'completed') => ({ name, conclusion, status })
+const [firstShard, ...remainingShards] = browserJobs.map(({ name }) => job(name))
 const goodJobs = [
-  job('Unit tests and typecheck'),
-  job('Build Pages'),
-  ...browserJobs.map(({ name }) => job(name)),
+  job('CI'),
+  firstShard,
+  ...remainingShards,
   job('Deploy to GitHub Pages', 'skipped'),
 ]
 
@@ -135,12 +136,12 @@ const rejected = {
   'another target': { pulls: [{ ...mergedPR, base: { ref: 'dev', sha: BASE_SHA } }] },
   'different pull request head': run({ head_sha: OTHER_TREE }),
   'different head tree': { tree: OTHER_TREE },
-  'no browser jobs': { jobs: [job('Build Pages')] },
-  'missing shard': { jobs: goodJobs.slice(3) },
-  'duplicate shard': { jobs: [goodJobs[3], ...goodJobs.slice(3)] },
-  'one skipped browser job': { jobs: [job(goodJobs[2].name, 'skipped'), ...goodJobs.slice(3)] },
-  'one failed browser job': { jobs: [job(goodJobs[2].name, 'failure'), ...goodJobs.slice(3)] },
-  'one unfinished browser job': { jobs: [job(goodJobs[2].name, null, 'in_progress'), ...goodJobs.slice(3)] },
+  'only the CI smoke checks ran': { jobs: [job('CI'), job('e2e', 'skipped')] },
+  'missing shard': { jobs: remainingShards },
+  'duplicate shard': { jobs: [remainingShards[0], ...remainingShards] },
+  'one skipped browser job': { jobs: [job(firstShard.name, 'skipped'), ...remainingShards] },
+  'one failed browser job': { jobs: [job(firstShard.name, 'failure'), ...remainingShards] },
+  'one unfinished browser job': { jobs: [job(firstShard.name, null, 'in_progress'), ...remainingShards] },
 }
 for (const [name, scenario] of Object.entries(rejected)) {
   test(`rejects: ${name}`, async () => {
