@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'preact/hooks'
+import { useState } from 'preact/hooks'
 import type { SentenceExercise } from '../../../content/types'
 import { wordClip } from '../../audio'
-import { actions, requireContent } from '../../store'
+import { usePracticeRound } from '../../practiceRound'
+import { requireContent } from '../../store'
 import { Bar, PlayButton, Result, shuffle, TopBar } from '../../ui'
 
 interface Tile { key: string; text: string; translit?: string }
@@ -18,39 +19,38 @@ const norm = (s: string) => s.trim().toLowerCase()
 
 export function WordOrder() {
   const content = requireContent()
-  const [round, setRound] = useState(0)
-  const questions = useMemo(() => shuffle(content.sentenceExercises).slice(0, 8).map((e, i) => makeQuestion(e, i % 2 === 0)), [round])
-  const [index, setIndex] = useState(0)
+  const round = usePracticeRound(
+    () => shuffle(content.sentenceExercises).slice(0, 8).map((e, i) => makeQuestion(e, i % 2 === 0)),
+  )
   const [placed, setPlaced] = useState<Tile[]>([])
-  const [score, setScore] = useState(0)
   const [checked, setChecked] = useState<boolean | null>(null)
 
-  const restart = () => { setRound(round + 1); setIndex(0); setPlaced([]); setScore(0); setChecked(null) }
-  if (index >= questions.length) {
+  const restart = () => { round.restart(); setPlaced([]); setChecked(null) }
+  const q = round.current
+  if (!q) {
     return (
       <div class="stack">
         <TopBar title="Word Order" />
-        <Result title="Sentences built" detail={`${score} of ${questions.length} correct`} xp={score * 10} onAgain={restart} />
+        <Result title="Sentences built" detail={`${round.score} of ${round.total} correct`} xp={round.xp} onAgain={restart} />
       </div>
     )
   }
-  const q = questions[index]!
   const bank = q.bank.filter((t) => !placed.includes(t))
   const check = () => {
     const ok = placed.map((t) => norm(t.text)).join(' ') === q.answer.map(norm).join(' ')
     setChecked(ok)
-    if (ok) setScore(score + 1)
+    round.record(ok)
   }
   const next = () => {
-    if (index === questions.length - 1 && score > 0) actions.addXP(score * 10)
-    setIndex(index + 1); setPlaced([]); setChecked(null)
+    round.advance()
+    setPlaced([]); setChecked(null)
   }
   const tileStyle = q.toAmharic ? undefined : { fontFamily: 'var(--font)', fontSize: 16 }
 
   return (
     <div class="stack">
-      <TopBar title="Word Order"><span class="chip">{index + 1}/{questions.length}</span></TopBar>
-      <Bar value={index / questions.length} label="Progress" />
+      <TopBar title="Word Order"><span class="chip">{round.index + 1}/{round.total}</span></TopBar>
+      <Bar value={round.progress} label="Progress" />
       <div class="card stack">
         <p class="muted" style={{ margin: 0 }}>{q.toAmharic ? 'Translate into Amharic' : 'Translate into English'}</p>
         {q.toAmharic ? (
@@ -81,7 +81,7 @@ export function WordOrder() {
           <div class={`feedback ${checked ? 'good' : 'bad'}`} role="status">
             {checked ? 'Correct!' : 'Correct answer:'} <span lang={q.toAmharic ? 'am' : undefined}>{q.toAmharic ? q.exercise.amharic : q.exercise.english}</span>
           </div>
-          <button class="btn primary block" onClick={next}>{index === questions.length - 1 ? 'See results' : 'Next'}</button>
+          <button class="btn primary block" onClick={next}>{round.isLast ? 'See results' : 'Next'}</button>
         </>
       )}
     </div>
