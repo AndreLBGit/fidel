@@ -6,7 +6,7 @@ import {
   question, rehearse, relationship, type Invitation, type Journey, type Outcome,
 } from './journey'
 import { afterReply, nextStop } from './navigation'
-import { allMemories, contact, flashback, memories, signOff, type Memory } from './stories'
+import { allMemories, contact, flashback, memories, signOff, type Memory, type learnedReplies } from './stories'
 import { Panel, SaveState, Symbol } from './ui'
 import { portrait } from './art'
 
@@ -16,19 +16,60 @@ interface SceneProps {
   save: (state: Journey, reward?: number) => void
 }
 
-function Listen({ id }: { id: number }) {
+function Listen({ id, rate = 1 }: { id: number; rate?: number }) {
   const [failed, setFailed] = useState(false)
   const active = playing.value === 'phrase:' + id
   return <button class="ride-listen" aria-label="Generated pronunciation" aria-pressed={active}
     onClick={async () => {
       if (active) { stop(); return }
       setFailed(false)
-      const result = await playContent('phrase', String(id))
+      const result = await playContent('phrase', String(id), rate)
       if (result === 'failed') setFailed(true)
     }}>
     <Symbol name={active ? 'stop' : 'speaker'} />
     {failed && <small role="status">Audio unavailable</small>}
   </button>
+}
+
+export function Phrasebook({ cards }: { cards: ReturnType<typeof learnedReplies> }) {
+  const [index, setIndex] = useState(0)
+  const [revealed, reveal] = useState(false)
+  const [slow, slowDown] = useState(false)
+  const { task, speaker, name } = cards[index]!
+  const phrase = requireContent().phrases.find(p => p.id === task.answer)!
+  useEffect(() => () => stop(), [])
+  function turn(step: number) {
+    stop()
+    reveal(false)
+    setIndex((index + step + cards.length) % cards.length)
+  }
+  return <section class="ride-phrases" aria-label="My phrases">
+    <div aria-live="polite">
+      <div class="ride-speaker">
+        <img width="56" height="56" alt="" src={portrait(speaker)} />
+        <div><div class="ride-eyebrow">With {name} · {index + 1} of {cards.length}</div>
+          <h3>{task.goal}</h3></div>
+      </div>
+      <div class="ride-said">
+        <span><strong lang="am">{phrase.amharic}</strong><small>{phrase.transliteration}</small></span>
+        <Listen key={task.id} id={phrase.id} rate={slow ? .75 : 1} />
+      </div>
+      {revealed && <div class="ride-meaning"><b>{phrase.english}</b><p>{task.tip}</p></div>}
+    </div>
+    <div class="ride-subrow">
+      <small>Generated pronunciation</small>
+      <button class="ride-link" aria-pressed={slow} onClick={() => { stop(); slowDown(!slow) }}>
+        {slow ? '0.75× · Slow' : '1× · Normal'}
+      </button>
+    </div>
+    <button class="ride-primary" aria-expanded={revealed} onClick={() => reveal(!revealed)}>
+      {revealed ? 'Hide meaning' : 'Check meaning'}
+    </button>
+    {cards.length > 1 && <div class="ride-actions">
+      <button class="ride-secondary" onClick={() => turn(-1)}>Previous phrase</button>
+      <button class="ride-secondary" onClick={() => turn(1)}>Next phrase</button>
+    </div>}
+  </section>
 }
 
 function Changes({ result }: { result: Outcome }) {

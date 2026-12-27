@@ -5,11 +5,11 @@ import { RelayOffer } from './Radio'
 import { currentTape } from './relay'
 import { Appearance, Jackets } from './Appearance'
 import { broadcasts, chooseRide, firstOpen, gear, level, meetup, pendingOuting, readyToBroadcast, relationship, restored, upgrade, type Journey } from './journey'
-import { contact, distance, gamePhrases, memories, residents, signOff, type Point } from './stories'
+import { contact, distance, gamePhrases, learnedReplies, memories, residents, signOff, type Point } from './stories'
 import { mapPins } from './pins'
 import { streets, type Spot } from './navigation'
 import { Panel, Pin, SaveState, Symbol } from './ui'
-import { Source } from './Conversations'
+import { Phrasebook, Source } from './Conversations'
 import { portrait } from './art'
 import type { useRideSounds } from './sounds'
 import type { ViewMode } from './view'
@@ -137,11 +137,16 @@ export function Journal({ s, close, save, go, initial }: Close & {
   initial: 'Gear' | 'Relay'
   s: Journey; save: (state: Journey) => void; go: (id: string) => void
 }) {
-  const [page, setPage] = useState<'Gear' | 'People' | 'Archive' | 'Rider' | 'Relay'>(initial)
+  const [page, setPage] = useState<'Gear' | 'People' | 'Archive' | 'Rider' | 'Relay' | 'Phrases'>(initial)
+  const phrases = learnedReplies(s.done)
   const saving = useContext(SaveState)
   const collected = restored(s)
   const unlocked = broadcasts(s)
   const tabs = s.era === 'today' ? ['Gear', 'People', 'Archive', 'Relay'] as const : ['Gear', 'People', 'Archive'] as const
+  if (page === 'Phrases') return <Panel label="My phrases" close={close}>
+    <button class="ride-link" onClick={() => setPage('People')}><Symbol name="back" /> People</button>
+    <Phrasebook cards={phrases} />
+  </Panel>
   return <Panel label="Rider journal" close={close}>
     <div class="ride-eyebrow">Level {level(s)} · {s.earned} earned</div>
     {(saving === 'ok' || saving === 'saving') && <small role="status">
@@ -182,6 +187,9 @@ export function Journal({ s, close, save, go, initial }: Close & {
         : <p class="ride-note">Go on air with Hana to unlock evening rides.</p>)}
       <p class="ride-note">Your ride, friendships and gear stay in this browser. Lesson backups include your Fidel XP only.</p>
     </> : page === 'People' ? <>
+      {phrases.length > 0 && <button class="ride-primary" onClick={() => setPage('Phrases')}>
+        My phrases · {phrases.length} <Symbol name="arrow" />
+      </button>}
       <p class="ride-note">A good reply adds two bond points. A miss costs one. Return to practice after the conversation to rebuild your bond, one point at a time. Practice leaves XP unchanged.</p>
       <div class="ride-items">{residents.map(n => {
         const amount = s.bonds[n.id] ?? 0

@@ -334,11 +334,22 @@ export const signOff: Task = {
   reply: 'And we’re off the air! Three voices, three moments. You brought them all home.',
 }
 
-export const gamePhrases = [...new Set([
-  1, 4, 75, 524, ...signOff.options,
-  ...residents.flatMap(r => r.tasks.flatMap(t => t.options).concat(r.outing?.task.options ?? [])),
-  ...allMemories.flatMap(m => m.task.options),
-])]
+const replies = [
+  ...residents.flatMap(person => {
+    const tasks = [...person.tasks]
+    if (person.outing) tasks.push(person.outing.task)
+    if (person.id === 'hana') tasks.push(signOff)
+    return tasks.map(task => ({ task, speaker: person.id, name: person.name }))
+  }),
+  ...allMemories.map(story => ({ task: story.task, speaker: story.id, name: story.voice })),
+]
+const byTask = new Map(replies.map(reply => [reply.task.id, reply]))
+
+export function learnedReplies(done: string[]) {
+  return done.flatMap(id => byTask.get(id) ?? []).reverse()
+}
+
+export const gamePhrases = [...new Set([1, 4, 75, 524, ...replies.flatMap(reply => reply.task.options)])]
 
 export const contact = (id: string) => residents.find(r => r.id === id)!
 export const pastGuide = { x: 2, z: 12 }

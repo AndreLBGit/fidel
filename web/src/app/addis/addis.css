@@ -378,6 +378,11 @@
 }
 .ride .ride-listen[aria-pressed=true] { background: var(--ride-gold); }
 .ride .ride-listen small { max-width: 85px; color: #813223; padding: 0 4px 6px; font-size: 12px; }
+.ride-phrases .ride-speaker h3 { margin: 3px 0; }
+.ride-phrases .ride-said { margin-top: 18px; }
+.ride-phrases .ride-meaning { margin: 12px 0 0; }
+.ride-phrases .ride-meaning p { font-size: 15px; margin-top: 4px; }
+.ride-phrases .ride-primary { width: 100%; }
 .ride-subrow { justify-content: space-between; flex-wrap: wrap; margin-top: 6px; }
 .ride-changes { gap: 7px; flex-wrap: wrap; }
 .ride-changes > span { display: inline-flex; align-items: center; gap: 4px; padding: 6px 9px; border-radius: 8px; font-size: 13px; font-weight: 700; }

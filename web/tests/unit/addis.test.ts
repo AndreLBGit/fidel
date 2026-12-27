@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { afterReply, dropOff, markers, nextStop, objective } from '../../src/app/addis/navigation'
 import { buildContent } from '../../plugins/content'
-import { allMemories, gondar, residents, memories, signOff, streetLines } from '../../src/app/addis/stories'
+import { allMemories, gondar, residents, memories, signOff, streetLines, learnedReplies } from '../../src/app/addis/stories'
 import { answer, begin, chooseRide, enter, finishMemory, invite, leave, meetup, pendingOuting, practiceTasks, question, readyToBroadcast, rehearse, relationship, upgrade } from '../../src/app/addis/journey'
 
 describe('A ride through Addis', () => {
+  it('collects only the replies the rider has used, starting with the most recent', () => {
+    const answers = learnedReplies(['hello', 'hall-door', 'assembly', 'alien-id', 'hana-coffee', 'sign-off', 'gondar-gates', 'mason'])
+    expect(answers.map(c => [c.name, c.task.id])).toEqual([
+      ['Abel', 'mason'], ['Hana', 'sign-off'], ['Hana', 'hana-coffee'], ['Mekdes', 'hall-door'], ['Hana', 'hello'],
+    ])
+    expect(learnedReplies([])).toEqual([])
+  })
+
   it('lets passersby repeat learned phrases and keeps market prices near Almaz', () => {
     const market = residents.find(r => r.id === 'almaz')!
     expect(streetLines([], market)).toEqual([])
@@ -175,6 +183,7 @@ describe('A ride through Addis', () => {
     expect(rehearse(fourth, gondar.id, 0, gondar.task.answer)).toMatchObject({ right: true, xp: 0, fidel: 0 })
     total++
     expect(total).toBe(31)
+    expect(learnedReplies(fourth.done)).toHaveLength(total)
     s = leave(finishMemory(fourth, gondar.correct).state)
     expect(nextStop(s, 'hana')).toBe(null)
   })
