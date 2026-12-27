@@ -332,6 +332,8 @@
 .ride-bond i { height: 6px; width: 8px; background: #e4d6c2; border-radius: 3px; }
 .ride-bond i.filled { background: #c85842; }
 .ride-quote { line-height: 1.4; }
+.ride-panel h3[tabindex="-1"]:focus { outline: none; }
+.ride-panel .ride-cue { margin: -4px 0 10px; line-height: 1.35; }
 .ride-final {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

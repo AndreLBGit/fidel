@@ -133,10 +133,11 @@ export function MapPanel({ s, sites, here, current, close, go, drive }: Close & 
   </Panel>
 }
 
-export function Journal({ s, close, save, go }: Close & {
+export function Journal({ s, close, save, go, initial }: Close & {
+  initial: 'Gear' | 'Relay'
   s: Journey; save: (state: Journey) => void; go: (id: string) => void
 }) {
-  const [page, setPage] = useState<'Gear' | 'People' | 'Archive' | 'Rider' | 'Relay'>('Gear')
+  const [page, setPage] = useState<'Gear' | 'People' | 'Archive' | 'Rider' | 'Relay'>(initial)
   const saving = useContext(SaveState)
   const collected = restored(s)
   const unlocked = broadcasts(s)
@@ -248,7 +249,8 @@ function OfflineAudio() {
   </div>
 }
 
-export function HowTo({ close, sounds, view, setView, reduced, setReduced }: Close & {
+export function HowTo({ close, sounds, readAloud, setReadAloud, view, setView, reduced, setReduced }: Close & {
+  readAloud: boolean; setReadAloud: (value: boolean) => void
   sounds: ReturnType<typeof useRideSounds>
   view: ViewMode; setView: (next: ViewMode) => void; reduced: boolean; setReduced: (value: boolean) => void
 }) {
@@ -259,7 +261,7 @@ export function HowTo({ close, sounds, view, setView, reduced, setReduced }: Clo
     <dl class="ride-keys">
       <dt>Ride</dt><dd>WASD, arrows or the thumbstick. Left and right steer. Hold Shift to speed up.</dd>
       <dt>Look</dt><dd>Drag the street view. Let go to face forward.</dd>
-      <dt>Talk</dt><dd>Press E or tap the prompt nearby. Listen before you answer.</dd>
+      <dt>Talk</dt><dd>Let go near a person. Press E or tap to talk. Use Show English for help on a reply.</dd>
       <dt>Map</dt><dd>M selects a destination. Guide me travels there. Steer to take over.</dd>
       <dt>Relay</dt><dd>Open Relay in the journal for a repeatable listening run. Match three tapes to their English labels.</dd>
       <dt>Gear</dt><dd>J opens your journal. B switches between walking and riding.</dd>
@@ -274,6 +276,9 @@ export function HowTo({ close, sounds, view, setView, reduced, setReduced }: Clo
       </button>
       <button class="ride-secondary" aria-pressed={sounds.state === 'on'} onClick={sounds.toggle}>
         <Symbol name="speaker" /> Ride sounds {sounds.state === 'loading' ? 'loading…' : sounds.state === 'on' ? 'on' : 'off'}
+      </button>
+      <button class="ride-secondary" aria-pressed={readAloud} onClick={() => setReadAloud(!readAloud)}>
+        Read replies aloud {readAloud ? 'on' : 'off'}
       </button>
     </div>
     {sounds.state === 'unavailable' && <p role="status">Ride sounds unavailable. You can keep playing.</p>}

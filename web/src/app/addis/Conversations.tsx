@@ -45,7 +45,7 @@ export function Talk({ s, id, save, close, guide, react }: SceneProps & {
 }) {
   const [feedback, setFeedback] = useState<{ result: Outcome; phrase: number; text: string; taskId: string } | null>(null)
   const [practice, setPractice] = useState<number>()
-  const [show, setShow] = useState(s.hints)
+  const [show, setShow] = useState(s.hints && !s.done.length)
   const content = requireContent()
   const story = s.era === 'today' ? null : flashback(s.era)
   const resident = s.era === 'today' ? contact(id) : null
@@ -62,15 +62,16 @@ export function Talk({ s, id, save, close, guide, react }: SceneProps & {
   const lastStop = !story && !pending && !nextStop(s, id)
   const read = (key: number) => content.phrases.find(p => p.id === key)!
   const response = useRef<HTMLHeadingElement>(null)
-  const first = useRef<HTMLButtonElement>(null)
+  const prompt = useRef<HTMLHeadingElement>(null)
   useEffect(() => () => stop(), [])
   useEffect(() => {
     if (feedback) response.current?.focus()
-    else first.current?.focus()
+    else prompt.current?.focus({ preventScroll: true })
   }, [feedback, practice])
   function select(phrase: number) {
     if (!task || feedback) return
-    stop()
+    if (s.readAloud === false) stop()
+    else void playContent('phrase', String(phrase))
     const result = practice === undefined ? answer(s, id, phrase) : rehearse(s, id, practice, phrase)
     react(result.right)
     const date = outing && task.id === outing.task.id && s.invitations?.[id] === 'date'
@@ -91,7 +92,10 @@ export function Talk({ s, id, save, close, guide, react }: SceneProps & {
 
   function advance() {
     stop()
-    if (feedback?.result.right && practice !== undefined) setPractice(more ? practice + 1 : undefined)
+    if (feedback?.result.right) {
+      setShow(false)
+      if (practice !== undefined) setPractice(more ? practice + 1 : undefined)
+    }
     setFeedback(null)
   }
   const restart = () => {
@@ -138,7 +142,7 @@ export function Talk({ s, id, save, close, guide, react }: SceneProps & {
             {!feedback.result.right ? 'Try again' : more ? 'Keep talking' : 'Finish practice'} <Symbol name="arrow" />
           </button>
           : <button class={offer ? 'ride-link' : 'ride-primary'} onClick={guide}>
-              {story ? 'Find the event' : meetAfterShow ? 'Go for coffee' : lastStop ? 'Open city map' : 'Next stop'} <Symbol name="compass" />
+              {story ? 'Find the event' : meetAfterShow ? 'Go for coffee' : lastStop ? 'Try a radio relay' : 'Next stop'} <Symbol name="compass" />
             </button>}
         <button class="ride-secondary" onClick={close}>Back to {story ? story.place : 'Addis'}</button>
       </div>
@@ -146,12 +150,13 @@ export function Talk({ s, id, save, close, guide, react }: SceneProps & {
       {practice === undefined && task.id === signOff.id && <div class="ride-eyebrow"><Symbol name="radio" /> Live from Addis · Final broadcast</div>}
       {practice !== undefined && <p class="ride-note">Practice {practice + 1} of {review.length} · Only your bond changes.</p>}
       <p class="ride-quote">“{task.line}”</p>
-      <h3>{task.goal}</h3>
+      <h3 ref={prompt} tabIndex={-1}>{task.goal}</h3>
+      {!show && practice === undefined && <p class="ride-note ride-cue">{task.tip}</p>}
       <div class="ride-answers">
-        {task.options.map((key, i) => {
+        {task.options.map(key => {
           const phrase = read(key)
           return <div class="ride-choice" key={key}>
-            <button ref={i === 0 ? first : undefined} onClick={() => select(key)}>
+            <button onClick={() => select(key)}>
               <strong lang="am">{phrase.amharic}</strong>
               <small>{phrase.transliteration}</small>
               {show && <span>{phrase.english}{task.options.some(other => other !== key && read(other).english === phrase.english)
@@ -171,7 +176,7 @@ export function Talk({ s, id, save, close, guide, react }: SceneProps & {
     </> : <>
       <p class="ride-quote">“{resident ? reunion : s.done.includes(id) ? 'Listen. Your broadcast is coming through now.' : story?.task.reply}”</p>
       <button class={offer ? 'ride-link' : 'ride-primary'} onClick={guide}>
-        {story ? 'Continue' : lastStop ? 'Open city map' : 'Find another stop'} <Symbol name="arrow" />
+        {story ? 'Continue' : lastStop ? 'Try a radio relay' : 'Find another stop'} <Symbol name="arrow" />
       </button>
     </>}
     {resident && offer && <section class="ride-entry">

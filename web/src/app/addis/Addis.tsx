@@ -18,7 +18,7 @@ import { Pin, Radar, SaveAlert, SaveState, Symbol, type SaveStatus } from './ui'
 import type { CloseUp, View, ViewMode } from './view'
 import './addis.css'
 
-type Overlay = { kind: 'map' | 'journal' | 'help' | 'event' | 'clue' | 'moment' | 'camera' } | { kind: 'tune'; era: Past } | { kind: 'talk'; id: string }
+type Overlay = { kind: 'map' | 'journal' | 'relay' | 'help' | 'event' | 'clue' | 'moment' | 'camera' } | { kind: 'tune'; era: Past } | { kind: 'talk'; id: string }
   | { kind: 'radio'; index: number; id: string }
 
 export default function Addis({ profile }: { profile: string | null }) {
@@ -209,10 +209,8 @@ function Adventure({ profile, initial, revision, failed }: {
     const focus = now.era === 'today' && panel?.kind === 'talk' ? nextStop(now, panel.id) : objective(now, allSites.current)?.id
     const site = allSites.current.find(p => p.id === focus)
     if (site) visit(site, 'guide')
-    else if (now.era === 'today') {
-      save({ ...now, follow: null })
-      show({ kind: 'map' })
-    } else close()
+    else if (now.era === 'today') show({ kind: 'relay' })
+    else close()
   }
 
   function swapRide() {
@@ -470,8 +468,10 @@ function Adventure({ profile, initial, revision, failed }: {
     </>}
     {(!panel || panel.kind === 'moment') && <SaveAlert />}
     {panel?.kind === 'map' && <MapPanel drive={drive.current} s={s} sites={sites} here={here()} current={target} go={visit} close={close} />}
-    {panel?.kind === 'journal' && <Journal s={s} close={close} save={save} go={guideTo} />}
-    {panel?.kind === 'help' && <HowTo close={close} sounds={sounds} view={mode} setView={value => {
+    {(panel?.kind === 'journal' || panel?.kind === 'relay') &&
+      <Journal s={s} close={close} save={save} go={guideTo} initial={panel.kind === 'relay' ? 'Relay' : 'Gear'} />}
+    {panel?.kind === 'help' && <HowTo close={close} sounds={sounds} readAloud={s.readAloud !== false}
+      setReadAloud={readAloud => save({ ...s, readAloud })} view={mode} setView={value => {
       checkpoint(); viewMode(value); close()
     }} reduced={reduced} setReduced={value => { checkpoint(); reduce(value); close() }} />}
     {panel?.kind === 'radio' && <Radio s={s} save={save} index={panel.index} go={guideTo} close={close}

@@ -23,6 +23,7 @@ interface Progress {
   pose: Pose
   follow: string | null
   hints: boolean
+  readAloud?: boolean
   evening?: boolean
   style?: number
   greeting?: 1 | 75 | 524
