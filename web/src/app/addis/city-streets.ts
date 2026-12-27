@@ -1,136 +1,205 @@
-import { type City, type Point, type Site } from './city-mesh'
+import { bikeLane, corridor, halfRoad, cycleRadius, islandRadius, isRoundabout, junctions, local, offset, railPoint, rivers, streetAt, streetEdges, tracks, type Road, type Track, type StreetEdge } from './city-plan'
+import { platformSigns, type Sign } from './city-atlas'
+import { platformBays } from './railway'
+import { lamps, waterways } from './city-layout'
+import type { City, Site } from './city-mesh'
 
 const ivory = 0xffefd1
 const metal = 0x354255
-export const streets = [-200, -100, 0, 100, 200]
 
-function approach(s: Site) {
-  for (const sign of [-1, 1]) {
-    const z = 29 * sign
-    for (let i = 0; i < 3; i++) {
-      const mid = sign * (15 + i * 14)
-      s.floor(2.7, mid, 5.4, 14, -0.004, 0xffffff, 'asphalt')
-      s.at(6.6, mid, 1).floor(0, 0, 14, 2.4, 0, 0xffffff, 'cycle')
-    }
-    s.floor(5.42, z, 0.13, 42, 0.004, ivory)
-    s.floor(7.76, z, 0.09, 42, 0.004, 0xd9e0bd)
-    for (const offset of [22, 44.5]) s.floor(6.6, sign * offset, 1.38, 2.5, 0.004, 0xffffff, 'bikeLane')
-    s.floor(0.13, sign * 31.5, 0.105, 37, 0.001, 0xeeb76c)
-    for (let i = 0; i < 5; i++) {
-      s.floor(5.07, sign * (16 + i * 7.4), 0.15, 3.4, 0.001, 0xf9ecd1)
-    }
+function crossing(s: Site) {
+  for (let i = 0; i < 15; i++) s.floor(i - 7, 10, .51, 2.35, .009, ivory)
+  s.floor(2.66, 12, 5.1, .29, .009, ivory)
+}
+
+function pavement(city: City, { road, start, end }: StreetEdge) {
+  const base = city.facing(road)
+  const l = road.length
+  base.floor(0, l / 2, 24.6, l + 1, -.019, 0xc9b399, 'pavers')
+  const count = Math.ceil(l / 18)
+  for (let i = 0; i < count; i++) {
+    const mid = l * (i + .5) / count
+    for (const side of [-1, 1]) base.floor(side * halfRoad / 2, mid, halfRoad, l / count, -.004, 0xffffff, 'asphalt')
   }
-  for (let i = 0; i < 16; i++) s.floor(i - 7.5, -10.2, 0.53, 2.85, 0.009, ivory)
-  s.floor(-3.95, -12.4, 7.5, 0.33, 0.009, ivory)
-  s.floor(29, -29, 42, 42, 0.012, 0xc9b399)
-  for (let i = 0; i < 4; i++) s.floor(13.25 + i * 10.5, -10.95, 10.5, 5.9, 0.017, 0xffffff, 'pavers')
-  const paving = s.at(10.95, -13.9, 1)
-  for (let i = 0; i < 3; i++) paving.floor((i + 0.5) * 36.1 / 3, 0, 36.1 / 3, 5.9, 0.017, 0xffffff, 'pavers')
-  for (const side of [s, s.at(0, 0, -1)]) {
-    const sign = side === s ? 1 : -1
-    side.floor(sign * 29, -8.16, 42, 0.31, 0.021, 0xffffff, 'curb')
-    side.floor(sign * 31, -8.98, 38, 0.41, 0.020, 0xc79650)
-    side.floor(sign * 31, -8.98, 38, 0.28, 0.021, 0xe9b768)
-    side.floor(sign * 10.25, -8.76, 2.6, 0.82, 0.022, 0xe1a74c)
-    side.floor(sign * 19, -7.42, 0.88, 0.46, 0.006, 0x283744)
-    for (let i = -2; i <= 2; i++) side.floor(sign * 19 + i * 0.15, -7.42, 0.067, 0.45, 0.008, 0x758081)
-    side.floor(sign * 34, -9.85, 1.23, 0.8, 0.021, 0x786d64)
-    side.floor(sign * 34, -9.85, 1.14, 0.71, 0.023, 0x9f9283)
-    side.floor(sign * 34, -9.85, 0.05, 0.71, 0.025, 0x786d64)
+  const near = start.paint, far = end.paint
+  const length = l - near - far
+  if (length < 1) return
+  if (start.crossing) crossing(base.at(0, near - 12))
+  if (end.crossing) crossing(base.at(0, l - far + 12, 2))
+  const mid = near + length / 2
+  for (const side of [-1, 1]) {
+    const right = base.at(0, mid, side === 1 ? 0 : 2)
+    const n = Math.ceil(length / 21)
+    for (let i = 0; i < n; i++) {
+      const z = length * ((i + .5) / n - .5)
+      right.at(bikeLane.offset, z, 1).floor(0, 0, length / n, bikeLane.width, 0, 0xffffff, 'cycle')
+      right.floor(10.19, z, 4.35, length / n, -.015, 0xffffff, 'pavers')
+      if (length / n > 9) right.floor(bikeLane.offset, z, 1.38, 2.5, .004, 0xffffff, 'bikeLane')
+    }
+    right.floor(bikeLane.offset - bikeLane.width / 2 + .02, 0, .13, length, .004, ivory)
+    right.floor(bikeLane.offset + bikeLane.width / 2 - .04, 0, .09, length, .004, 0xd9e0bd)
+    right.floor(8.16, 0, .31, length, .021, 0xffffff, 'curb')
+    right.floor(8.98, 0, .29, length, .021, 0xe9b768)
+    right.floor(.13, 0, .105, length, .001, 0xeeb76c)
+    for (let i = -length / 2 + 2; i < length / 2; i += 7.4) right.floor(5.07, i, .15, 3, .001, ivory)
   }
-  s.solid(10.64, -10.64, 0.21, 0.21, 7.5, metal)
-  s.box(10.64, 0, -10.64, 0.38, 0.7, 0.38, 0x3b4d5d)
-  s.box(9.47, 7.34, -10.64, 2.54, 0.16, 0.17, metal)
-  s.box(8.05, 7.31, -10.64, 1.37, 0.22, 0.47, 0x263143)
-  s.box(8.05, 7.25, -10.64, 1.14, 0.08, 0.36, s.city.evening ? 0xffefac : 0xffcf75, 0.85, 'light')
+}
+
+function circle(s: Site) {
+  const n = 32
+  const point = (i: number, radius: number, y: number) =>
+    [Math.sin(i * 2 * Math.PI / n) * radius, y, Math.cos(i * 2 * Math.PI / n) * radius] as const
+  for (let i = 0; i < n; i++) {
+    const ring = (inner: number, outer: number, y: number, paint: number, texture: 'asphalt' | 'cycle' | 'white' = 'white') => {
+      s.face([point(i, inner, y), point(i, outer, y), point(i + 1, outer, y), point(i + 1, inner, y)], paint, texture)
+    }
+    ring(islandRadius - .2, cycleRadius - 1.25, .002, 0xffffff, 'asphalt')
+    ring(cycleRadius - 1.25, cycleRadius - 1.07, .007, ivory)
+    ring(cycleRadius - 1.07, cycleRadius + 1.11, .005, 0xffffff, 'cycle')
+    ring(cycleRadius + 1.11, cycleRadius + 1.24, .007, ivory)
+    if (i % 2 === 0) ring(islandRadius + .61, islandRadius + .75, .009, ivory)
+    const curb = i % 2 ? 0x333844 : ivory
+    s.face([point(i, islandRadius, 0), point(i + 1, islandRadius, 0),
+      point(i + 1, islandRadius, .24), point(i, islandRadius, .24)], curb)
+    ring(islandRadius - .36, islandRadius, .24, curb)
+    ring(1.98, islandRadius - .36, .22, i % 3 ? 0x609742 : 0x81a549)
+  }
+}
+
+function lamp(s: Site) {
+  s.block(0, 0, .21, .21)
+  for (let i = 0; i < 4; i++) {
+    s.at(0, 0, i).face([[-.17, 0, .17], [.17, 0, .17], [.078, 7.5, .078], [-.078, 7.5, .078]], metal, 'white', .54)
+  }
+  s.front(-1.46, 7.34, 0, 3.12, .16, metal)
+  s.floor(-1.46, 0, 3.12, .17, 7.43, metal)
+  s.floor(-3.41, 0, 1.37, .47, 7.53, 0x263143)
+  for (const side of [-1, 1]) {
+    s.front(-3.41, 7.31, side * .235, 1.37, .22, 0x263143)
+    s.at(-3.41 + side * .685, 0, 1).front(0, 7.31, 0, .47, .22, 0x263143)
+  }
+  s.floor(-3.41, 0, 1.37, .47, 7.31, s.city.evening ? 0xffefac : 0xffcf75, 'light')
   if (s.city.evening) {
-    s.halo(8.05, 7.26, -10.64)
-    s.glow(8.05, -10.64, 7.6, 7.6, 0.37)
-    s.glow(8.05, -10.64, 3.8, 3.8, 0.22)
-  }
-  s.box(10.42, 3.7, -10.53, 0.46, 1.18, 0.34, 0x242835)
-  for (let i = 0; i < 3; i++) {
-    s.front(10.42, 3.8 + i * 0.35, -10.35, 0.25, 0.25, i === 0 ? 0x59e692 : 0x643934, i === 0 ? 'light' : 'white')
+    s.halo(-3.41, 7.26, 0)
+    s.glow(-3.41, 0, 7.6, 7.6, .37)
+    s.glow(-3.41, 0, 3.8, 3.8, .22)
   }
 }
 
-function cables(s: Site, length: number) {
-  const lower = 6.72
-  for (const height of [7.13, lower]) {
-    const node = (i: number, y: number): Point => {
-      const u = i / 6
-      return [0, height + y - 3.85 * u * (1 - u), -length * u]
-    }
-    for (let i = 0; i < 6; i++) s.face([node(i, 0), node(i + 1, 0), node(i + 1, 0.048), node(i, 0.048)], metal)
-    if (s.city.evening && height === lower) {
-      const [x, y, z] = node(3, 0)
-      s.box(x, y - 0.18, z, 0.63, 0.2, 0.63, metal)
-      s.box(x, y - 0.52, z, 0.41, 0.36, 0.41, 0xffefac, 0.82, 'light')
-      s.halo(x, y - 0.35, z)
-      s.glow(x, z, 7.6, 6.8, 0.4)
-    }
+function viaduct(city: City, track: Track) {
+  const s = city.facing(track)
+  const d = track.length, mid = d / 2
+  s.box(0, 7.14, mid, 6.5, 1.32, d + 1.55, 0xb7aa99)
+  function strip(x: number, y: number, w: number, h: number) {
+    const a = x * track.near, b = d + x * track.far
+    s.box(x, y, (a + b) / 2, w, h, b - a + .035, metal)
   }
-}
-
-function railway(city: City) {
-  for (const x of streets) {
-    const s = city.site(x, 0)
-    for (const offset of [-29, 29]) {
-      for (const z of [-11.4, 11.4]) {
-        s.solid(offset, z, 1.45, 1.55, 6.25, 0xb7ab95)
-        s.box(offset, 5.29, z, 1.96, 0.99, 1.96, 0xd0bfa7)
+  for (const side of [-1, 1]) {
+    for (const dx of [-.69, .69]) strip(side * 1.55 + dx, 8.45, .14, .14)
+    strip(side * 1.55, 13.4, .05, .09)
+    const count = Math.ceil(d)
+    let start = 0
+    for (let i = 0; i <= count; i++) {
+      const p = railPoint(track, side * 3.25, (i + .5) * d / count)
+      if (i < count && !tracks.some(other => {
+        if (other === track) return false
+        const q = local(other, p)
+        return q.x ** 2 + Math.max(-q.z, q.z - other.length, 0) ** 2 < 3.17 ** 2
+      })) continue
+      if (i > start) {
+        const a = start === 0 ? side * 3.25 * track.near : start * d / count
+        const b = i === count ? d + side * 3.25 * track.far : i * d / count
+        s.box(side * 3.25, 8.15, (a + b) / 2, .25, .86, b - a, 0xeee1c4)
+        s.box(side * 3.39, 8.31, (a + b) / 2, .13, .25, b - a, 0x44776c)
       }
-      s.box(offset, 6.13, 0, 2, 1.07, 24.9, 0x968d83)
-      s.box(offset, 6.96, 0, 2.36, 0.38, 25.2, 0xd6c5ab)
-      s.shade(offset, 0, 2, 24.9, 6)
+      start = i + 1
     }
-    s.box(0, 7.14, 0, 100, 1.32, 6.5, 0xb7aa99)
-    for (const side of [-1, 1]) {
-      s.box(0, 8.15, side * 3.25, 100, 0.86, 0.25, 0xeee1c4)
-      s.box(0, 8.31, side * 3.39, 100, 0.2, 0.13, 0x44776c)
-      s.box(0, 8.99, side * 3.25, 100, 0.09, 0.25, metal)
-      for (const dz of [-0.69, 0.69]) s.box(0, 8.45, side * 1.55 + dz, 100, 0.15, 0.14, metal)
-    }
-    for (let i = -2; i <= 2; i++) {
-      s.box(i * 20, 8.46, 0, 0.14, 5.18, 0.14, metal)
-      s.box(i * 20, 13.5, 0, 0.14, 0.13, 4.9, metal)
-    }
-    for (const z of [-1.54, 1.54]) s.box(0, 13.4, z, 100, 0.09, 0.05, metal)
   }
-  for (const side of [city.site(0, 3.48), city.site(0, -3.48, 2)]) {
-    side.box(0, 7.09, 0, 8.35, 2.07, 0.26, ivory)
-    side.front(0, 7.17, 0.14, 8.18, 1.92, 0xffffff, 'rail')
-  }
-  for (const x of [-36, -19, -2]) {
-    const car = city.site(x, 1.53)
-    car.box(0, 8.6, 0, 15.8, 0.51, 2.13, 0x263445)
-    car.box(0, 9, 0, 16.82, 2.99, 2.61, 0xf9ead4)
-    car.box(0, 9.23, 0, 16.85, 0.64, 2.67, 0x3a976c)
-    car.box(0, 11.97, 0, 16.38, 0.19, 2.57, 0x4eab75)
-    car.box(0, 12.13, 0, 8.8, 0.36, 1.78, 0x9babae)
-    for (const side of [car, car.at(0, 0, 2)]) {
-      side.front(0, 10.06, 1.32, 16.82, 1.54, 0x213447)
-      for (let i = -4; i <= 4; i++) {
-        if (Math.abs(i) === 3) side.front(i * 1.8, 9.21, 1.35, 1.42, 2.42, 0x216656)
-        side.front(i * 1.8, 10.19, 1.38, 1.3, 1.25, city.evening ? 0xffdc94 : 0x518396, 'light', 0.51)
-      }
-      side.at(0, 0, 1).front(0, 9.96, 8.44, 2.48, 1.78, 0x214261)
+  for (let at = 18; at < d - 10; at += 39) {
+    s.box(0, 8.46, at, .14, 5.18, .14, metal)
+    s.box(0, 13.5, at, 4.9, .13, .14, metal)
+    for (const dx of [-11.38, 11.38]) {
+      const p = offset(track, dx, at)
+      if (streetAt(p).distance < 11 || lamps.some(l => Math.hypot(l.x - p.x, l.z - p.z) < 2)) continue
+      s.solid(dx, at, 1.36, 1.45, 6.29, 0xb7ab95)
+      s.box(dx, 5.29, at, 1.96, .99, 1.96, 0xd0bfa7)
+      s.box(dx * .5, 6.13, at, 13, 1.07, 2, 0x968d83)
+      s.shade(dx * .5, at, 13, 2, 6)
     }
   }
 }
 
-export function roads(city: City) {
-  city.site(0, 0).floor(0, 0, 506, 506, -0.012, 0x525665)
-  for (const x of streets) for (const z of streets) {
-    for (let turn = 0; turn < 4; turn++) approach(city.site(x, z, turn))
-    if (z > -200) for (const dx of [-10.64, 10.64]) cables(city.site(x + dx, z - 10.64), 78.72)
-    if (x > -200 && z !== 0) cables(city.site(x - 10.64, z - 10.64, 1), 78.72)
+function platforms(city: City) {
+  for (const bay of platformBays) {
+    const s = city.facing(bay)
+    const accent = bay.line === 'green' ? 0x16846d : 0x28568e
+    s.box(0, 7.66, 0, 3.6, 1.34, 10.17, 0xc4c2b5)
+    s.floor(-1.38, 0, .26, 10.1, 9.03, 0xffc952)
+    s.box(1.67, 8.93, 0, .16, 1.07, 10, metal)
+    for (const z of [-3.58, 3.58]) s.box(.89, 9, z, .17, 3.45, .17, 0x35605f)
+    s.box(.15, 12.35, 0, 3.92, .25, 10.16, accent)
+    s.floor(.12, 0, 3.64, 9.99, 12.62, 0x9dc6c4)
+    s.floor(-1.25, 0, .14, 10, 12.64, bay.shared ? 0x336cc7 : ivory)
+    if (city.evening) s.box(-.81, 12.25, 0, .17, .12, 7.5, 0xffe1a2, 1, 'light')
+    if (bay.sign) {
+      const board = s.at(.85, 0, -1)
+      board.box(0, 10.69, 0, 3.96, 1.45, .12, metal)
+      const label = platformSigns[bay.index]!
+      board.front(0, 10.72, .068, 3.9, 1.39, 0xffffff, label)
+      board.at(0, 0, 2).front(0, 10.72, .068, 3.9, 1.39, 0xffffff, label)
+      s.box(.41, 9.45, 0, .57, .18, 3.5, 0xe68339)
+      for (const z of [-1.31, 1.31]) s.box(.41, 9, z, .38, .45, .2, metal)
+    }
+    s.shade(0, 0, 3.58, 10, 8, .22)
   }
-  for (const z of [110.64, 189.36]) {
-    const s = city.site(110.64, z)
-    s.box(1.52, 5.16, 0, 3.21, 0.89, 0.11, ivory)
-    s.front(1.52, 5.2, 0.061, 3.1, 0.8, 0xffffff, 'cameroon')
-    s.at(1.52, 0, 2).front(0, 5.2, 0.061, 3.1, 0.8, 0xffffff, 'bole')
+}
+
+function streetSigns(city: City) {
+  function post(road: Road, at: number, label: Sign, back: Sign = label, side = 1) {
+    const s = city.facing(road).at(side * 10.64, at, side === 1 ? 0 : 2)
+    s.solid(0, 0, .16, .16, 5.6, metal)
+    s.box(1.52, 5.16, 0, 3.21, .89, .11, ivory)
+    s.front(1.52, 5.2, .061, 3.1, .8, 0xffffff, label)
+    s.at(1.52, 0, 2).front(0, 5.2, .061, 3.1, .8, 0xffffff, back)
   }
-  railway(city)
+  const street = corridor('Cameroon Street')[0]!
+  for (const at of [14, street.length - 23]) post(street, at, 'cameroon', 'bole')
+  const avenue = corridor('Africa Avenue')
+  post(avenue[0]!, 26, 'meskel', 'africa', -1)
+  post(avenue[1]!, 28, 'africa', 'bole')
+  post(avenue[5]!, 61, 'africa', 'airport', -1)
+  post(corridor('Churchill Avenue')[1]!, 30, 'piazza', 'churchill')
+  post(corridor('Churchill Avenue')[2]!, 63, 'churchill', 'stadium', -1)
+  const king = corridor('King George VI Avenue')[0]!
+  post(king, 25, 'sidist', 'arat')
+  post(king, 83, 'arat', 'sidist', -1)
+  post(corridor('Haile Gebreselassie Avenue')[3]!, 26, 'megenagna', 'rail')
+}
+
+export function layStreets(city: City) {
+  const base = city.ground()
+  for (let x = -420; x <= 420; x += 40) for (let z = -420; z <= 420; z += 40) {
+    base.floor(x, z, 40, 40, -.046, 0xd4c2a8, 'yard')
+  }
+  for (const r of rivers) {
+    const s = city.facing(r)
+    s.floor(0, r.length / 2, 12, r.length + 2, -.039, 0x789459)
+    s.floor(0, r.length / 2, 6, r.length + 1.5, -.036, 0x609499)
+    for (const x of [-3.14, 3.14]) s.floor(x, r.length / 2, .37, r.length, -.033, 0xc1b99b)
+  }
+  city.blocks.push(...waterways)
+  for (const edge of streetEdges) pavement(city, edge)
+  for (const at of junctions) {
+    const s = city.site(at.x, at.z)
+    if (isRoundabout(at)) { circle(s); continue }
+    const count = 14
+    s.face(Array.from({ length: count }, (_, i) => {
+      const angle = i * 2 * Math.PI / count
+      return [8.18 * Math.sin(angle), -.006, 8.18 * Math.cos(angle)] as const
+    }), 0x646570)
+  }
+  for (const frame of lamps) lamp(city.facing(frame))
+  for (const line of tracks) viaduct(city, line)
+  platforms(city)
+  streetSigns(city)
 }

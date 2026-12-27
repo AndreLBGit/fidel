@@ -13,18 +13,20 @@ const stories = await build({
   entryPoints: ['src/app/addis/stories.ts'], platform: 'node', bundle: true, write: false, format: 'esm',
 })
 const source = Buffer.from(stories.outputFiles[0].contents).toString('base64')
-const { gamePhrases, residents, allMemories } = await import('data:text/javascript;base64,' + source)
+const { gamePhrases, gameClips, residents, allMemories } = await import('data:text/javascript;base64,' + source)
 const curriculum = JSON.parse(await read('dist/content.json'))
 const phrases = curriculum.phrases.filter(p => gamePhrases.includes(p.id))
 if (phrases.length !== gamePhrases.length) throw Error('Missing game phrases in the curriculum')
 
 const audio = {}
-for (const phrase of phrases) {
-  const key = 'phrase:' + phrase.id
+for (const clip of gameClips) {
+  const key = clip.kind + ':' + clip.id
   const path = curriculum.audio[key]
   if (!path) throw Error('Missing pronunciation for ' + key)
   audio[key] = await asset('audio/' + path, 'audio/mpeg')
 }
+const ambience = {}
+for (const name of ['avenue', 'market', 'park', 'rail', 'rain']) ambience[name] = await asset('addis/' + name + '.mp3', 'audio/mpeg')
 const pictures = { cover: await asset('addis/cover.webp', 'image/webp') }
 for (const { id } of [...residents, ...allMemories]) pictures[id] = await asset('addis/' + id + '.webp', 'image/webp')
 
@@ -36,12 +38,19 @@ const { outputFiles } = await build({
     'import.meta.env': JSON.stringify({ BASE_URL: '', PROD: true, DEV: false }),
     ADDIS_CONTENT: JSON.stringify({ phrases, audio, numbers: curriculum.numbers }),
     ADDIS_ART: JSON.stringify(pictures),
-    ADDIS_AMBIENCE: JSON.stringify(await asset('addis/avenue.mp3', 'audio/mpeg')),
+    ADDIS_AMBIENCE: JSON.stringify(ambience),
   },
 })
 
 const packages = ['three', 'idb', 'preact', '@preact/signals', '@preact/signals-core']
-const licenses = [await read('../LICENSE'), await read('../curriculum/OFL.txt')]
+const map = JSON.parse(await read('src/app/addis/addis-map.json'))
+const licenses = [
+  await read('../LICENSE'), await read('../curriculum/OFL.txt'),
+  [map.source, map.copyright, 'Map data under the Open Database License 1.0', map.license,
+    'Download the adapted database from City map → Map data.',
+    'Mapzen Terrain Tiles, SRTM data courtesy of the US Geological Survey.',
+    'https://registry.opendata.aws/terrain-tiles/'].join('\n'),
+]
 for (const name of packages) licenses.push(name + '\n' + await read('node_modules/' + name + '/LICENSE'))
 const inline = ext => outputFiles.find(file => file.path.endsWith(ext)).text
 const html = `<!doctype html>
@@ -76,4 +85,4 @@ ${inline('.css')}
 </html>`
 await mkdir(dirname(output), { recursive: true })
 await writeFile(output, html)
-console.log('Wrote', output, 'with', phrases.length, 'pronunciations')
+console.log('Wrote', output, 'with', gameClips.length, 'pronunciations')

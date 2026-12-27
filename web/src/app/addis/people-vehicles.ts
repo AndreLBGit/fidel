@@ -197,3 +197,32 @@ export function vehicle(g: Figure, moto: boolean) {
     },
   }
 }
+
+export function wheelchair(g: Figure) {
+  g.joint('chair')
+  g.box(0x244460, 0, .451, -.096, .48, .08, .472)
+  g.box(0x225971, 0, .697, .149, .475, .404, .062)
+  g.box(alloy, 0, .1, -.533, .362, .03, .236)
+  for (const side of sides) {
+    const x = side * .295
+    const axle: Point = [x, .318, .009]
+    g.hoop(rubber, axle, .294, .022, .024)
+    g.hoop(steel, [x + side * .052, .318, .009], .259, .011, .011)
+    g.rod(enamel, [x - side * .064, .318, .009], [x + side * .02, .318, .009], .039, 10)
+    for (let i = 0; i < 12; i++) {
+      const angle = tau * i / 12
+      g.rod(steel, axle, [x, .318 + .278 * Math.sin(angle), .009 + .278 * Math.cos(angle)], .004, 4)
+    }
+    const bar = side * .23
+    g.rod(enamel, [bar, .283, .163], [bar, .965, .163], .019)
+    g.rod(rubber, [bar, .965, .163], [bar, .981, .308], .024)
+    g.rod(enamel, [bar, .294, .163], [bar, .392, -.347], .02)
+    g.rod(steel, [bar, .4, -.29], [side * .173, .108, -.494], .017)
+    g.rod(steel, [bar, .388, -.32], [bar, .073, -.329], .018)
+    g.rod(rubber, [bar - .022, .073, -.34], [bar + .022, .073, -.34], .073, 12)
+    g.rod(steel, [bar, .424, -.205], [bar, .665, -.205], .017)
+    g.box(0x202936, bar, .661, -.052, .063, .047, .401)
+  }
+  g.rod(steel, [.224, .621, -.203], [.303, .727, -.245], .016)
+  g.oval(brass, .304, .746, -.25, .039, .029, .039)
+}

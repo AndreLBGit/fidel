@@ -1,7 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { cityLimit, islandRadius, roads, offset, roundabouts } from '../../src/app/addis/city-plan'
 import { makeAtlas } from '../../src/app/addis/atlas'
 import { answer, begin, enter, finishMemory, type Journey } from '../../src/app/addis/journey'
-import { limit, markers, move, nearby, routeTo, still, streets, walkable } from '../../src/app/addis/navigation'
+import { limit, markers, move, nearby, routeTo, still, walkable } from '../../src/app/addis/navigation'
 import { allMemories, signOff, pastEvent, pastGate, pastGuide, start } from '../../src/app/addis/stories'
 
 function surface() {
@@ -44,16 +45,20 @@ it('keeps every street and conversation open, including the first ride up the cy
   const { blocks } = makeAtlas(canvas, 'today')
   expect(blocks.length).toBeGreaterThan(0)
   for (const block of blocks) {
-    expect(walkable(block, blocks, 238)).toBe(false)
-    for (const street of streets) {
-      expect(Math.abs(street - block.x) - block.w / 2).toBeGreaterThanOrEqual(10)
-      expect(Math.abs(street - block.z) - block.d / 2).toBeGreaterThanOrEqual(10)
+    expect(walkable(block, blocks, cityLimit)).toBe(false)
+  }
+  for (const road of roads) {
+    for (const lane of [-6.6, 0, 6.6]) for (let d = 0; d < road.length; d++) {
+      const p = offset(road, lane, d)
+      if (roundabouts.some(at => Math.hypot(at.x - p.x, at.z - p.z) < islandRadius + .75)) continue
+      if (!walkable(p, blocks, cityLimit)) throw Error('Blocked ' + road.streetName)
     }
   }
+  for (const island of roundabouts) expect(walkable(island, blocks, cityLimit)).toBe(false)
   const body = still(start)
   const sites = markers(begin())
-  for (const site of sites) expect(walkable(site, blocks, 238)).toBe(true)
-  for (let i = 0; i < 115; i++) move(body, 'bike', [], 1, 0, false, 1 / 60, blocks, 238)
+  for (const site of sites) expect(walkable(site, blocks, cityLimit)).toBe(true)
+  for (let i = 0; i < 115; i++) move(body, 'bike', [], 1, 0, false, 1 / 60, blocks, cityLimit)
   expect(nearby(body, sites)?.id).toBe('hana')
 })
 

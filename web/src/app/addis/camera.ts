@@ -1,3 +1,8 @@
+import { carriage, rail, type TrainView } from './railway'
+import type { FieldStop } from './field-guide'
+import { groundAt } from './terrain'
+import { streetAt } from './city-plan'
+import { rayToBlock } from './footprints'
 import { gondarCamera } from './past-gondar'
 import { Vector3, type PerspectiveCamera } from 'three'
 import type { Lens } from './view'
@@ -6,21 +11,16 @@ import { distance, type Era, type Mode, type Point } from './stories'
 
 function cameraDistance(body: Point, sin: number, cos: number, target: number, blocks: Block[]) {
   for (const b of blocks) {
-    const dx = b.x - body.x, dz = b.z - body.z
-    const x = b.w / 2 + .22, z = b.d / 2 + .22
-    if (Math.abs(dx) > x + target || Math.abs(dz) > z + target) continue
-    const invX = 1 / (-sin || 1e-8), invZ = 1 / (cos || 1e-8)
-    const a = (dx - x) * invX, b1 = (dx + x) * invX
-    const c = (dz - z) * invZ, d = (dz + z) * invZ
-    const near = Math.max(Math.min(a, b1), Math.min(c, d))
-    const far = Math.min(Math.max(a, b1), Math.max(c, d))
-    if (near > 0 && near < far) target = Math.min(target, near)
+    const radius = (b.w + b.d) / 2 + target + .22
+    if (Math.abs(b.x - body.x) > radius || Math.abs(b.z - body.z) > radius) continue
+    const hit = rayToBlock(body, -sin, cos, b, .22)
+    if (hit > 0 && hit < target) target = hit
   }
   return Math.max(.6, target)
 }
 
 function sidewalkDistance(x: number, z: number) {
-  return Math.min(Math.abs(x - Math.round(x / 100) * 100), Math.abs(z - Math.round(z / 100) * 100))
+  return streetAt({ x, z }).distance
 }
 
 export function followCamera(camera: PerspectiveCamera, blocks: Block[], era: Era, reduced: boolean) {
@@ -74,13 +74,17 @@ export function followCamera(camera: PerspectiveCamera, blocks: Block[], era: Er
     const tilt = era === 'aksum' ? Math.max(0, Math.min(1, (8 - body.z) / 19)) * (1 - close) : 0
     const ahead = Math.max(.35, depth - lift * 1.6)
     focus.set(body.x + Math.sin(gaze) * ahead, 1.23 + tilt * 1.85 - lift * .18, body.z - Math.cos(gaze) * ahead)
+    if (era === 'today') {
+      camera.position.y += groundAt(camera.position)
+      focus.y += groundAt(focus)
+    }
     camera.lookAt(focus)
   }
 }
 
-export function speakerCamera(camera: PerspectiveCamera, body: Motion, host: Point, blocks: Block[], w: number, h: number) {
+export function speakerCamera(camera: PerspectiveCamera, body: Motion, host: Point & { chair?: boolean }, blocks: Block[], w: number, h: number) {
   const beside = w >= 760 || (w > h && h <= 545)
-  const height = beside ? 1.94 : 3.5
+  const height = host.chair ? (beside ? 1.82 : 4.35) : (beside ? 1.94 : 3.5)
   const desired = height / (2 * Math.tan(camera.fov * Math.PI / 360))
   const heading = distance(body, host) < .2 ? body.heading : angle(body, host)
   let yaw = heading
@@ -91,10 +95,53 @@ export function speakerCamera(camera: PerspectiveCamera, body: Motion, host: Poi
     if (room > span) { span = room; yaw = trial }
     if (room >= desired) break
   }
-  camera.position.set(host.x - Math.sin(yaw) * span, 1.38, host.z + Math.cos(yaw) * span)
-  camera.lookAt(host.x, 1.38, host.z)
+  const eye = host.chair ? .84 : 1.38
+  camera.position.set(host.x - Math.sin(yaw) * span, eye, host.z + Math.cos(yaw) * span)
+  camera.lookAt(host.x, eye, host.z)
   const panel = Math.min(.48 * w, 450) + 20
   camera.setViewOffset(w, h, beside ? panel * .5 : 0, beside ? 0 : h * .314, w, h)
+}
+
+export function landmarkCamera(camera: PerspectiveCamera, entry: FieldStop) {
+  const { building: b, point, height, framing } = entry
+  const base = groundAt(b)
+  const yaw = framing?.yaw ?? angle(b, point) + (framing?.lateral ?? .15)
+  const range = framing?.range ?? Math.max(distance(b, point) + 12, height * 1.16)
+  const lift = framing?.lift ?? Math.max(8, height * .82)
+  camera.position.set(b.x + Math.sin(yaw) * range, base + lift, b.z - Math.cos(yaw) * range)
+  const focus = base + height * .47
+  camera.lookAt(b.x, focus, b.z)
+  const size = Math.max(height * 1.43, Math.hypot(b.w, b.d) * 1.34)
+  const depth = Math.hypot(range, base + lift - focus)
+  camera.zoom = 2 * depth * Math.min(1, camera.aspect) * Math.tan(camera.fov * Math.PI / 360) / size
+  camera.updateProjectionMatrix()
+}
+
+export function trainCamera(camera: PerspectiveCamera, train: TrainView) {
+  const { at, direction, line, view } = train
+  const track = rail[line]
+  const front = carriage(train, 1)
+  const body = carriage(train)
+  if (view === 'above') {
+    camera.position.set(body.x, groundAt(body) + 60, body.z + 19)
+    camera.lookAt(body.x, groundAt(body) + 8.5, body.z)
+  } else if (view === 'cab') {
+    const eye = track.point(at + direction * 17, track.side)
+    const aim = track.point(at + direction * 38, track.side)
+    const dx = eye.x - front.x, dz = eye.z - front.z
+    camera.position.set(eye.x, groundAt(eye) + 11.1, eye.z)
+    if (distance(eye, aim) < 6) camera.lookAt(eye.x + dx * 3, groundAt(eye) + 10.6, eye.z + dz * 3)
+    else camera.lookAt(aim.x, groundAt(aim) + 10.4, aim.z)
+  } else {
+    const behind = track.point(at - direction * 24, track.side)
+    const reach = Math.max(distance(behind, body), 1)
+    const dx = (behind.x - body.x) / reach, dz = (behind.z - body.z) / reach
+    const wide = camera.aspect > 1
+    const x = body.x + dx * 26 + dz * (wide ? 8 : 3)
+    const z = body.z + dz * 26 - dx * (wide ? 8 : 3)
+    camera.position.set(x, groundAt({ x, z }) + (wide ? 21 : 25), z)
+    camera.lookAt(body.x, groundAt(body) + 10.8, body.z)
+  }
 }
 
 export function photoCamera(camera: PerspectiveCamera, body: Motion, blocks: Block[], lens: Lens) {

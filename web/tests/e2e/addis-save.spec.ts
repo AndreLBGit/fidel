@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
+import { corners, meeting, offset, visitingRadius } from '../../src/app/addis/city-plan'
+import { fieldStops } from '../../src/app/addis/field-guide'
 import { begin } from '../../src/app/addis/journey'
-import { openApp, totalXP } from './helpers'
+import { dropOff } from '../../src/app/addis/navigation'
+import { residents } from '../../src/app/addis/stories'
+import { content, openApp, totalXP } from './helpers'
 
 async function guestSave(page: Page, insert?: unknown) {
   return page.evaluate(record => new Promise((resolve, reject) => {
@@ -21,8 +25,8 @@ async function guestSave(page: Page, insert?: unknown) {
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
 
-test('switching to street view stays at Nahom’s counter when the street model has a wall there', { tag: '@webgl' }, async ({ page }) => {
-  const pose = { x: -11.7, z: 19.5, heading: 1 }
+test('switching to street view stays at Nahom’s corner when the street model has a lamp there', { tag: '@webgl' }, async ({ page }) => {
+  const pose = { ...offset(corners.meskel, -11.46, 19.1), heading: 1 }
   const state = { ...begin(), pose, follow: 'nahom', view: 'atlas' }
   await openApp(page)
   await guestSave(page, { revision: 'transfer', state })
@@ -145,4 +149,66 @@ test('keeps the chosen view and reduced motion after a reload and return from Fi
   await button(page, 'Try street view').click()
   await expect(scene).toHaveAttribute('data-view', 'street', { timeout: 18000 })
   await expect.poll(() => guestSave(page)).toMatchObject({ state: { view: 'street', reducedMotion: true } })
+})
+
+test('an action offered at the edge of a stop counts from where the rider is standing', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const stop = fieldStops[0]!
+  const heading = Math.atan2(stop.building.x - stop.point.x, stop.point.z - stop.building.z)
+  const back = visitingRadius + .02
+  const pose = { x: stop.point.x - Math.sin(heading) * back, z: stop.point.z + Math.cos(heading) * back, heading }
+  const state = { ...begin(), pose, mode: 'walk', follow: stop.id, view: 'atlas' }
+  await openApp(page)
+  await guestSave(page, { revision: 'edge', state })
+  await page.goto('./#/addis')
+  const scene = page.locator('.ride')
+  await expect(scene).toHaveAttribute('data-view', 'atlas', { timeout: 18000 })
+  const look = button(page, 'Look closer')
+  await expect(button(page, /Guide me to/)).toBeVisible()
+  await expect(look).toHaveCount(0)
+  await expect(async () => {
+    await page.keyboard.press('w', { delay: 20 })
+    await expect(look).toBeVisible({ timeout: 150 })
+  }).toPass({ timeout: 15000, intervals: [50] })
+  await look.click()
+  await button(page, stop.options[stop.answer]!).click()
+  await expect(page.getByRole('dialog')).toContainText('+6 game XP')
+})
+
+test('a string of tiny steps is still there after a reload', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const pose = dropOff(meeting.hana)
+  await openApp(page)
+  await guestSave(page, { revision: 'steps', state: { ...begin(), pose, mode: 'walk', follow: 'free', view: 'atlas' } })
+  await page.goto('./#/addis')
+  const scene = page.locator('.ride')
+  await expect(scene).toHaveAttribute('data-view', 'atlas', { timeout: 18000 })
+  const walked = async () => Math.hypot(Number(await scene.getAttribute('data-x')) - pose.x, Number(await scene.getAttribute('data-z')) - pose.z)
+  await expect(async () => {
+    await page.keyboard.press('w', { delay: 20 })
+    await page.waitForTimeout(60)
+    expect(await walked()).toBeGreaterThan(.4)
+  }).toPass({ timeout: 40000, intervals: [0] })
+  const x = Number(await scene.getAttribute('data-x')), z = Number(await scene.getAttribute('data-z'))
+  await expect.poll(async () => {
+    const { state } = await guestSave(page) as { state: { pose: { x: number; z: number } } }
+    return Math.hypot(state.pose.x - x, state.pose.z - z)
+  }).toBeLessThan(.15)
+})
+
+test('the last reply after a minibus trip leads to the nearest stop from there', async ({ page }) => {
+  const nahom = residents.find(r => r.id === 'nahom')!
+  const last = nahom.tasks.at(-1)!
+  const state = { ...begin(), done: nahom.tasks.slice(0, -1).map(t => t.id), pose: dropOff(meeting.hana), view: 'atlas' }
+  const { phrases } = await content(page)
+  await openApp(page)
+  await guestSave(page, { revision: 'trip', state })
+  await page.goto('./#/addis')
+  await button(page, 'City map').click({ timeout: 30000 })
+  await button(page, 'Select Nahom').click()
+  await button(page, 'Take minibus').click()
+  await button(page, 'Talk to Nahom').click()
+  await page.locator('.ride-answers').getByRole('button', { name: phrases.find(p => p.id === last.answer)!.amharic }).click()
+  await expect(page.getByRole('dialog')).toContainText(last.reply)
+  await expect.poll(() => guestSave(page)).toMatchObject({ state: { follow: 'saba' } })
 })

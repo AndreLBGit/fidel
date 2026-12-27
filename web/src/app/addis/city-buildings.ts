@@ -1,7 +1,7 @@
+import { home, type Lot } from './city-layout'
 import type { Sign } from './city-atlas'
 import type { Point, Site } from './city-mesh'
 import { shops, type Shop } from './city-windows'
-import { flowers, tree } from './city-gardens'
 
 const awnings = [0xbc462b, 0x12635d, 0xe29728, 0x2a688c, 0x963346, 0x547041]
 const paint = [0xe5a765, 0xf2dfbd, 0xd5815a, 0x92bfb3, 0xe3cba9, 0xefd299, 0xd9b1a4, 0xcecdba]
@@ -194,14 +194,41 @@ function house(s: Site, w: number, d: number, corner: boolean, modern: boolean, 
   }
 }
 
-export function shopsAndCourt(s: Site, modern: boolean) {
-  const trades = [...shops]
-  const w = 14 + s.random() * 3.6
-  const d = 14 + s.random() * 3.3
-  house(s.at(14.5 + w / 2, -14.5 - d / 2), w, d, true, modern, trades)
-  house(s.at(30.84 + w / 2, -21.25), 30.72 - w, 12.32, false, false, trades)
-  house(s.at(20.86, -30.84 - d / 2, -1), 30.72 - d, 12.49, false, modern, trades)
-  s.floor(37, -37, 15.7, 15.7, 0.019, 0x9bb069)
-  tree(s.at(36, -37), s.random() < 0.6 ? 'green' : 'jacaranda')
-  flowers(s.at(38, -30), 4.75)
+export function roadsideShop(s: Site, w: number, d: number, modern: boolean, trade?: Shop) {
+  house(s, w, d, false, modern, trade ? [trade] : [...shops])
+}
+
+export function residence(s: Site, lot: Lot) {
+  const { w, d, seed } = lot
+  const { pitched, roof, tank, floors } = home(lot)
+  const h = 3.35 + (floors - 1) * 2.83
+  const finish = paint[(seed >>> 12) % paint.length]!
+  s.solid(0, 0, w, d, h, finish)
+  const front = d / 2
+  const entrance = Math.min(8, w - 1)
+  s.front(0, .015, front + .035, entrance, 3.12, 0xffffff, 'porch')
+  s.floor(0, front + 1.48, entrance + 1.2, 3.07, -.031, 0xfaf0d9, 'pavers')
+  if (floors > 1) s.front(0, 3.5, front + .035, w - 1.27, h - 3.95, 0xfff7dd, 'windows')
+  s.at(0, 0, 2).front(0, .45, front + .035, w - 1.27, h - 1.01, 0xfff7dd, 'windows')
+  if (pitched) {
+    const width = w / 2 + .46, depth = front + .47
+    const ridge = Math.max(1, width - depth * .62), peak = h + 1.1 + d * .088
+    for (const side of [s, s.at(0, 0, 2)]) {
+      side.face([[-width, h, depth], [width, h, depth], [ridge, peak, 0], [-ridge, peak, 0]], roof, 'tin')
+      side.face([[width, h, depth], [width, h, -depth], [ridge, peak, 0]], roof, 'tin')
+      side.front(0, h - .16, depth, width * 2, .18, 0xf5e0bc)
+    }
+    if (seed % 3 !== 0) {
+      const width = entrance / 2 + .5
+      s.face([[-width, 2.74, front + 1.4], [width, 2.74, front + 1.4], [width, 3.19, front], [-width, 3.19, front]], roof, 'tin')
+      s.front(0, 2.58, front + 1.4, width * 2, .18, 0xffefd1)
+    }
+  } else {
+    s.box(0, h, 0, w + .45, .38, d + .46, roof)
+    if (tank) s.box(0, h + .38, 0, 2.1, 1.73, 2.1, 0x34414a)
+    for (const i of [-1, 1]) {
+      const wall = s.at(0, 0, i)
+      wall.front(0, .5, w / 2 + .04, d - 1.6, h - 1.12, 0xdee6dc, 'windows')
+    }
+  }
 }

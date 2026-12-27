@@ -1,0 +1,17 @@
+.ride-panel .ride-direction-clips button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 7px 12px;
+  background: #dce7d5;
+  color: #163a35;
+  border-radius: 13px;
+  font-size: 14px;
+  text-align: left;
+  width: 100%;
+  margin-top: 5px;
+}
+.ride-panel .ride-direction-clips button[aria-pressed=true] { background: #ffdb78; }
+.ride-direction-clips button b { padding-right: 6px; }
+.ride-direction-clips svg { width: 20px; height: 20px; }

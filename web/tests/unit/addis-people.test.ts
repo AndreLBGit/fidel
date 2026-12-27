@@ -326,3 +326,38 @@ describe('Addis residents', () => {
     expect(disposed).toHaveBeenCalledOnce()
   })
 })
+
+it('keeps Mahlet seated with her feet on the footplate when greeting the rider', () => {
+  const mahlet = makePerson(26, 'chair')
+  const chair = mahlet.root.getObjectByName('chair')!
+  expect(chair).toBeDefined()
+  const original = bounds(mahlet.root)
+  expect(original.min.y).toBeGreaterThan(-.015)
+  expect(original.max.y).toBeLessThan(1.52)
+  expect(original.getSize(new Vector3()).z).toBeGreaterThan(.85)
+  const right = point(mahlet.root, 'hand1')
+  mahlet.animate(1.3, 0, 0, { kind: 'wave', elapsed: 1 })
+  expect(point(mahlet.root, 'hand1').y).toBeGreaterThan(right.y + .3)
+  for (const side of [-1, 1]) {
+    const foot = relative(mahlet.root, 'foot' + side, 'chair')
+    expect(foot.y).toBeCloseTo(.199, 3)
+    expect(foot.z).toBeCloseTo(-.467, 3)
+  }
+  expect(mahlet.root.children).toHaveLength(1)
+  mahlet.dispose()
+})
+
+it('holds an umbrella in the left hand while walking and keeps the greeting hand free', () => {
+  const walker = makePerson(2, 'walk', undefined, 0, true)
+  const { root } = walker
+  for (const t of [.1, .3, .6, 1.0, 1.5, 2]) {
+    walker.animate(t, t < 1 ? 1.32 : 0, 0, { kind: 'wave', elapsed: t })
+    root.updateMatrixWorld(true)
+    expect(point(root, 'hand-1').distanceTo(point(root, 'umbrella'))).toBeLessThan(.001)
+    expect(bounds(root).max.y - point(root, 'head').y).toBeGreaterThan(.39)
+  }
+  expect(root.children).toHaveLength(1)
+  expect(makePerson(2, 'walk').root.getObjectByName('umbrella')).toBeUndefined()
+  expect(makePerson(0, 'bike', undefined, 0, true).root.getObjectByName('umbrella')).toBeUndefined()
+  walker.dispose()
+})

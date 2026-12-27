@@ -13,8 +13,8 @@ export class Frame {
   private readonly sin: number
 
   constructor(readonly pen: CanvasRenderingContext2D, readonly body: Motion, readonly time: number,
-    readonly heading: number, readonly width: number, readonly height: number) {
-    this.scale = Math.min(26, width / 35, height / 34)
+    readonly heading: number, readonly width: number, readonly height: number, zoom = 1) {
+    this.scale = Math.min(26, width / 35, height / 34) * zoom
     this.cos = Math.cos(heading)
     this.sin = Math.sin(heading)
     pen.lineCap = 'round'
@@ -46,8 +46,8 @@ export class Frame {
     this.pen.restore()
   }
 
-  upright(x: number, z: number, paint: () => void) {
-    this.local(x, z, this.heading, () => {
+  upright(x: number, z: number, paint: () => void, turn = 0) {
+    this.local(x, z, this.heading + turn, () => {
       this.pen.scale(1, 1 / tilt)
       paint()
     })

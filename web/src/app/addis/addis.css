@@ -73,6 +73,8 @@
 }
 .ride .ride-circle { width: 48px; height: 48px; flex: none; }
 .ride-location {
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin-right: auto;
   display: grid;
   line-height: 1.1;
@@ -126,7 +128,8 @@
   border-radius: 50%;
 }
 .ride-pin:not(.talk) { background: #8cedf0; }
-.ride .ride-pin.clue { background: #dfb1ff; }
+.ride .ride-pin.waypoint { background: #ff9870; }
+.ride .ride-pin.clue, .ride .ride-pin.place { background: #dfb1ff; }
 .ride .ride-pin.complete { background: #add9a7; }
 .ride .ride-pin .icon { width: 18px; height: 18px; }
 .ride .ride-radar {
@@ -438,10 +441,17 @@
   font-weight: 700;
   text-shadow: 0 1px 4px #122622;
 }
-.ride-map-place { opacity: .9; font-size: 12px; text-transform: uppercase; letter-spacing: .15em; }
-.ride-map-place.bole { right: 8%; top: 64%; }
-.ride-map-place.arada { right: 62%; top: 12%; }
-.ride-map-place.lideta { right: 74%; top: 55%; }
+.ride-map-place {
+  right: auto;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-size: 10px;
+  letter-spacing: .035em;
+  text-shadow: 0 1px 2px #163a36, 0 0 5px #132c28, 0 0 5px #132c28;
+  pointer-events: none;
+}
+.ride-map-credit { margin: 6px 1px 0; font-size: 11px; color: #465244; }
+.ride-map-credit a { color: #285642; text-decoration: underline; text-underline-offset: 2px; }
 .ride-you, .ride .ride-map-button {
   display: grid;
   place-items: center;
@@ -450,7 +460,7 @@
   transform: translate(-50%, -50%);
 }
 .ride-you { width: 16px; height: 16px; border-radius: 50%; background: #538ce3; border: 3px solid white; box-shadow: 0 0 0 4px #60abff43; }
-.ride .ride-map-button { width: 42px; height: 42px; }
+.ride .ride-map-button { width: 44px; height: 44px; }
 .ride-map-button .ride-pin { width: 24px; height: 24px; box-shadow: 0 1px 5px #152d2c88; }
 .ride-map-button .icon { width: 15px; height: 15px; }
 .ride-map-button[aria-pressed=true] { z-index: 1; }
@@ -458,6 +468,7 @@
 .ride-legend { font-size: 13px; gap: 14px; padding: 12px 2px; }
 .ride-legend .icon { width: 16px; height: 16px; }
 .ride-destination { padding: 16px; background: #f2ead7; border-radius: 18px; }
+.ride-elevation { color: #376253; font-size: 12px; font-weight: 650; }
 .ride-destination h3 { margin: 3px 0; font-size: 23px; }
 .ride-destination p { margin: 4px 0; font-size: 14px; }
 .ride-destination .ride-actions { gap: 8px; margin-top: 12px; }
@@ -526,7 +537,8 @@
   .ride .ride-objective { gap: 7px; padding: 9px; border-radius: 15px; }
   .ride .ride-objective b { font-size: 15px; }
   .ride .ride-distance { margin-left: 0; font-size: 12px; }
-  .ride .ride-broadcasts { padding: 8px 11px; min-height: 40px; font-size: 13px; }
+  .ride .ride-broadcasts { padding: 8px 11px; min-height: 44px; font-size: 13px; }
+  .ride .ride-map-count { display: none; }
   .ride .ride-broadcasts svg { width: 18px; height: 18px; }
   .ride .ride-notice { top: 29%; }
 }

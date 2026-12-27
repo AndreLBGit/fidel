@@ -1,13 +1,24 @@
-import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useContext, useMemo, useRef, useState } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { cacheAudio, clipPath } from '../audio'
 import { RelayOffer } from './Radio'
+import { interviews } from './borrowed-parts'
+import { onAssignment, studio } from './newsroom'
+import { sceneAt } from './tales'
+import { TaleShelf } from './Storybook'
 import { currentTape } from './relay'
 import { Appearance, Jackets } from './Appearance'
 import { broadcasts, chooseRide, firstOpen, gear, level, meetup, pendingOuting, readyToBroadcast, relationship, restored, upgrade, type Journey } from './journey'
-import { contact, distance, gamePhrases, learnedReplies, memories, residents, signOff, type Point } from './stories'
-import { mapPins } from './pins'
-import { streets, type Spot } from './navigation'
+import { contact, distance, gameClips, learnedReplies, memories, residents, signOff, type Point } from './stories'
+import { Directions } from './Wayfinding'
+import { altitude } from './terrain'
+import { collected, fieldMarker, fieldStop, fieldStops, trails, type FieldStop } from './field-guide'
+import { CityMap } from './CityMap'
+import { MapFinder } from './MapFinder'
+import { addressFor } from './addresses'
+import { streetAt } from './city-plan'
+import { stations, nearestStation, type Station } from './railway'
+import { reach, type Spot } from './navigation'
 import { Panel, Pin, SaveState, Symbol } from './ui'
 import { Phrasebook, Source } from './Conversations'
 import { portrait } from './art'
@@ -17,132 +28,123 @@ import type { Drive } from './drive'
 
 type Close = { close: () => void }
 
-export function MapPanel({ s, sites, here, current, close, go, drive }: Close & {
+export function MapPanel({ s, sites: all, here, current, close, go, drive, guide, focus, rail }: Close & {
+  guide?: boolean
+  focus?: FieldStop
+  rail: (station: Station) => void
   drive?: Pick<Drive, 'route' | 'blocks'>
   s: Journey; sites: Spot[]; here: Point; current?: Spot; go: (spot: Spot, how: 'guide' | 'pin' | 'bus') => void
 }) {
   const today = s.era === 'today'
-  const span = today ? 250 : 34
-  const [selected, select] = useState(current ?? sites[0]!)
-  const map = useRef<HTMLDivElement>(null)
+  const ordinary = useMemo(() => all.filter(p => p.kind !== 'place'), [all])
+  const places = useMemo(() => fieldStops.map(entry => fieldMarker(s, entry)), [s])
+  const destination = current?.kind === 'place' ? ordinary[0]! : current ?? ordinary[0]!
+  const suggested = places.find(p => p.id === focus?.id) ??
+    (current?.kind === 'place' ? current : places.find(p => !p.done) ?? places[0]!)
+  const [selected, select] = useState(guide ? suggested : current ?? destination)
+  const [finding, find] = useState(false)
+  const entry = fieldStop(selected.id)
+  const address = addressFor(selected.address)
+  const station = address?.kind === 'Station' ? stations.find(stop => stop.name === address.name) : undefined
+  const sites = entry ? places : selected.kind === 'waypoint'
+    ? [selected, ...ordinary.filter(p => p.kind !== 'waypoint')] : ordinary
   const details = useRef<HTMLDivElement>(null)
-  const [width, resize] = useState(320)
-  useLayoutEffect(() => {
-    const el = map.current!
-    const observer = new ResizeObserver(() => { if (el.clientWidth) resize(el.clientWidth) })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-  function locate(p: Point) {
-    return { x: (.5 + p.x / (2 * span)) * width, z: (.5 + p.z / (2 * span)) * width }
-  }
   const route = useMemo(() => drive?.route(selected) ?? [], [drive, selected])
-  const obstacles = useMemo(() => drive?.blocks.map(b =>
-    `M${(b.x - b.w / 2).toFixed(1)} ${(b.z - b.d / 2).toFixed(1)}h${b.w.toFixed(1)}v${b.d.toFixed(1)}h-${b.w.toFixed(1)}Z`).join(''), [drive])
   const metres = route.reduce((sum, p, i) => sum + distance(route[i - 1] ?? here, p), 0)
-  const origin = locate(here)
-  const stops = sites.map(locate)
-  const pins = mapPins(stops, origin, width)
-  const point = (p: Point) => ({ left: p.x, top: p.z })
+  const elevation = Math.round(altitude(selected.x, selected.z))
+  const rise = elevation - Math.round(altitude(here.x, here.z))
   const story = broadcasts(s).find(m => m.id === selected.id)
   const who = today && selected.kind === 'talk' ? contact(selected.id) : undefined
   const appointment = who && meetup(s, who)
-  const title = appointment?.place ?? who?.place ?? (story && today ? contact(story.near).place : story?.place)
+  const assignment = onAssignment(selected.id)
+  const title = selected.kind === 'stall' ? 'Merkato' : selected.kind === 'report' ? 'Borrowed parts' : selected.kind === 'waypoint' ? 'Street waypoint' : entry?.area ?? appointment?.place ?? who?.place ?? (story && today ? contact(story.near).place : story?.place)
   const outing = who && pendingOuting(s, who)
   const tape = currentTape(s)
-  const detail = tape && tape.person.id === selected.id ? 'Radio relay · Match tape ' + tape.number + ' to its English label'
+  const lead = sceneAt(s, selected.id)
+  const detail = assignment ? interviews[assignment.id].lead : selected.id === studio.id ? 'Bring the four reports to Hana in Bole.'
+    : address ? address.kind === 'Street' ? 'Follow this street from the marked sidewalk.'
+      : 'Approach from ' + streetAt(selected).road.streetName + '.'
+    : selected.kind === 'waypoint' ? 'This pin sits on the nearest clear sidewalk. Tap another street to move it.'
+    : entry ? entry.sketch : lead ? lead.tale.title + ' · ' + lead.scene.lead
+    : tape && tape.person.id === selected.id ? 'Radio relay · Match tape ' + tape.number + ' to its English label'
     : outing ? outing.activity + ' · Make plans or practice'
     : who ? (appointment?.activity ?? who.job) + ' · ' + (firstOpen(s, who.id)?.goal ?? 'Visit again')
     : selected.kind === 'clue' ? (selected.done ? 'Read your finding' : 'Optional clue · +8 game XP')
     : story?.date ?? selected.label
+  if (finding) return <MapFinder here={here} sites={[...ordinary, ...places]} blocks={drive?.blocks ?? []}
+    select={spot => { select(spot); find(false) }} back={() => find(false)} />
   return <Panel label="Map" close={close} wide>
-    <div class="ride-eyebrow">{today ? 'Addis Ababa' : 'Inside a broadcast'} · {restored(s).length} / {memories.length} restored</div>
-    <h2>Map</h2>
+    <div class="ride-eyebrow">{today ? 'Addis Ababa' : 'Inside a broadcast'} · {entry
+      ? collected(s).length + ' / ' + fieldStops.length + ' field notes'
+      : restored(s).length + ' / ' + memories.length + ' restored'}</div>
+    <div class="ride-map-header">
+      <h2>Map</h2>
+      {today && <div role="group" aria-label="Map layers">
+        <button aria-pressed={!entry} onClick={() => select(destination)}>People & radio</button>
+        <button aria-pressed={!!entry} onClick={() => select(suggested)}>City walks</button>
+        <button aria-label="Find a place" title="Find a place" onClick={() => find(true)}><Symbol name="find" /></button>
+      </div>}
+    </div>
     <div class="ride-atlas-layout">
-      <div>
-        <div ref={map} class={'ride-city-plan' + (today ? '' : ' vintage')}>
-          <svg viewBox="-250 -250 500 500" aria-hidden="true" preserveAspectRatio="none">
-            <defs>
-              <pattern id="ride-grid" width="48" height="48" patternUnits="userSpaceOnUse">
-                <path fill="#295247" d="M0 0H48V48H0z" />
-                <path fill="#346054" d="M3 3h22v42H3zM28 3h16v18H28zM28 25h16v20H28z" />
-              </pattern>
-            </defs>
-            {today && <>
-              <rect x="-250" y="-250" width="500" height="500" fill="url(#ride-grid)" />
-              <path fill="#234337" d="m-250-180 60-25 42 6 62-18 51 17 99-15 71 27 63-21 52 16v-57h-500Z" />
-              {streets.map(a => <path key={a} stroke="#779384" stroke-width="12"
-                d={'M' + a + ' -250v500M-250 ' + a + 'h500'} />)}
-              <path d="M-250 0H250" fill="none" stroke="#22403a" stroke-width="3" stroke-dasharray="6 5" />
-            </>}
-            <g transform={`scale(${250 / span})`}>
-              {!today && (s.era === 'assembly'
-                ? <g stroke="#edcb8b" stroke-width=".24" fill="none" opacity=".6">
-                    {[10, 15, 20, 27].map(r => <circle key={r} cx="0" cy="2" r={r} />)}
-                  </g>
-                : <g fill="none" stroke="#f4cf94" stroke-width=".18" opacity=".45">
-                    {[-8, -4, 0, 4, 8].map(x => <path key={x} transform={`translate(${x},0)`}
-                      d="M-16-35C-5-16-23-9-21 3S-6 26-12 35M18-35C17-23 28-21 24-5S16 6 19 16L29 35" />)}
-                  </g>)}
-              <path d={obstacles} fill={today ? '#193c36' : '#352b27'} stroke={today ? '#517469' : '#b58a57'}
-                stroke-width={today ? 1 : .18} opacity={today ? .74 : .9} />
-              <polyline points={[here, ...route].map(p => p.x + ',' + p.z).join(' ')}
-                stroke="#ffcf55" stroke-width={today ? 4 : .6} stroke-dasharray={today ? '8 7' : '1 .9'} fill="none" />
-            </g>
-          </svg>
-          <svg viewBox={'0 0 ' + width + ' ' + width} aria-hidden="true">
-            {pins.map((pin, i) => <g key={sites[i]!.id} stroke="#f6f6e9" stroke-width="1.5">
-              <line x1={pin.x} y1={pin.z} x2={stops[i]!.x} y2={stops[i]!.z} />
-              <circle cx={stops[i]!.x} cy={stops[i]!.z} r="2.4" fill="#173331" />
-            </g>)}
-          </svg>
-          <span class="ride-map-north">N ↑</span>
-          {today && <><span class="ride-map-place bole">Bole</span>
-            <span class="ride-map-place arada">Arada</span><span class="ride-map-place lideta">Lideta</span></>}
-          <i class="ride-you" style={point(origin)} />
-          {sites.map((p, i) => <button key={p.id} aria-label={'Select ' + p.name} aria-pressed={p.id === selected.id}
-            class="ride-map-button" style={point(pins[i]!)} onClick={() => select(p)}><Pin site={p} /></button>)}
-        </div>
-        <div class="ride-legend"><span>● You</span><span><Symbol name="chat" /> People</span><span><Symbol name="radio" /> History</span>
-          {!today && <span><Symbol name="eye" /> Clue</span>}
-        </div>
+      <div class="ride-map-frame">
+        <CityMap era={s.era} here={here} selected={selected} sites={sites} select={select} route={route} blocks={drive?.blocks} />
       </div>
-      <div>
+      <div class="ride-map-layers">
+        {entry ? <div class="ride-trails" role="group" aria-label="Choose a walk">
+          {trails.map(trail => {
+            const group = places.filter(p => fieldStop(p.id)?.trail === trail)
+            return <button key={trail} aria-pressed={entry.trail === trail} onClick={() => select(group.find(p => !p.done) ?? group[0]!)}>
+              <Symbol name="trail" /> {trail} <small>{group.filter(p => p.done).length} / {group.length}</small>
+            </button>
+          })}
+        </div> : <div class="ride-legend"><span>● You</span><span><Symbol name="chat" /> People</span><span><Symbol name="radio" /> History</span>
+          {!today && <span><Symbol name="eye" /> Clue</span>}
+        </div>}
+      </div>
+      <div class="ride-map-itinerary">
         <div class="ride-destination" ref={details} aria-live="polite">
           <small>{title} {title && '·'} {route.length ? Math.round(metres) + ' m by route' : 'No route from here'}</small>
           <h3>{selected.name}</h3>
+          {address && <div class="ride-field-name"><span lang="am">{address.am}</span> <small>· {address.kind}</small></div>}
+          {entry && <div class="ride-field-name"><span lang="am">{entry.am}</span> <small>· {entry.trail}</small></div>}
+          {today && <div class="ride-elevation">≈ {elevation.toLocaleString('en')} m above sea level
+            {Math.abs(rise) >= 5 && ' · ' + Math.abs(rise) + ' m ' + (rise > 0 ? 'higher' : 'lower')}</div>}
           <p>{detail}</p>
           <div class="ride-actions">
-            <button class="ride-primary" onClick={() => go(selected, 'guide')}>{distance(here, selected) <= 4.4 ? selected.label : 'Guide me'} <Symbol name="compass" /></button>
-            {today && <button class="ride-secondary" onClick={() => go(selected, 'bus')}>Take minibus</button>}
+            <button class="ride-primary" onClick={() => go(selected, 'guide')}>{distance(here, selected) <= reach(selected) ? selected.label : 'Guide me'} <Symbol name="compass" /></button>
+            {today && <button class="ride-secondary" onClick={() => go(selected, 'bus')}>{selected.kind === 'stall' ? 'Skip to the stall' : 'Take minibus'}</button>}
           </div>
+          {station && nearestStation(here) !== station && <button class="ride-link" onClick={() => rail(station)}>
+            <Symbol name="train" /> Ride here by rail
+          </button>}
           {today && <button class="ride-link" onClick={() => go(selected, 'pin')}>Mark on my map</button>}
+          {today && metres > 18 && <Directions key={selected.id + ':' + selected.x} here={here} path={route} name={selected.name} />}
         </div>
         <div class="ride-stop-list" aria-label="Destinations">
-          {sites.map(p => <button key={p.id} aria-pressed={selected.id === p.id} onClick={() => {
+          {sites.filter(p => !entry || fieldStop(p.id)?.trail === entry.trail).map(p => <button key={p.id} aria-pressed={selected.id === p.id} onClick={() => {
             select(p)
             details.current?.scrollIntoView({ block: 'nearest' })
           }}>
             <Pin site={p} /><span>{p.name}
-              <small>{today && p.kind === 'talk' ? meetup(s, contact(p.id))?.place ?? contact(p.id).place : p.label}</small></span>
+              <small>{entry ? fieldStop(p.id)?.area : today && p.kind === 'talk' ? meetup(s, contact(p.id))?.place ?? contact(p.id).place : p.label}</small></span>
             <small>{Math.round(distance(here, p))} m</small></button>)}
         </div>
       </div>
     </div>
-    {today && <p class="ride-note">A condensed game map of Addis Ababa. Distances are in-game estimates.</p>}
+    {today && <p class="ride-note">Zoom in and drag to see street names. Tap a street on the people map to plan your own route. Gold marks major avenues. Dots follow the light rail. Distances use the game’s condensed scale.</p>}
   </Panel>
 }
 
 export function Journal({ s, close, save, go, initial }: Close & {
-  initial: 'Gear' | 'Relay'
+  initial: 'Gear' | 'Relay' | 'Stories'
   s: Journey; save: (state: Journey) => void; go: (id: string) => void
 }) {
-  const [page, setPage] = useState<'Gear' | 'People' | 'Archive' | 'Rider' | 'Relay' | 'Phrases'>(initial)
+  const [page, setPage] = useState<'Gear' | 'People' | 'Archive' | 'Rider' | 'Relay' | 'Stories' | 'Phrases'>(initial)
   const phrases = learnedReplies(s.done)
   const saving = useContext(SaveState)
   const collected = restored(s)
   const unlocked = broadcasts(s)
-  const tabs = s.era === 'today' ? ['Gear', 'People', 'Archive', 'Relay'] as const : ['Gear', 'People', 'Archive'] as const
+  const tabs = s.era === 'today' ? ['Gear', 'People', 'Stories', 'Archive', 'Relay'] as const : ['Gear', 'People', 'Archive'] as const
   if (page === 'Phrases') return <Panel label="My phrases" close={close}>
     <button class="ride-link" onClick={() => setPage('People')}><Symbol name="back" /> People</button>
     <Phrasebook cards={phrases} />
@@ -155,7 +157,7 @@ export function Journal({ s, close, save, go, initial }: Close & {
     <h2>Rider journal</h2>
     <div class="ride-journal-nav">{tabs.map(name =>
       <button key={name} aria-pressed={page === name} onClick={() => setPage(name)}>{name}</button>)}</div>
-    {page === 'Relay' ? <RelayOffer s={s} save={save} close={close} go={go} /> : page === 'Rider' ? <Appearance s={s} save={save} back={() => setPage('Gear')} /> : page === 'Gear' ? <>
+    {page === 'Stories' ? <TaleShelf s={s} save={save} go={go} /> : page === 'Relay' ? <RelayOffer s={s} save={save} close={close} go={go} /> : page === 'Rider' ? <Appearance s={s} save={save} back={() => setPage('Gear')} /> : page === 'Gear' ? <>
       <h3>{s.xp} game XP to spend</h3>
       <p class="ride-note">Correct replies earn 12 game XP and 2 Fidel XP. A missed reply costs up to 3 game XP. Your lesson XP and rider level stay safe.</p>
       <Jackets s={s} save={save} />
@@ -240,19 +242,19 @@ function OfflineAudio() {
   const status = audioPack.value
   async function download() {
     if (typeof audioPack.value === 'number') return
-    const sources = gamePhrases.map(id => clipPath('phrase', String(id)))
+    const sources = gameClips.map(({ kind, id }) => clipPath(kind, id))
     audioPack.value = 0
     const paths = sources.filter((path): path is string => !!path)
     const saved = await cacheAudio(paths, done => { audioPack.value = done }).catch(() => false)
-    audioPack.value = saved && paths.length === gamePhrases.length ? 'saved' : 'failed'
+    audioPack.value = saved && paths.length === gameClips.length ? 'saved' : 'failed'
   }
   return <div class="ride-offline">
     {status === 'saved'
       ? <p role="status">Game pronunciation saved for offline play.</p>
       : <button class="ride-link" disabled={typeof status === 'number'} onClick={download}>
-          {typeof status === 'number' ? 'Saving ' + status + ' of ' + gamePhrases.length + ' clips…'
+          {typeof status === 'number' ? 'Saving ' + status + ' of ' + gameClips.length + ' clips…'
             : status === 'failed' ? 'Retry missing game clips'
-            : 'Save ' + gamePhrases.length + ' game clips for offline play'}
+            : 'Save ' + gameClips.length + ' game clips for offline play'}
         </button>}
   </div>
 }
@@ -271,7 +273,9 @@ export function HowTo({ close, sounds, s, save, view, setView, reduced, setReduc
       <dt>Ride</dt><dd>WASD, arrows or the thumbstick. Left and right steer. Hold Shift to speed up.</dd>
       <dt>Look</dt><dd>Drag the street view. Let go to face forward.</dd>
       <dt>Talk</dt><dd>Let go near a person. Press E or tap to talk. Use Show English for help on a reply.</dd>
-      <dt>Map</dt><dd>M selects a destination. Guide me travels there. Steer to take over.</dd>
+      <dt>Map</dt><dd>Press M to find a destination. Mark it and follow the gold arrows, or choose Guide me. Steer to take over.</dd>
+      <dt>Modes</dt><dd>G opens the games. Run a minibus route, play gebeta or race a ghost.</dd>
+      <dt>Stories</dt><dd>Open Stories to follow a neighbor’s story. Choose who to visit and what to say. Pause and come back anytime.</dd>
       <dt>Relay</dt><dd>Open Relay in the journal for a repeatable listening run. Match three tapes to their English labels.</dd>
       <dt>Gear</dt><dd>J opens your journal. B switches between walking and riding.</dd>
       {view === 'street' && <><dt>Camera</dt><dd>Tap the camera or press P. Drag or use the arrows to frame a postcard.</dd></>}
@@ -283,6 +287,12 @@ export function HowTo({ close, sounds, s, save, view, setView, reduced, setReduc
       <button class="ride-secondary" aria-pressed={reduced} onClick={() => setReduced(!reduced)}>
         Reduced motion {reduced ? 'on' : 'off'}
       </button>
+      {s.era === 'today' && <button class="ride-secondary" aria-pressed={s.directions !== false} onClick={() => save({ ...s, directions: s.directions === false })}>
+        <Symbol name="compass" /> Route arrows {s.directions !== false ? 'on' : 'off'}
+      </button>}
+      {s.era === 'today' && <button class="ride-secondary" aria-pressed={!!s.rain} onClick={() => save({ ...s, rain: !s.rain })}>
+        <Symbol name="rain" /> Kiremt rain {s.rain ? 'on' : 'off'}
+      </button>}
       <button class="ride-secondary" aria-pressed={sounds.state === 'on'} onClick={sounds.toggle}>
         <Symbol name="speaker" /> Ride sounds {sounds.state === 'loading' ? 'loading…' : sounds.state === 'on' ? 'on' : 'off'}
       </button>
@@ -293,8 +303,13 @@ export function HowTo({ close, sounds, s, save, view, setView, reduced, setReduc
         Street translations {s.hints ? 'on' : 'off'}
       </button>
     </div>
+    {s.era === 'today' && s.rain && <p class="ride-note">Kiremt brings the main rains to Addis from June through September. Your handling and race times use the same rules in any weather.</p>}
     {sounds.state === 'unavailable' && <p role="status">Ride sounds unavailable. You can keep playing.</p>}
-    {sounds.state === 'on' && <p class="ride-note">Street and movement sounds pause during conversations.</p>}
+    {s.rain && sounds.rainUnavailable && <div>
+      <p role="status">Rain sound unavailable. Other ride sounds are still on.</p>
+      <button class="ride-secondary" onClick={sounds.retryRain}>Retry rain sound</button>
+    </div>}
+    {sounds.state === 'on' && <p class="ride-note">Listen for market stalls, birds in the gardens and wheels on the rails. Ride sounds pause for conversations.</p>}
     <OfflineAudio />
     <button class="ride-primary" onClick={close}>Back to the game</button>
   </Panel>

@@ -117,34 +117,28 @@ export function tree(s: Site, kind: 'palm' | 'jacaranda' | 'green', rise = 0) {
   }
 }
 
-export function boulevard(s: Site, bole: boolean, mall: boolean) {
-  tree(s.at(11.38, -19.6), bole ? 'jacaranda' : 'green')
-  tree(s.at(11.38, -37.5), bole || s.random() < 0.34 ? 'palm' : 'jacaranda')
-  if (mall) flowers(s.at(27, -11.41), 2.31)
-  else tree(s.at(27, -11.41), bole ? 'jacaranda' : s.random() < 0.7 ? 'green' : 'palm')
-  if (bole || s.random() < 0.66) flowers(s.at(40, -11.35), 4.6, bole && !mall)
-  if (bole) tree(s.at(16.5, -11.55), 'palm')
-  s.floor(11.4, -28.49, 1.92, 21.69, 0.023, 0x82a552)
-}
-
 export function horizon(city: City) {
-  // Bearing clockwise from north, then the heights of the skyline, middle ridge and foothills.
-  // The saddle at 4° frames the setting sun from Cameroon Street.
-  const hills = [
-    [0, 86, 55, 38], [4, 85, 60, 31], [7, 90, 64, 29], [10, 98, 63, 36],
-    [12, 108, 68, 42], [15, 109, 78, 48], [22, 94, 71, 59],
-    [24, 89, 65, 53], [28, 91, 59, 49], [31, 90, 65, 42], [37, 71, 58, 30],
-    [43, 62, 44, 34], [49, 64, 37, 27], [56, 83, 36, 20], [60, 86, 43, 24],
-    [68, 70, 49, 34], [74, 62, 51, 38], [82, 57, 36, 30], [91, 43, 28, 17],
-    [97, 48, 34, 23], [104, 62, 33, 20], [108, 63, 29, 16], [115, 46, 26, 14],
-    [125, 36, 24, 18], [139, 31, 21, 10], [148, 42, 30, 13], [157, 44, 35, 23],
-    [168, 29, 23, 16], [179, 35, 18, 12], [188, 49, 31, 14], [193, 51, 36, 19],
-    [202, 44, 37, 26], [209, 39, 29, 17], [220, 32, 23, 14], [231, 43, 25, 19],
-    [238, 58, 37, 18], [247, 56, 44, 25], [256, 71, 50, 35], [260, 72, 47, 32],
-    [269, 59, 39, 20], [281, 45, 34, 25], [290, 54, 32, 16], [297, 72, 42, 24],
-    [302, 77, 57, 27], [311, 68, 59, 38], [318, 57, 43, 35], [326, 63, 37, 22],
-    [334, 82, 41, 30], [342, 85, 59, 36], [347, 78, 62, 42], [353, 81, 58, 43],
-  ] as const
+  // Peaks along 5° bearings clockwise from north. Each sample is the
+  // maximum rise per kilometre above the map origin, derived from SRTM.
+  const far = [
+    74, 67, 69, 66, 72, 70, 70, 71, 72, 67, 55, 42, 35, 30, 26, 18, 15, 5,
+    4, 2, 1, 1, -1, -4, -4, -4, -3, -5, -6, -5, -8, -10, -11, -14, -15, -15,
+    -14, -17, -17, -10, -2, 8, 26, 23, 6, -1, -5, 4, 10, 15, 39, 49, 41, 34,
+    31, 23, 22, 24, 22, 19, 22, 26, 35, 44, 47, 54, 59, 61, 68, 75, 77, 73,
+  ]
+  const middle = [
+    73, 66, 69, 66, 73, 70, 70, 71, 72, 67, 64, 57, 52, 32, 27, 25, 15, 5,
+    2, 1, 0, -4, -3, -5, -9, -7, -7, -7, -7, -9, -8, -12, -14, -16, -17, -16,
+    -16, -17, -17, -11, -11, -8, -5, 11, -9, -10, -9, 4, 6, -2, 4, 8, 20, 14,
+    24, 20, 22, 24, 22, 17, 21, 25, 31, 44, 47, 53, 58, 62, 69, 74, 77, 73,
+  ]
+  const near = [
+    55, 55, 51, 56, 61, 53, 49, 43, 59, 68, 71, 72, 58, 37, 31, 30, 13, 4,
+    2, 1, -1, -2, -3, -5, -7, -7, -7, -7, -7, -8, -7, -9, -12, -13, -15, -16,
+    -15, -15, -17, -14, -15, -17, -19, -19, -18, -15, -12, -10, -8, -8, -4, 4, 7, 4,
+    3, 5, 9, 15, 18, 22, 24, 25, 28, 32, 37, 41, 47, 48, 63, 55, 47, 57,
+  ]
+  const hills = far.map((rise, i) => [i * 5, 14 + rise * 1.52, 9 + middle[i]! * 1.18, 4 + near[i]! * .92] as const)
   const polar = (bearing: number, y: number, radius: number): Point => {
     const a = bearing * Math.PI / 180
     return [radius * Math.sin(a), y, -radius * Math.cos(a)]
@@ -153,7 +147,7 @@ export function horizon(city: City) {
     city.horizon.face(points, color, light, base, 'white')
 
   for (const [layer, radius, day, dusk] of [
-    [1, 407, 0xa3bacf, 0x7a6b91], [2, 386, 0x7ca8ae, 0x514f78], [3, 365, 0x548978, 0x303958],
+    [1, 612, 0xa3bacf, 0x7a6b91], [2, 589, 0x739fa8, 0x514f78], [3, 562, 0x4b816e, 0x303958],
   ] as const) {
     const color = city.evening ? dusk : day
     const rim = hills.map((row, i) => {
@@ -162,8 +156,8 @@ export function horizon(city: City) {
       const fold = angle + span * (0.5 + 0.24 * Math.sin(i * 5 + layer))
       return {
         crest: polar(angle, height, radius),
-        shoulder: polar(fold, height * (0.53 + 0.2 * Math.cos(i * 2 + layer)), radius - 14),
-        foot: polar(fold, -23, radius - 18),
+        shoulder: polar(fold, height - 17 + 10 * Math.cos(i * 2 + layer), radius - 14),
+        foot: polar(fold, -55, radius - 18),
       }
     })
     for (const [i, a] of rim.entries()) {
@@ -173,25 +167,28 @@ export function horizon(city: City) {
       face([a.crest, b.crest, a.shoulder], color, light * 1.17, 0.85)
       face([a.shoulder, b.shoulder, b.crest], color, 0.98, 1.2)
       face([a.foot, b.foot, b.shoulder, a.shoulder], color, 1.18, 1.47)
-      if (layer === 3 && [15, 68, 148, 247, 302, 347].includes(hills[i]![0])) hamlet(a.crest, b.crest)
+      if (layer === 3 && Math.max(a.crest[1], b.crest[1]) > 6) hamlet(a.crest, b.crest, i)
     }
   }
 
   // Place the hamlets on the actual crest edges so their roofs step with the hillside.
-  function hamlet(a: Point, b: Point) {
+  function hamlet(a: Point, b: Point, index: number) {
     const span = Math.hypot(b[0] - a[0], b[2] - a[2])
     const dx = (b[0] - a[0]) / span, dz = (b[2] - a[2]) / span
     const at = (t: number) => (x: number, y: number, z: number): Point => [
       a[0] + dx * (span * t + x) - dz * z, a[1] + (b[1] - a[1]) * t + y,
       a[2] + dz * (span * t + x) + dx * z,
     ]
-    for (const [t, w, h, paint] of [
-      [0.16, 4.3, 3.6, 0xb97059], [0.47, 3.4, 5.2, 0x87969d], [0.71, 4.3, 3.3, 0xcd8064],
-    ] as const) {
+    const count = 2 + (index * 7 % 4)
+    for (let i = 0; i < count; i++) {
+      const t = (i + .5) / count
+      const w = 2.2 + Math.sin(index * 14 + i)
+      const h = 2.7 + 1.4 * Math.sin(i * 5 + index * 7)
+      const paint = [0xb8816c, 0x829da3, 0xb87951, 0x689691][(i + index) % 4]!
       const p = at(t)
       const l = p(-w, h, 2), r = p(w, h, 2), back = p(w, h, -3), far = p(-w, h, -3)
-      const left = p(1.6 - w, h + 2, -0.5), right = p(w - 1.6, h + 2, -0.5)
-      const wall = city.evening ? 0x9885a0 : 0xf1dfbe
+      const left = p(.9 - w, h + 1.25, -.5), right = p(w - .9, h + 1.25, -.5)
+      const wall = city.evening ? 0x9885a0 : 0xcadaa7
       const roof = city.evening ? 0x634966 : paint
       face([p(-w, -4.5, 2), p(w, -4.5, 2), r, l], wall, 1, 0.63)
       face([p(-w, -4.5, -3), p(-w, -4.5, 2), l, far], wall, 0.84)
@@ -199,10 +196,10 @@ export function horizon(city: City) {
       face([l, r, right, left], roof)
       face([r, back, right], roof, 0.7)
       face([far, l, left], roof, 1.14)
-      face([p(-2, h - 2.7, 2.7), p(0, h - 2.7, 2.7), p(0, h - 1, 2.7), p(-2, h - 1, 2.7)],
+      face([p(-.9, h - 1.4, 2.7), p(0, h - 1.4, 2.7), p(0, h - .4, 2.7), p(-.9, h - .4, 2.7)],
         city.evening ? 0xffcd7c : 0x647c85)
     }
-    for (const [t, h, w] of [[0.03, 10, 2.2], [0.3, 15, 2.8], [0.38, 10, 2.2], [0.92, 12, 3]] as const) {
+    for (const [t, h, w] of [[0.03, 6, 1.55], [0.32, 9, 1.94], [0.38, 6.5, 1.35], [0.92, 7, 1.93]] as const) {
       const p = at(t)
       const leaf = city.evening ? 0x243454 : 0x376e59
       face([p(-0.6, -3, 0), p(0.6, -3, 0), p(0, h * 0.7, 0)], leaf)
@@ -221,14 +218,14 @@ export function horizon(city: City) {
   // Preserve the skyline buildings' seed after replacing the old three rings and five spikes per sector.
   for (let i = 0; i < 141 * (3 * 2 + 5); i++) city.random()
   for (let turn = 0; turn < 4; turn++) {
-    const belt = city.site(0, 0, turn)
-    for (let i = -24; i <= 24; i++) {
-      const x = i * 11, z = -272 - city.random() * 24, h = 9 + city.random() ** 3 * 49
+    const belt = city.ground(turn)
+    for (let i = -37; i <= 37; i++) {
+      const x = i * 11, z = -426 - city.random() * 24, h = 9 + city.random() ** 3 * 49
       const w = 12 + city.random() * 10
       belt.box(x, -1, z, w, h, 15, 0x84a0af)
       belt.front(x, 3, z + 7.52, w - 1.7, h - 5, 0xb9c7d8, 'glass')
       belt.box(x, h - 1, z, w / 2, 2.9, 8, 0x869591)
     }
-    belt.floor(0, -305, 620, 110, -0.02, 0x7b915d)
+    belt.floor(0, -450, 930, 110, -0.02, 0x7b915d)
   }
 }

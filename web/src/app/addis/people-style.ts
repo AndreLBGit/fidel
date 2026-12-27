@@ -184,7 +184,7 @@ function satchel(g: Figure) {
   g.box(teal, 0, .149, .236, .235, .014, .007)
 }
 
-export function trunk(g: Figure, look: Outfit, walking: boolean) {
+export function trunk(g: Figure, look: Outfit, walking: boolean, running = false) {
   const bone = g.joint('torso')
   const { top, trim, cut, skin, hero } = look
   const tunic = cut === 'tunic'
@@ -220,7 +220,18 @@ export function trunk(g: Figure, look: Outfit, walking: boolean) {
     g.rod(ink, [0, .461, -.125], [0, .344, -.146], .009)
     g.rod(ink, [0, .344, -.146], [0, .19, -.109], .009)
     g.rod(ink, [0, .19, -.109], [0, .021, -.126], .009)
-    if (hero) satchel(g)
+    if (running) {
+      g.box(cream, 0, .307, .124, .244, .18, .016)
+      g.box(0x19494f, 0, .37, .134, .24, .04, .006)
+      const bib = hero ? '07' : String(look.seed - 37)
+      for (const [i, digit] of [...bib].entries()) {
+        const x = -.048 + .096 * i
+        const mask = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111][Number(digit)]!
+        for (const [bit, [sx, sy]] of ([[0, 1], [1, .5], [1, -.5], [0, -1], [-1, -.5], [-1, .5], [0, 0]] as const).entries()) {
+          if (mask & (1 << bit)) g.box(ink, x + sx * .028, .284 + sy * .044, .136, sx ? .014 : .063, sx ? .046 : .014, .006)
+        }
+      }
+    } else if (hero) satchel(g)
   }
   if (look.seed === 6 || look.seed === 7) {
     for (const s of sides) {
