@@ -13,7 +13,7 @@ import { HowTo, Journal, MapPanel } from './Journal'
 import { Radio } from './Radio'
 import { currentTape } from './relay'
 import { Postcard } from './Postcard'
-import { Pin, Radar, SaveAlert, SaveState, Symbol } from './ui'
+import { Pin, Radar, SaveAlert, SaveState, Symbol, type SaveStatus } from './ui'
 import type { CloseUp, View, ViewMode } from './view'
 import './addis.css'
 
@@ -46,7 +46,7 @@ function Adventure({ profile, initial, revision, failed }: {
   const [fatal, setFatal] = useState(false)
   const [notice, message] = useState('')
   const [firstRide, coach] = useState(initial.done.length === 0 && !initial.relay)
-  const [saving, setSaving] = useState<'ok' | 'conflict' | 'broken'>(failed ? 'broken' : 'ok')
+  const [saving, setSaving] = useState<SaveStatus>(failed ? 'broken' : 'ok')
   const [dash, setDash] = useState<Dashboard>({
     body: still(initial.pose), heading: initial.pose.heading, near: undefined, guiding: false, path: [],
   })
@@ -85,13 +85,17 @@ function Adventure({ profile, initial, revision, failed }: {
     const previous = lastRevision.current
     const id = revisionId()
     lastRevision.current = id
+    setSaving('saving')
     const fail = (reason: 'conflict' | 'broken') => {
       if (!usable.current) return
       usable.current = false
       setSaving(reason)
     }
     void saveRide(profile, previous, { revision: id, state: next }, reward)
-      .then(saved => { if (!saved) fail('conflict') }, () => fail('broken'))
+      .then(saved => {
+        if (!saved) fail('conflict')
+        else if (usable.current && lastRevision.current === id) setSaving('ok')
+      }, () => fail('broken'))
   }
 
   function save(next: Journey, reward = 0) {
@@ -381,7 +385,7 @@ function Adventure({ profile, initial, revision, failed }: {
     joystick.current?.style.removeProperty('--dy')
   }
 
-  return <SaveState.Provider value={saving}><div class="ride" data-view={mode} data-era={s.era} data-light={evening ? 'evening' : 'day'}
+  return <SaveState.Provider value={saving}><div class="ride" aria-busy={saving === 'saving'} data-view={mode} data-era={s.era} data-light={evening ? 'evening' : 'day'}
     data-nearby={!!available || undefined} data-speaking={mode === 'street' && (panel?.kind === 'talk' || panel?.kind === 'radio') || undefined}
     data-x={dash.body.x.toFixed(1)} data-z={dash.body.z.toFixed(1)}>
     <h1 class="visually-hidden">Echoes of Addis</h1>
@@ -422,7 +426,7 @@ function Adventure({ profile, initial, revision, failed }: {
         {tape && <button class="ride-broadcasts" onClick={() => guideTo(tape.person.id)}>
           <Symbol name="radio" /> Tape {tape.number} · {tape.person.name}
         </button>}
-        {today && !tape && <button class="ride-broadcasts" aria-label={'Open map · ' + archive + '/' + memories.length + ' broadcasts'} onClick={() => show({ kind: 'map' })}>
+        {today && !tape && <button class="ride-broadcasts ride-map-count" aria-label={'Open map · ' + archive + '/' + memories.length + ' broadcasts'} onClick={() => show({ kind: 'map' })}>
           <Symbol name="radio" /> {archive}/{memories.length}
         </button>}
         {!today && <button class="ride-broadcasts" onClick={() => transfer()}><Symbol name="back" /> Return to Addis</button>}

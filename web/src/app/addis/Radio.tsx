@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useContext, useEffect, useRef, useState } from 'preact/hooks'
 import { playContent, playing, stop } from '../audio'
 import { requireContent } from '../store'
 import { portrait } from './art'
 import { meetup, type Journey } from './journey'
 import { currentTape, labelTape, pauseRelay, startRelay, tapeAt, tapesPerRun } from './relay'
-import { Panel, Symbol } from './ui'
+import { Panel, SaveState, Symbol } from './ui'
 
 type Props = {
   s: Journey
@@ -14,6 +14,7 @@ type Props = {
 }
 
 export function RelayOffer({ s, save, go }: Props) {
+  const saving = useContext(SaveState) === 'saving'
   if (s.era !== 'today') return null
   const delivered = s.relay?.delivered ?? 0
   const tape = tapeAt(delivered)
@@ -24,8 +25,8 @@ export function RelayOffer({ s, save, go }: Props) {
     <h3>{active ? 'Tape ' + tape.number + ' of ' + tapesPerRun + ' · ' + host.name : 'Earn up to 16 game XP'}</h3>
     <p>Hana needs English labels for three tapes. Visit each neighbor and match the Amharic line to its meaning. A miss costs up to 2 game XP.</p>
     <div class="ride-actions">
-      <button class="ride-primary" onClick={() => { save(startRelay(s)); go(host.id) }}>
-        {active ? 'Guide me to ' + host.name : delivered % tapesPerRun ? 'Resume relay' : 'Start relay'} <Symbol name="compass" />
+      <button class="ride-primary" disabled={saving} onClick={() => { save(startRelay(s)); go(host.id) }}>
+        {saving ? 'Saving…' : active ? 'Guide me to ' + host.name : delivered % tapesPerRun ? 'Resume relay' : 'Start relay'} <Symbol name="compass" />
       </button>
       {active && <button class="ride-secondary" onClick={() => save(pauseRelay(s))}>Pause relay</button>}
     </div>

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { cacheAudio, clipPath } from '../audio'
 import { RelayOffer } from './Radio'
@@ -8,7 +8,7 @@ import { chooseRide, firstOpen, gear, level, meetup, pendingOuting, readyToBroad
 import { contact, distance, gamePhrases, memories, residents, signOff, type Point } from './stories'
 import { mapPins } from './pins'
 import { streets, type Spot } from './navigation'
-import { Panel, Pin, Symbol } from './ui'
+import { Panel, Pin, SaveState, Symbol } from './ui'
 import { Source } from './Conversations'
 import { portrait } from './art'
 import type { ViewMode } from './view'
@@ -136,10 +136,14 @@ export function Journal({ s, close, save, go }: Close & {
   s: Journey; save: (state: Journey) => void; go: (id: string) => void
 }) {
   const [page, setPage] = useState<'Gear' | 'People' | 'Archive' | 'Rider' | 'Relay'>('Gear')
+  const saving = useContext(SaveState)
   const collected = restored(s)
   const tabs = s.era === 'today' ? ['Gear', 'People', 'Archive', 'Relay'] as const : ['Gear', 'People', 'Archive'] as const
   return <Panel label="Rider journal" close={close}>
     <div class="ride-eyebrow">Level {level(s)} · {s.earned} earned</div>
+    {(saving === 'ok' || saving === 'saving') && <small role="status">
+      {saving === 'ok' ? 'Saved on this device' : 'Saving ride…'}
+    </small>}
     <h2>Rider journal</h2>
     <div class="ride-journal-nav">{tabs.map(name =>
       <button key={name} aria-pressed={page === name} onClick={() => setPage(name)}>{name}</button>)}</div>

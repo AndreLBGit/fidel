@@ -28,11 +28,12 @@ export function Symbol({ name }: { name: string }) {
     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={glyphs[name as keyof typeof glyphs]} /></svg>
 }
 
-export const SaveState = createContext<'ok' | 'broken' | 'conflict'>('ok')
+export type SaveStatus = 'ok' | 'saving' | 'broken' | 'conflict'
+export const SaveState = createContext<SaveStatus>('ok')
 
 export function SaveAlert() {
   const status = useContext(SaveState)
-  if (status === 'ok') return null
+  if (status === 'ok' || status === 'saving') return null
   return <div class="ride-warning" role="alert">
     {status === 'conflict'
       ? 'Another tab saved this ride. Reload to continue from its last save.'

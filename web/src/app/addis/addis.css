@@ -553,7 +553,7 @@
   .ride { --pad-x: 9px; }
   .ride-location { max-width: 40%; }
   .ride .ride-level { white-space: nowrap; flex-shrink: 0; }
-  .ride[data-nearby] .ride-broadcasts { display: none; }
+  .ride[data-nearby] .ride-map-count { display: none; }
   .ride .ride-level svg, .ride .ride-objective .ride-pin { display: none; }
   .ride .ride-track { max-width: calc(100% - 125px); }
   .ride .ride-radar { width: 84px; }
