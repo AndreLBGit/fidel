@@ -3,7 +3,7 @@ import type { JSX } from 'preact'
 import { stop } from '../audio'
 import { href } from '../router'
 import { loadRide, saveRide } from '../store'
-import { resumeRide, revisionId } from './checkpoint'
+import { readPending, rememberPending, resumeRide, revisionId } from './checkpoint'
 import { begin, chooseRide, enter, leave, level, restored, type Journey } from './journey'
 import { dropOff, locationAt, markers, nearby, nextStop, objective, radius, still, type Spot } from './navigation'
 import { allMemories, distance, flashback, memories, type Past } from './stories'
@@ -25,7 +25,19 @@ export default function Addis({ profile }: { profile: string | null }) {
   const [loaded, setLoaded] = useState<{ ride: Journey; revision?: string; failed?: boolean }>()
   useEffect(() => {
     let active = true
-    void loadRide(profile).then(data => {
+    void loadRide(profile).then(async data => {
+      if (!active) return
+      const pending = readPending(profile, data)
+      if (pending) {
+        try {
+          const saved = await saveRide(profile, pending.previous, pending.ride, pending.reward)
+          pending.acknowledge()
+          data = saved ? pending.ride : await loadRide(profile)
+        } catch {
+          if (active) setLoaded({ ...resumeRide(data), failed: true })
+          return
+        }
+      }
       if (active) setLoaded(resumeRide(data))
     }).catch(() => { if (active) setLoaded({ ride: begin(), failed: true }) })
     return () => { active = false; stop() }
@@ -57,6 +69,7 @@ function Adventure({ profile, initial, revision, failed }: {
   const drive = useRef<Drive>()
   const input = useRef(controls())
   const lastRevision = useRef(revision)
+  const writing = useRef(new Map<string, string | undefined>())
   const usable = useRef(!failed)
   const state = useRef(initial)
   const paused = useRef(false)
@@ -88,6 +101,7 @@ function Adventure({ profile, initial, revision, failed }: {
     const previous = lastRevision.current
     const id = revisionId()
     lastRevision.current = id
+    writing.current.set(id, previous)
     setSaving('saving')
     const fail = (reason: 'conflict' | 'broken') => {
       if (!usable.current) return
@@ -99,6 +113,7 @@ function Adventure({ profile, initial, revision, failed }: {
         if (!saved) fail('conflict')
         else if (usable.current && lastRevision.current === id) setSaving('ok')
       }, () => fail('broken'))
+      .finally(() => writing.current.delete(id))
   }
 
   function save(next: Journey, reward = 0) {
@@ -328,6 +343,12 @@ function Adventure({ profile, initial, revision, failed }: {
 
   useEffect(() => {
     const reset = () => { halt(); checkpoint() }
+    const hide = () => {
+      reset()
+      if (usable.current && lastRevision.current) {
+        rememberPending(profile, writing.current, { revision: lastRevision.current, state: state.current })
+      }
+    }
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && replay.current !== undefined) {
         close()
@@ -356,14 +377,14 @@ function Adventure({ profile, initial, revision, failed }: {
     window.addEventListener('keydown', key)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', reset)
-    window.addEventListener('pagehide', reset)
+    window.addEventListener('pagehide', hide)
     document.addEventListener('visibilitychange', reset)
     return () => {
       clearTimeout(messageTimer.current)
       window.removeEventListener('keydown', key)
       window.removeEventListener('keyup', up)
       window.removeEventListener('blur', reset)
-      window.removeEventListener('pagehide', reset)
+      window.removeEventListener('pagehide', hide)
       document.removeEventListener('visibilitychange', reset)
     }
   }, [mode])

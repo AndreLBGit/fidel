@@ -1,5 +1,5 @@
 import type { Ride } from '../db'
-import { begin, coats, gear, type Journey } from './journey'
+import { begin, coats, fidelAward, gear, type Journey } from './journey'
 import { allMemories, residents, signOff } from './stories'
 import { riderStyles } from './rider-style'
 
@@ -50,4 +50,54 @@ export function resumeRide(entry: unknown): { ride: Journey; revision?: string; 
 export function revisionId(): Ride['revision'] {
   if (crypto.randomUUID) return crypto.randomUUID()
   return crypto.getRandomValues(new Uint32Array(4)).join('-')
+}
+
+// A reload can cancel an IndexedDB transaction between its revision check and
+// its write. Only keep work still in flight when this tab is actually leaving.
+const pendingKey = 'fidel.addis.interrupted'
+
+function forgetPending(raw: string) {
+  try {
+    if (sessionStorage.getItem(pendingKey) === raw) sessionStorage.removeItem(pendingKey)
+  } catch { /* A later load also checks the saved revision before applying the checkpoint. */ }
+}
+
+export function rememberPending(profile: string | null, writes: Map<string, string | undefined>, ride: Ride) {
+  if (!writes.has(ride.revision)) return
+  try {
+    const raw = JSON.stringify({ profile, bases: [...writes.values()], ride })
+    sessionStorage.setItem(pendingKey, raw)
+    window.addEventListener('pageshow', () => forgetPending(raw), { once: true })
+  } catch { /* The main save also works when session storage is disabled. */ }
+}
+
+export function recoverPending(profile: string | null, saved: unknown, raw: unknown) {
+  const current = resumeRide(saved)
+  if (current.failed || !record(raw) || raw.profile !== profile || !Array.isArray(raw.bases) ||
+      !raw.bases.includes(current.revision ?? null)) return
+  const next = resumeRide(raw.ride)
+  if (!next.revision || next.failed || raw.bases.includes(next.revision)) return
+  const before = current.ride.done
+  const after = next.ride.done
+  if (!before.every((id, i) => after[i] === id) || new Set(after).size !== after.length) return
+  const added = after.slice(before.length)
+  if (added.length > raw.bases.length) return
+  return {
+    previous: current.revision, ride: { revision: next.revision, state: next.ride },
+    reward: added.reduce((sum, key) => sum + fidelAward(key), 0),
+  }
+}
+
+export function readPending(profile: string | null, saved: unknown) {
+  let raw: string | null
+  try { raw = sessionStorage.getItem(pendingKey) } catch { return }
+  if (!raw) return
+  try {
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+    if (navigation?.type === 'reload') {
+      const pending = recoverPending(profile, saved, JSON.parse(raw))
+      if (pending) return { ...pending, acknowledge: () => forgetPending(raw) }
+    }
+  } catch { /* Discard malformed recovery data. */ }
+  forgetPending(raw)
 }

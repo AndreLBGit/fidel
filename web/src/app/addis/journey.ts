@@ -1,4 +1,4 @@
-import { allMemories, flashback, memories, pastGate, residents, signOff, start } from './stories'
+import { allMemories, flashback, learnedReplies, memories, pastGate, residents, signOff, start } from './stories'
 import type { ViewMode } from './view'
 import type { Mode, Past, Pose, Resident, Task } from './stories'
 
@@ -147,6 +147,11 @@ export type Outcome = {
 
 const unchanged = (state: Journey): Outcome => ({ state, right: false, xp: 0, bond: 0, fidel: 0 })
 
+export function fidelAward(key: string) {
+  if (allMemories.some(m => m.id === key)) return 5
+  return learnedReplies([key]).length ? 2 : 0
+}
+
 function score(s: Journey, key: string, right: boolean, reward: 'broadcast' | 'clue' | { person: string }): Outcome {
   const person = typeof reward === 'object' ? reward.person : undefined
   if (s.done.includes(key)) return unchanged(s)
@@ -158,7 +163,7 @@ function score(s: Journey, key: string, right: boolean, reward: 'broadcast' | 'c
     done: right ? [...s.done, key] : s.done,
     bonds: person ? { ...s.bonds, [person]: old + bond } : s.bonds,
   }
-  return { state, right, xp, bond, fidel: right && reward !== 'clue' ? (person ? 2 : 5) : 0 }
+  return { state, right, xp, bond, fidel: right ? fidelAward(key) : 0 }
 }
 
 export function question(s: Journey, person: string): Task | undefined {

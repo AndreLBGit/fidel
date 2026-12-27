@@ -53,10 +53,14 @@ export const loadRide = async (uid: string | null) => db.loadRide(uid)
 
 export async function saveRide(uid: string | null, previous: string | undefined, ride: Ride, reward: number) {
   const saved = await db.saveRide(uid, previous, ride, reward)
-  if (saved && reward && owner.value === uid) {
+  if ((!saved || reward > 0) && owner.value === uid) {
     version++
-    await loadProfile(uid, () => owner.value === uid)
-    if (uid && owner.value === uid) scheduleSync()
+    try {
+      await loadProfile(uid, () => owner.value === uid)
+    } catch {
+      if (owner.value === uid) saveFailed.value = true
+    }
+    if (saved && uid && owner.value === uid) scheduleSync()
   }
   return saved
 }

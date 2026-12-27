@@ -45,6 +45,21 @@ test('switching to street view stays at Nahom’s counter when the street model 
   await expect(talk).toBeVisible()
 })
 
+test('a reload immediately after a reply keeps the answer and the course reward together', async ({ page }) => {
+  await page.goto('./#/addis')
+  await button(page, 'City map').click({ timeout: 25000 })
+  await button(page, 'Take minibus').click()
+  await button(page, 'Talk to Hana').click()
+  await button(page, /ጤና ይስጥልኝ/).click()
+  for (let i = 0; i < 2; i++) {
+    await page.reload()
+    await expect(button(page, /Rider journal/)).toHaveAccessibleName(/22 XP/, { timeout: 18000 })
+  }
+  await button(page, 'Talk to Hana').click()
+  await expect(page.getByRole('dialog')).toContainText('Tell Hana')
+  expect(await totalXP(page)).toBe(2)
+})
+
 test('a newer save remains untouched while a guest plays a temporary session', async ({ page }) => {
   await openApp(page)
   const future = { revision: 'unexpected', state: { v: 2, xp: 17 } }
