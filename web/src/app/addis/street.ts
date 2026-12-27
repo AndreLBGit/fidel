@@ -252,6 +252,7 @@ export function makeStreet(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext
   })
   const adjust = renderBudget()
   let detail: Detail | undefined
+  let frameMs = 0
   let width = 0, height = 0
   let rider: ReturnType<typeof makePerson> | undefined
   let appearance = ''
@@ -269,7 +270,9 @@ export function makeStreet(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext
       const w = canvas.clientWidth, h = canvas.clientHeight
       if (!w || !h) return
       const club = lens?.club
-      const next = adjust(performance.now(), !!club || !!lens?.train || Math.abs(body.speed) > .1 && !lens && !shot)
+      const started = performance.now()
+      requestAnimationFrame(() => { frameMs = performance.now() - started })
+      const next = adjust(frameMs, !!club || !!lens?.train || Math.abs(body.speed) > .1 && !lens && !shot)
       if (width !== w || height !== h || detail !== next) {
         width = w
         height = h
