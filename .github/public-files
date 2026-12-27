@@ -4,6 +4,8 @@
 .github/ISSUE_TEMPLATE/content-correction.yml
 .github/public-files
 .github/pull_request_template.md
+.github/readme/addis-greeting.png
+.github/readme/addis-street.png
 .github/readme/fidel-still.jpg
 .github/readme/fidel.svg
 .github/workflows/pages.yml

@@ -4,6 +4,11 @@ In Fidel Web, choose **Explore Addis** on Today or Practice. On the first ride, 
 
 The city compresses real places into a small fictional street network. The distances are for gameplay. The people, dialogue, meetings and reconstructions are fictional.
 
+<p>
+  <img src="../.github/readme/addis-street.png" width="230" alt="The cyclist approaches Edna Mall alongside a blue and white minibus on Cameroon Street.">
+  <img src="../.github/readme/addis-greeting.png" width="230" alt="Hana greets the rider. Three Amharic replies have pronunciation controls and English translations.">
+</p>
+
 ## How to play
 
 | Action | Keyboard | Touch |
