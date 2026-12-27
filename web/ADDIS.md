@@ -47,6 +47,8 @@ Answer the guide, visit the event, then choose **See the moment**. Return to the
 
 The browser keeps your ride locally. A Fidel course backup includes your Fidel XP. The ride, wardrobe, friendships, and in-game XP stay on this browser profile. Clearing site data can erase them. A warning appears if the browser cannot save or another tab has already saved a newer version.
 
+How to play remembers your view and motion choices in this browser. If you choose **Add guest progress** on a site with accounts enabled, your guest ride moves to the account on this device. If the account already has a ride, both stay separate. Ride details stay out of the account sync.
+
 For offline play on the website, open the app online first and choose **How to play → Save game clips**. History source links need a connection. Postcards download locally when you choose **Save postcard**.
 
 ## Development

@@ -1,4 +1,5 @@
 import { allMemories, flashback, memories, pastGate, residents, signOff, start } from './stories'
+import type { ViewMode } from './view'
 import type { Mode, Past, Pose, Resident, Task } from './stories'
 
 export const gear = [
@@ -24,6 +25,8 @@ interface Progress {
   follow: string | null
   hints: boolean
   readAloud?: boolean
+  view?: ViewMode
+  reducedMotion?: boolean
   evening?: boolean
   style?: number
   greeting?: 1 | 75 | 524

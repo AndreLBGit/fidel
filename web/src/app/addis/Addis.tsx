@@ -40,8 +40,9 @@ function Adventure({ profile, initial, revision, failed }: {
   const [s, update] = useState(initial)
   const [panel, overlay] = useState<Overlay | null>(null)
   const photo = useRef(false)
-  const [mode, viewMode] = useState<ViewMode>('street')
-  const [reduced, reduce] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [mode, viewMode] = useState<ViewMode>(initial.view ?? 'street')
+  const [systemReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const reduced = s.reducedMotion ?? systemReduced
   const evening = s.era === 'today' && !!s.evening
   const [ready, setReady] = useState(false)
   const [fatal, setFatal] = useState(false)
@@ -472,8 +473,8 @@ function Adventure({ profile, initial, revision, failed }: {
       <Journal s={s} close={close} save={save} go={guideTo} initial={panel.kind === 'relay' ? 'Relay' : 'Gear'} />}
     {panel?.kind === 'help' && <HowTo close={close} sounds={sounds} readAloud={s.readAloud !== false}
       setReadAloud={readAloud => save({ ...s, readAloud })} view={mode} setView={value => {
-      checkpoint(); viewMode(value); close()
-    }} reduced={reduced} setReduced={value => { checkpoint(); reduce(value); close() }} />}
+        save({ ...s, view: value }); viewMode(value); close()
+      }} reduced={reduced} setReduced={value => { save({ ...s, reducedMotion: value }); close() }} />}
     {panel?.kind === 'radio' && <Radio s={s} save={save} index={panel.index} go={guideTo} close={close}
       talk={() => show({ kind: 'talk', id: panel.id })} />}
     {panel?.kind === 'talk' && <Talk s={s} id={panel.id} close={close} save={save} guide={next} react={react} />}

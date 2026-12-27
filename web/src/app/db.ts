@@ -19,6 +19,7 @@ export interface Snapshot {
 
 export type SavedEvent = LearningEvent & { seq: number }
 export type Ride = { revision: string; state: Journey }
+const rideKey = (uid: string | null) => ['addis', uid ?? 'guest']
 
 export class Database {
   private constructor(private db: IDBPDatabase) {}
@@ -50,11 +51,22 @@ export class Database {
     await this.db.put('kv', event, [uid, 'outbox', event.happened_at, event.event_id])
   }
 
+  async hasGuestProgress(uid: string) {
+    const tx = this.db.transaction(['kv', 'cards', 'trace'])
+    const kv = tx.objectStore('kv')
+    const [progress, settings, cards, trace, guestRide, accountRide] = await Promise.all([
+      kv.count('progress'), kv.count('settings'), tx.objectStore('cards').count(), tx.objectStore('trace').count(),
+      kv.count(rideKey(null)), kv.count(rideKey(uid)),
+    ])
+    return !!(progress || settings || cards || trace || (guestRide && !accountRide))
+  }
+
   async claimGuest(uid: string) {
     const tx = this.db.transaction(['kv', 'cards', 'trace'], 'readwrite')
     const kv = tx.objectStore('kv')
-    const [progress, settings, cards, trace] = await Promise.all([
+    const [progress, settings, cards, trace, guestRide, accountRide] = await Promise.all([
       kv.get('progress'), kv.get('settings'), tx.objectStore('cards').getAll(), tx.objectStore('trace').getAll(),
+      kv.get(rideKey(null)), kv.count(rideKey(uid)),
     ])
     if (progress || settings || cards.length || trace.length) {
       const backup = exportBackup(progress ?? emptyProgress(), cards, settings ?? defaultSettings(), new Date())
@@ -68,7 +80,12 @@ export class Database {
       await tx.objectStore('cards').clear()
       await tx.objectStore('trace').clear()
     }
+    if (guestRide && !accountRide) {
+      await kv.add(guestRide, rideKey(uid))
+      await kv.delete(rideKey(null))
+    }
     await tx.done
+    if (guestRide) return accountRide ? 'separate' : 'moved'
   }
 
   async history(uid: string): Promise<{ saved: LearningEvent[]; pending: LearningEvent[] }> {
@@ -90,12 +107,12 @@ export class Database {
   }
 
   loadRide(uid: string | null): Promise<Ride | undefined> {
-    return this.db.get('kv', ['addis', uid ?? 'guest'])
+    return this.db.get('kv', rideKey(uid))
   }
 
   // The checkpoint and the lesson reward must survive or fail together, even across tabs.
   async saveRide(uid: string | null, previous: string | undefined, ride: Ride, reward: number) {
-    const key = ['addis', uid ?? 'guest']
+    const key = rideKey(uid)
     const tx = this.db.transaction('kv', 'readwrite')
     const entry: Ride | undefined = await tx.store.get(key)
     if (entry?.revision !== previous) {

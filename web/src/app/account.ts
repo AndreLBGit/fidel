@@ -59,12 +59,12 @@ async function switchProfile(session: Session | null) {
   const current = () => generation === token
   changingProfile.value = true
   try {
-    const guest = await database.load()
+    const guest = !!uid && await database.hasGuestProgress(uid)
     if (!current()) return
     await loadProfile(uid, current)
     if (!current()) return
     email.value = session?.user.email ?? ''
-    guestAvailable.value = !!uid && Boolean(guest.progress || guest.settings || guest.cards.length || guest.trace.length)
+    guestAvailable.value = guest
     accountMessage.value = ''
   } catch {
     if (current()) {
@@ -83,9 +83,11 @@ async function switchProfile(session: Session | null) {
 export async function addGuestProgress() {
   const uid = owner.value
   if (!uid) return
-  await database.claimGuest(uid)
+  const ride = await database.claimGuest(uid)
   if (uid !== owner.value) return
   guestAvailable.value = false
+  if (ride === 'moved') accountMessage.value = 'The guest ride now belongs to this account in this browser.'
+  if (ride === 'separate') accountMessage.value = 'Your account already has an Addis ride here. The guest ride is still separate.'
   await loadProfile(uid, () => uid === owner.value)
   schedule()
 }
