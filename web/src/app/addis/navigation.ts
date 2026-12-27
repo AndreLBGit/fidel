@@ -1,6 +1,6 @@
 import { broadcasts, firstOpen, meetup, pendingOuting, readyToBroadcast, type Journey } from './journey'
 import { currentTape } from './relay'
-import { contact, distance, flashback, gondar, pastEvent, pastGate, pastGuide, residents } from './stories'
+import { contact, distance, flashback, gondar, pastEvent, pastGate, pastGuide, residents, start } from './stories'
 import type { Era, Mode, Point, Pose } from './stories'
 
 export interface Block extends Point { w: number; d: number }
@@ -178,6 +178,9 @@ export function move(body: Motion, mode: Mode, owned: Journey['owned'], thrust: 
 }
 
 const empty: Block[] = []
+const step = 2
+const routeMargin = .66
+const neighbors = [[step, 0], [-step, 0], [0, step], [0, -step]] as const
 
 function clear(a: Point, b: Point, cells: Map<number, Block[]>, edge: number) {
   const count = Math.ceil(distance(a, b) / 0.5)
@@ -185,15 +188,58 @@ function clear(a: Point, b: Point, cells: Map<number, Block[]>, edge: number) {
     const x = a.x + (b.x - a.x) * i / count
     const z = a.z + (b.z - a.z) * i / count
     const nearby = cells.get(Math.floor(x / 8) + Math.floor(z / 8) * 128)
-    if (!walkable({ x, z }, nearby ?? empty, edge, .66)) return false
+    if (!walkable({ x, z }, nearby ?? empty, edge, routeMargin)) return false
   }
   return true
+}
+
+export function resumePose(s: Journey, blocks: Block[]): Pose {
+  const { pose, era } = s
+  const edge = limit(era)
+  if (walkable(pose, blocks, edge)) return pose
+  const city = era === 'today'
+  const fallback = city ? start : pastGate
+  if (!walkable(pose, empty, edge)) return { ...fallback, heading: pose.heading }
+
+  // Flood one city block from its intersections, or a historical scene from its gate.
+  // A walkable point outside that connected area can leave the rider walled in.
+  const span = city ? 100 : edge * 2
+  const left = city ? Math.floor(pose.x / span) * span : -edge
+  const top = city ? Math.floor(pose.z / span) * span : -edge
+  const entries = city
+    ? [left, left + span].flatMap(x => [top, top + span].map(z => ({ x, z })))
+    : [{ x: pastGate.x, z: Math.round(pastGate.z / step) * step }]
+  const size = span / step + 1
+  const index = (p: Point) => ((p.z - top) * size + p.x - left) / step
+  const seen = new Uint8Array(size * size)
+  const queue = entries.filter(p => walkable(p, blocks, edge, routeMargin))
+  for (const entry of queue) seen[index(entry)] = 1
+  const cells = district(blocks)
+  const near = nearby(pose, markers(s))
+  let best: Point = fallback
+  let closest = Infinity
+  for (const here of queue) {
+    // Two points in the same interaction circle are at most one diameter apart.
+    const score = distance(here, pose) + (near && distance(here, near) > radius ? radius * 2 : 0)
+    if (score < closest) {
+      best = here
+      closest = score
+    }
+    for (const [dx, dz] of neighbors) {
+      const there = { x: here.x + dx, z: here.z + dz }
+      if (there.x < left || there.x > left + span || there.z < top || there.z > top + span) continue
+      const key = index(there)
+      if (seen[key] || !clear(here, there, cells, edge)) continue
+      seen[key] = 1
+      queue.push(there)
+    }
+  }
+  return { ...best, heading: pose.heading }
 }
 
 export function routeTo(from: Point, to: Point, blocks: Block[], edge: number): Point[] {
   const cells = district(blocks)
   if (clear(from, to, cells, edge)) return [to]
-  const step = 2
   const size = Math.floor(edge * 2 / step) + 1
   const cell = (p: Point) => Math.round((p.z + edge) / step) * size + Math.round((p.x + edge) / step)
   const point = (cell: number) => ({ x: cell % size * step - edge, z: Math.floor(cell / size) * step - edge })

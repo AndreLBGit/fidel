@@ -1,6 +1,6 @@
-import { angle, limit, move, nearby, objective, routeTo, still, topSpeed, lanesBetweenCrossings, walkable, wrap } from './navigation'
+import { angle, limit, move, nearby, objective, resumePose, routeTo, still, topSpeed, lanesBetweenCrossings, walkable, wrap } from './navigation'
 import type { Block, Motion, Spot } from './navigation'
-import { distance, pastGate, start, type Point, type Pose } from './stories'
+import { distance, type Point, type Pose } from './stories'
 import type { Journey } from './journey'
 import type { CloseUp, Lens, View } from './view'
 
@@ -30,7 +30,7 @@ export function clearInputs(input: Controls) {
 }
 
 export function createDrive(view: View, initial: Journey, reduced: boolean) {
-  const body = still(initial.pose)
+  const body = still(resumePose(initial, view.blocks))
   let heading = body.heading
   let trail: Point[] = []
   let planned: Spot | undefined
@@ -55,7 +55,6 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
     planned = undefined
     stop()
   }
-  if (!walkable(body, view.blocks, edge)) place(initial.era === 'today' ? start : { ...pastGate, heading: 0 })
 
   function route(target: Spot, avoid: Block[] = []) {
     const blocks = walkable(body, lanesBetweenCrossings, edge, .66) ? viaCrossings : view.blocks

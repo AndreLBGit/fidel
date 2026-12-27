@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { begin } from '../../src/app/addis/journey'
 import { openApp, totalXP } from './helpers'
 
 async function guestSave(page: Page, insert?: unknown) {
@@ -19,6 +20,30 @@ async function guestSave(page: Page, insert?: unknown) {
 }
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
+
+test('switching to street view stays at Nahom’s counter when the street model has a wall there', async ({ page }) => {
+  const pose = { x: -11.7, z: 19.5, heading: 1 }
+  const state = { ...begin(), pose, follow: 'nahom', view: 'atlas' }
+  await openApp(page)
+  await guestSave(page, { revision: 'transfer', state })
+  await page.goto('./#/addis')
+  const scene = page.locator('.ride')
+  const talk = button(page, 'Talk to Nahom')
+  await expect(scene).toHaveAttribute('data-view', 'atlas', { timeout: 18000 })
+  await expect(talk).toBeVisible()
+  await button(page, 'How to play').click()
+  await button(page, 'Try street view').click()
+  await expect(scene).toHaveAttribute('data-view', 'street', { timeout: 18000 })
+  await expect(talk).toBeVisible()
+  const x = await scene.getAttribute('data-x')
+  const z = await scene.getAttribute('data-z')
+  expect(Math.hypot(Number(x) - pose.x, Number(z) - pose.z)).toBeLessThan(2.1)
+  await page.reload()
+  await expect(scene).toHaveAttribute('data-view', 'street', { timeout: 18000 })
+  await expect(scene).toHaveAttribute('data-x', x!)
+  await expect(scene).toHaveAttribute('data-z', z!)
+  await expect(talk).toBeVisible()
+})
 
 test('a newer save remains untouched while a guest plays a temporary session', async ({ page }) => {
   await openApp(page)
