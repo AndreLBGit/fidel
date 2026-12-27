@@ -7,6 +7,9 @@
 .github/readme/addis-street.png
 .github/readme/fidel-still.jpg
 .github/readme/fidel.svg
+.github/scripts/browser-matrix.cjs
+.github/scripts/verified-build.cjs
+.github/scripts/verified-build.test.cjs
 .github/workflows/pages.yml
 .github/workflows/public.yml
 .gitignore
