@@ -164,16 +164,18 @@ function sample(actor, take, t) {
 
 // Footfalls repeat at the stride boundary, but breathing and glances run on
 // independent clocks. Ease out only the residual difference over the last fifth.
-function closeLoop(key, values, frames) {
+function closeLoop(key, values, times) {
   const rotation = key === 'quaternion'
   const size = rotation ? 4 : 3
   const first = rotation ? new Quaternion() : new Vector3()
+  const frames = times.length - 1
   const last = first.clone().fromArray(values, size * frames)
   first.fromArray(values)
   const delta = rotation ? first.multiply(last.invert()) : first.sub(last)
   const current = first.clone()
-  for (let i = Math.floor(.8 * frames) + 1; i <= frames; i++) {
-    const t = i * 5 / frames - 4
+  for (let i = 1; i <= frames; i++) {
+    const t = times[i] * 5 / times[frames] - 4
+    if (t <= 0) continue
     const weight = t * t * (3 - 2 * t)
     current.fromArray(values, i * size)
     if (rotation) current.premultiply(new Quaternion().slerp(delta, weight)).normalize()
@@ -182,15 +184,48 @@ function closeLoop(key, values, frames) {
   }
 }
 
+// Striking the ground can straighten a knee within one ordinary 30 Hz frame.
+// Add keys only where linear translation or spherical rotation misses the
+// actual mid-pose by more than 2 mm, half a degree or 0.5% of scale.
+function gaitTimes(times, channels, pose) {
+  const keys = [0]
+  function read(t) {
+    pose(t)
+    return channels.map(({ bone, key }) => bone[key].clone())
+  }
+  const q = new Quaternion(), v = new Vector3()
+  function refine(start, end, a, b, depth) {
+    const t = (start + end) / 2
+    const mid = read(t)
+    const missed = channels.some(({ key }, i) => {
+      if (key === 'quaternion') return q.slerpQuaternions(a[i], b[i], .5).angleTo(mid[i]) > Math.PI / 360
+      return v.lerpVectors(a[i], b[i], .5).distanceTo(mid[i]) > (key === 'scale' ? .005 : .002)
+    })
+    if (missed && depth < 7) {
+      refine(start, t, a, mid, depth + 1)
+      refine(t, end, mid, b, depth + 1)
+    } else keys.push(end)
+  }
+  let prev = read(0)
+  for (let i = 1; i < times.length; i++) {
+    const next = read(times[i])
+    refine(times[i - 1], times[i], prev, next, 0)
+    prev = next
+  }
+  return keys
+}
+
 function bake(person, rig, take) {
   const actor = create(person)
   const frames = Math.ceil(take.duration * 30)
-  const times = Array.from({ length: frames + 1 }, (_, i) => i * take.duration / frames)
+  const grid = Array.from({ length: frames + 1 }, (_, i) => i * take.duration / frames)
   const channels = rig.bones.flatMap(bone => ['position', 'quaternion', 'scale'].map(key => ({
     bone, key, rest: bone[key].toArray(), values: [], changed: false,
   })))
+  const pose = t => rig.pose(sample(actor, take, t))
+  const times = take.loop && take.speed ? gaitTimes(grid, channels, pose) : grid
   for (const t of times) {
-    rig.pose(sample(actor, take, t))
+    pose(t)
     for (const ch of channels) {
       const current = ch.bone[ch.key].toArray()
       if (current.some((v, k) => Math.abs(v - ch.rest[k]) > 1e-7)) ch.changed = true
@@ -200,49 +235,63 @@ function bake(person, rig, take) {
   actor.dispose()
   const tracks = channels.filter(c => c.changed).map(({ bone, key, values }) => {
     const Track = key === 'quaternion' ? QuaternionKeyframeTrack : VectorKeyframeTrack
-    if (take.loop) closeLoop(key, values, frames)
+    if (take.loop) closeLoop(key, values, times)
     return new Track(bone.name + '.' + key, times, values)
   })
   for (const c of channels) c.bone[c.key].fromArray(c.rest)
   return new AnimationClip(take.name, -1, tracks)
 }
 
-// Round-trip the actual deliverable. Compare every vertex to the running game
-// at three keyframes per clip, including the peak of the greeting gestures.
+// Check the file a player will import. Separate exact poses from interpolation
+// and the deliberately eased transition into the next cycle.
 async function check(bytes, person, actions) {
   const { scene, animations } = await new GLTFLoader().parseAsync(bytes, '')
   const mesh = scene.getObjectByProperty('isSkinnedMesh', true)
   const mixer = new AnimationMixer(scene)
   const a = new Vector3(), b = new Vector3()
-  let worst = 0
+  const errors = { pose: 0, interpolation: 0, loopBlend: 0 }
   assert.deepEqual(animations.map(c => c.name), actions.map(t => t.name))
+  assert(mesh.material.vertexColors)
   for (const [index, take] of actions.entries()) {
     const actor = create(person)
+    if (!index) {
+      const source = actor.root.children[0].geometry
+      assert.deepEqual(mesh.geometry.attributes.color.array, source.attributes.color.array)
+      assert.deepEqual(mesh.geometry.index.array, source.index.array)
+    }
     const clip = animations[index]
     const action = mixer.clipAction(clip).setLoop(LoopOnce, 1)
     action.clampWhenFinished = true
     action.play()
-    const frames = Math.ceil(take.duration * 30)
-    const samples = [0, Math.floor(frames * .31), Math.floor(frames * .73)]
-    if (take.loop) samples.push(frames)
-    for (const frame of samples) {
-      const t = take.duration * frame / frames
-      const source = sample(actor, take, frame === frames ? 0 : t)
+    const keys = clip.tracks[0].times
+    const intervals = keys.length - 1
+    const at = fraction => keys.findIndex(t => t >= fraction * clip.duration)
+    const samples = [0, at(.31), at(.73)].map(i => ({ t: keys[i], exact: true }))
+    if (take.loop) samples.push({ t: clip.duration, exact: true, closing: true })
+    const probes = new Set([at(.12), at(.52), at(.88), at(.95)])
+    // Test between every pair of gait keys, including the sharp knee bends.
+    for (let i = 1; i <= intervals; i++) {
+      if (take.loop && take.speed || probes.has(i)) samples.push({ t: (keys[i - 1] + keys[i]) / 2 })
+    }
+    for (const { t, exact, closing } of samples.sort((x, y) => x.t - y.t)) {
+      const source = sample(actor, take, closing ? 0 : t)
       actor.root.updateMatrixWorld(true)
-      mixer.setTime(frame === frames ? clip.duration : t)
+      mixer.setTime(t)
       scene.updateMatrixWorld(true)
+      const kind = exact ? 'pose' : take.loop && t > .8 * clip.duration ? 'loopBlend' : 'interpolation'
       assert.equal(mesh.geometry.attributes.position.count, source.geometry.attributes.position.count)
       for (let i = 0; i < source.geometry.attributes.position.count; i++) {
         source.getVertexPosition(i, a).applyMatrix4(source.matrixWorld)
         mesh.getVertexPosition(i, b).applyMatrix4(mesh.matrixWorld)
-        worst = Math.max(worst, a.distanceTo(b))
+        errors[kind] = Math.max(errors[kind], a.distanceTo(b))
       }
-      assert(worst < .0001, person.name + ' ' + take.name + ' diverged by ' + worst + ' m')
+      assert(Number.isFinite(errors[kind]), person.name + ' ' + take.name + ' has invalid vertices')
+      assert(errors.pose < .0001, person.name + ' ' + take.name + ' diverged by ' + errors.pose + ' m')
     }
     action.stop()
     actor.dispose()
   }
-  return worst
+  return errors
 }
 
 const out = resolve(process.argv[2] ?? 'build/addis-cast')
@@ -254,16 +303,18 @@ for (const person of people) {
   const actions = takes(person)
   const animations = actions.map(take => bake(person, rig, take))
   const bytes = await new GLTFExporter().parseAsync(rig.scene, { binary: true, animations })
-  const error = await check(bytes, person, actions)
+  const errors = await check(bytes, person, actions)
   const file = person.name + '.glb'
   await writeFile(join(out, file), new Uint8Array(bytes))
   const clips = actions.map(({ name, duration, loop, speed }) => ({ name, duration, loop: !!loop, speed }))
   const portrait = person.id && person.name + '.webp'
   if (portrait) await copyFile(join('public/addis', person.id + '.webp'), join(out, portrait))
   catalog.push({ ...person, file, portrait, clips })
-  console.log(file, clips.length, 'clips, maximum sampled position error', (error * 1000).toFixed(5), 'mm')
+  const report = Object.entries(errors).map(([key, value]) => key + '=' + (value * 1000).toFixed(5))
+  console.log(file, clips.length, 'clips, maximum sampled differences in mm', ...report)
   actor.dispose()
 }
 await copyFile('../LICENSE', join(out, 'LICENSE'))
+await copyFile('scripts/addis-cast.md', join(out, 'README.md'))
 await writeFile(join(out, 'cast.json'), JSON.stringify(catalog, null, 2) + '\n')
 console.log(catalog.length, 'actors and', catalog.flatMap(c => c.clips).length, 'clips')

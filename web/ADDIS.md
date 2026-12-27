@@ -61,7 +61,15 @@ Each resident and guide has a rigged GLB and a matching WebP portrait. The folde
 
 People on foot have **Idle**, **Walk**, **Run**, **Wave**, **Welcome** and **Nod**. The first three loop. The bicycle and motorcycle include **Idle**, **Ride** and **Turn**. The motion stays in place. For a travelling shot, move the character along the path at the clip's listed speed in metres per second. The game uses metres, Y up and forward along negative Z.
 
-The live game builds its cast from `makePerson` in `src/app/addis/people.ts`. Reuse the same character ID and seed for a returning speaker. Keep earned task IDs stable so returning players keep their progress. Give a new encounter its own task ID. The exporter samples those same rigs and checks each exported motion against the game. Generated GLBs stay outside the website bundle.
+The live game builds its cast from `makePerson` in `src/app/addis/people.ts`. Reuse the same character ID and seed for a returning speaker. Keep earned task IDs stable so returning players keep their progress. Give a new encounter its own task ID.
+
+The exporter reloads each GLB, compares vertex colors and triangles, and samples the poses and motion between keyframes. It eases the last fifth of each loop to meet the opening pose. The report separates these transitions from other samples. Generated GLBs stay outside the website bundle.
+
+To package the models from a fresh default output directory with the `zip` command, run this from `web/`.
+
+```sh
+(cd build/addis-cast && zip -X - *.glb *.webp cast.json README.md LICENSE) > build/Echoes-of-Addis-Cast.zip
+```
 
 ## Development
 
