@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 // does not run them reliably under automation.
 test.use({ serviceWorkers: 'allow' })
 
-test('the app works offline after the first visit, including audio already heard', async ({ page, context, browserName }) => {
+test('the app works offline after the first visit, including audio already heard', { tag: '@smoke' }, async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium', 'service worker test runs in Chromium')
   await page.goto('./#/reference/fidel')
   await page.evaluate(() => navigator.serviceWorker.ready)

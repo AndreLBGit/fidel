@@ -41,7 +41,11 @@ npx playwright install chromium webkit
 npm run e2e
 ```
 
-The [Pages workflow](.github/workflows/pages.yml) tests a production build under the repository path and deploys from `main`. Run `FIDEL_BASE=/fidel/ npm run e2e` to exercise that path locally. The site root opens Today, `#/learn` opens the lesson path, and `about/` contains the product overview. `guide/alphabet/`, `guide/scenes/` and `guide/numbers/` are plain pages built from the curriculum that read without JavaScript. Set `FIDEL_SITE_URL` to your origin to add canonical links and a sitemap. Old `app/` links retain their route.
+The [Web workflow](.github/workflows/pages.yml) checks types, runs unit tests and builds the production site on pull requests. Chrome then checks starting and completing a lesson, saving Addis progress and using the app offline. Add the `full-e2e` label to run the full Chromium and WebKit suite before merging.
+
+Every deployment from `main` requires a passing full suite. The workflow can reuse that result from a pull request only when the source tree and built files match. Run `FIDEL_BASE=/fidel/ npm run e2e` to test the Pages path locally.
+
+The site root opens Today, `#/learn` opens the lesson path, and `about/` contains the product overview. `guide/alphabet/`, `guide/scenes/` and `guide/numbers/` are plain pages built from the curriculum that read without JavaScript. Set `FIDEL_SITE_URL` to your origin to add canonical links and a sitemap. Old `app/` links retain their route.
 
 ## What's inside
 

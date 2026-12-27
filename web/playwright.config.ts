@@ -9,12 +9,13 @@ const suites = {
   learning: { testIgnore: game, grepInvert: street },
   journeys: { testMatch: game, grepInvert: street },
   street: { grep: street, workers: 1 },
+  smoke: { grep: /@smoke/ },
 }
-if (suite !== undefined && suite !== 'learning' && suite !== 'journeys' && suite !== 'street') {
+if (suite !== undefined && suite !== 'learning' && suite !== 'journeys' && suite !== 'street' && suite !== 'smoke') {
   throw new Error(`Unknown FIDEL_E2E_SUITE: ${suite}`)
 }
 
-const chromium = suite === 'journeys'
+const chromium = suite === 'journeys' || suite === 'smoke'
   ? { launchOptions: { args: ['--disable-gpu', '--disable-webgl'] } }
   : {}
 
@@ -38,7 +39,10 @@ export default defineConfig({
     timeout: 180_000,
   },
   projects: [
-    { name: 'mobile-chromium', use: { ...devices['Pixel 7'], ...chromium } },
+    {
+      name: 'mobile-chromium',
+      use: { ...devices['Pixel 7'], ...chromium, ...(suite === 'smoke' && { channel: 'chrome' }) },
+    },
     {
       name: 'mobile-webkit',
       workers: suite === 'journeys' ? 1 : undefined,

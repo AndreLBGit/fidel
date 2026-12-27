@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths: ['web/**', 'curriculum/**', 'fixtures/**', '.github/workflows/pages.yml', '.github/scripts/**']
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths: ['web/**', 'curriculum/**', 'fixtures/**', '.github/workflows/pages.yml', '.github/scripts/**']
   workflow_dispatch:
 
@@ -25,28 +26,8 @@ defaults:
     working-directory: web
 
 jobs:
-  checks:
-    name: Unit tests and typecheck
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - run: node --test ../.github/scripts/*.test.cjs
-      - run: npm ci --prefer-offline
-      - name: Check types alongside golden fixtures and unit tests
-        run: |
-          npm run typecheck &
-          types=$!
-          npm test
-          wait "$types"
-
-  build:
-    name: Build Pages
+  ci:
+    name: CI
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -64,26 +45,25 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - uses: actions/cache@v4
-        id: browsers
-        if: github.event_name != 'push'
-        with:
-          lookup-only: true
-          path: ~/.cache/ms-playwright
-          key: playwright-ubuntu24-${{ runner.arch }}-${{ hashFiles('web/package-lock.json') }}
+      - run: node --test ../.github/scripts/*.test.cjs
       - run: npm ci --prefer-offline
-      - name: Build Pages and prepare headless browsers in parallel
-        env:
-          CACHED: ${{ steps.browsers.outputs.cache-hit }}
+      - name: Build Pages alongside typechecking and unit tests
         run: |
-          node_modules/.bin/vite build &
-          build=$!
-          if [ "$GITHUB_EVENT_NAME" != push ] && [ "$CACHED" != true ]; then
-            node_modules/.bin/playwright install --only-shell chromium webkit
-          fi
-          wait "$build"
+          npm run typecheck &
+          types=$!
+          npm test -- --maxWorkers=2 &
+          units=$!
+          node_modules/.bin/vite build
+          wait "$types"
+          wait "$units"
+      - name: Check lessons, offline access and Addis progress in Chrome
+        run: node_modules/.bin/playwright test --project=mobile-chromium --workers=2
+        env:
+          FIDEL_E2E_PREBUILT: '1'
+          FIDEL_E2E_SUITE: smoke
       - name: Identify the source tree and all published files
         id: pages
+        if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-e2e')
         shell: bash
         run: |
           matrix=$(node ../.github/scripts/browser-matrix.cjs)
@@ -103,6 +83,7 @@ jobs:
             const verified = require('./.github/scripts/verified-build.cjs')
             return verified({ github, context, core, artifactName: process.env.ARTIFACT })
       - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.name != ''
         with:
           name: ${{ steps.pages.outputs.name }}
           path: web/dist
@@ -110,13 +91,13 @@ jobs:
 
   e2e:
     name: ${{ matrix.name }}
-    needs: build
-    if: needs.build.outputs.verified != 'true'
+    needs: ci
+    if: needs.ci.outputs.artifact != '' && needs.ci.outputs.verified != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.ci.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v6
@@ -127,17 +108,17 @@ jobs:
       - run: npm ci --prefer-offline
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ needs.build.outputs.artifact }}
+          name: ${{ needs.ci.outputs.artifact }}
           path: ${{ runner.temp }}/pages
       - name: Unpack Pages build artifact
         run: |
           mkdir dist
           tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C dist
           test -f dist/index.html && test -f dist/content.json
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-ubuntu24-${{ runner.arch }}-${{ hashFiles('web/package-lock.json') }}
+          key: playwright-ubuntu24-${{ runner.arch }}-${{ endsWith(matrix.project, 'webkit') && 'webkit' || 'chromium' }}-${{ hashFiles('web/package-lock.json') }}
       - name: Ensure the selected browser and system libraries are available
         run: node_modules/.bin/playwright install ${{ endsWith(matrix.project, 'webkit') && '--with-deps webkit' || '--only-shell chromium' }}
       - name: Playwright against the shared Pages build
@@ -157,12 +138,12 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
-    needs: [checks, build, e2e]
+    needs: [ci, e2e]
     if: >-
       !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
-      needs.checks.result == 'success' && needs.build.result == 'success' &&
+      needs.ci.result == 'success' && needs.ci.outputs.artifact != '' &&
       (needs.e2e.result == 'success' ||
-        (needs.e2e.result == 'skipped' && needs.build.outputs.verified == 'true'))
+        (needs.e2e.result == 'skipped' && needs.ci.outputs.verified == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -176,4 +157,4 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
         with:
-          artifact_name: ${{ needs.build.outputs.artifact }}
+          artifact_name: ${{ needs.ci.outputs.artifact }}
