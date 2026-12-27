@@ -32,6 +32,7 @@ const loadTimeout = 8000
  * <audio> element requests), so the service worker keeps it for offline use.
  */
 function clipUrl(path: string): Promise<string> {
+  if (path.startsWith('data:audio/')) return Promise.resolve(path)
   if (!blobs.has(path)) {
     blobs.set(
       path,
@@ -80,21 +81,34 @@ export async function play(path: string | null, key = path ?? '', rate = 1): Pro
 
 export const playContent = (kind: AudioKind, id: string, rate = 1) => play(clipPath(kind, id), `${kind}:${id}`, rate)
 
-/** Downloads every clip into the service worker cache for full offline use. */
-export async function downloadAllAudio(onProgress: (done: number, total: number) => void): Promise<void> {
-  const paths = [...new Set(Object.values(content.value?.audio ?? {}))]
+type Report = (done: number, total: number) => void
+
+export function downloadAllAudio(onProgress: Report) {
+  return cacheAudio(Object.values(content.value?.audio ?? {}), onProgress)
+}
+
+export async function cacheAudio(sources: string[], onProgress: Report): Promise<boolean> {
+  const paths = [...new Set(sources)]
   const cache = await caches.open('fidel-audio')
-  let done = 0
   const queue = [...paths]
-  const worker = async () => {
+  let done = 0, saved = 0
+  async function worker() {
     for (let path = queue.shift(); path; path = queue.shift()) {
       const url = `${import.meta.env.BASE_URL}audio/${path}`
-      if (!(await cache.match(url))) {
-        const response = await fetch(url)
-        if (response.ok) await cache.put(url, response)
+      try {
+        if (!(await cache.match(url))) {
+          const response = await fetch(url, { signal: AbortSignal.timeout(loadTimeout) })
+          if (!response.ok) continue
+          await cache.put(url, response)
+        }
+        saved++
+      } catch {
+        continue
+      } finally {
+        onProgress(++done, paths.length)
       }
-      onProgress(++done, paths.length)
     }
   }
   await Promise.all(Array.from({ length: 6 }, worker))
+  return saved === paths.length
 }

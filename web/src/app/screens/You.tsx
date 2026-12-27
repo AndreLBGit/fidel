@@ -14,7 +14,7 @@ export function You() {
   const p = progress.value
   const s = settings.value
   const [message, setMessage] = useState<string | null>(null)
-  const [download, setDownload] = useState<{ done: number; total: number } | null>(null)
+  const [download, setDownload] = useState<{ done: number; total: number; failed?: boolean } | null>(null)
   const traced = [...trace.value.values()].filter((m) => m.level > 0).length
 
   const exportFile = () => {
@@ -122,8 +122,11 @@ export function You() {
         {download && download.done < download.total ? (
           <Bar value={download.done / download.total} label="Audio download" />
         ) : (
-          <button class="btn secondary" onClick={() => void downloadAllAudio((done, total) => setDownload({ done, total }))}>
-            <Icon name="download" /> {download ? 'All audio downloaded' : 'Download all audio'}
+          <button class="btn secondary" onClick={async () => {
+            const saved = await downloadAllAudio((done, total) => setDownload({ done, total })).catch(() => false)
+            if (!saved) setDownload({ done: 0, total: 0, failed: true })
+          }}>
+            <Icon name="download" /> {download?.failed ? 'Retry missing clips' : download ? 'All audio downloaded' : 'Download all audio'}
           </button>
         )}
       </section>

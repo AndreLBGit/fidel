@@ -40,7 +40,7 @@ export function AccountPanel() {
           <p class="secondary">{status[syncState.value]}</p>
           {guestAvailable.value && (
             <div class="stack guest-transfer">
-              <p>There’s guest progress on this device. Add it to this account or leave it separate for the next guest.</p>
+              <p>Add guest progress to this account or leave it for the next guest. An Addis ride moves with it only if you don’t already have one here. Rides stay in this browser.</p>
               <button class="btn primary" disabled={busy} onClick={() => void run(addGuestProgress)}>Add guest progress</button>
             </div>
           )}

@@ -55,6 +55,11 @@ export function Today() {
         </div>
       </section>
 
+      <a class="addis-invite" href={href('addis')}>
+        <span><strong>Explore Addis</strong><small>Meet locals, speak Amharic and travel back in time.</small></span>
+        <span class="addis-play"><Icon name="play" /> Play</span>
+      </a>
+
       <section aria-labelledby="shortcuts-title">
         <div class="spread">
           <h2 id="shortcuts-title">Quick practice</h2>

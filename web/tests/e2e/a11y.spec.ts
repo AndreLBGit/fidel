@@ -50,3 +50,40 @@ test.describe('dark mode', () => {
     })
   }
 })
+
+test('the Addis street, map, conversation and journal have accessible controls', async ({ page }) => {
+  test.setTimeout(90000)
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
+  await page.goto('./#/addis')
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
+  const audit = async () => {
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+    const serious = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
+    expect(serious.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([])
+  }
+  await expect(button('City map')).toBeVisible({ timeout: 30000 })
+  await audit()
+  await button('City map').click()
+  await expect(button('Take minibus')).toBeVisible()
+  await audit()
+  await button('Take minibus').click()
+  await button('Talk to Hana').click()
+  await expect(page.getByRole('heading', { name: 'Hana', exact: true })).toBeVisible()
+  await audit()
+  await button('Close').click()
+  await button(/Rider journal/).click()
+  await button('People').click()
+  await audit()
+  await button('Gear').click()
+  await button('Customize rider').click()
+  await audit()
+  await button('Close').click()
+  if (await button('Photo mode').count()) {
+    await button('Photo mode').click()
+    await audit()
+    await button('Take photo').click()
+    await audit()
+    await button('Close camera').click()
+  }
+})

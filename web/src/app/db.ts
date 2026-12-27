@@ -2,7 +2,8 @@
 // row per flashcard and per traced character.
 import type { LearningEvent } from '../logic/activity'
 import { defaultSettings, exportBackup } from '../logic/backup'
-import { emptyProgress } from '../logic/progress'
+import { addXP, emptyProgress } from '../logic/progress'
+import type { Journey } from './addis/journey'
 import { openDB, type IDBPDatabase } from 'idb'
 import type { Settings } from '../logic/backup'
 import type { CardProgress } from '../logic/fsrs'
@@ -17,13 +18,13 @@ export interface Snapshot {
 }
 
 export type SavedEvent = LearningEvent & { seq: number }
-
-const name = 'fidel'
+export type Ride = { revision: string; state: Journey }
+const rideKey = (uid: string | null) => ['addis', uid ?? 'guest']
 
 export class Database {
   private constructor(private db: IDBPDatabase) {}
 
-  static async open(): Promise<Database> {
+  static async open(name: 'fidel' | 'echoes-of-addis-offline' = 'fidel'): Promise<Database> {
     const db = await openDB(name, 1, {
       upgrade(db) {
         db.createObjectStore('kv')
@@ -50,11 +51,22 @@ export class Database {
     await this.db.put('kv', event, [uid, 'outbox', event.happened_at, event.event_id])
   }
 
+  async hasGuestProgress(uid: string) {
+    const tx = this.db.transaction(['kv', 'cards', 'trace'])
+    const kv = tx.objectStore('kv')
+    const [progress, settings, cards, trace, guestRide, accountRide] = await Promise.all([
+      kv.count('progress'), kv.count('settings'), tx.objectStore('cards').count(), tx.objectStore('trace').count(),
+      kv.count(rideKey(null)), kv.count(rideKey(uid)),
+    ])
+    return !!(progress || settings || cards || trace || (guestRide && !accountRide))
+  }
+
   async claimGuest(uid: string) {
     const tx = this.db.transaction(['kv', 'cards', 'trace'], 'readwrite')
     const kv = tx.objectStore('kv')
-    const [progress, settings, cards, trace] = await Promise.all([
+    const [progress, settings, cards, trace, guestRide, accountRide] = await Promise.all([
       kv.get('progress'), kv.get('settings'), tx.objectStore('cards').getAll(), tx.objectStore('trace').getAll(),
+      kv.get(rideKey(null)), kv.count(rideKey(uid)),
     ])
     if (progress || settings || cards.length || trace.length) {
       const backup = exportBackup(progress ?? emptyProgress(), cards, settings ?? defaultSettings(), new Date())
@@ -68,7 +80,12 @@ export class Database {
       await tx.objectStore('cards').clear()
       await tx.objectStore('trace').clear()
     }
+    if (guestRide && !accountRide) {
+      await kv.add(guestRide, rideKey(uid))
+      await kv.delete(rideKey(null))
+    }
     await tx.done
+    if (guestRide) return accountRide ? 'separate' : 'moved'
   }
 
   async history(uid: string): Promise<{ saved: LearningEvent[]; pending: LearningEvent[] }> {
@@ -87,6 +104,36 @@ export class Database {
       void tx.store.delete([uid, 'outbox', time, row.event_id])
     }
     await tx.done
+  }
+
+  loadRide(uid: string | null): Promise<Ride | undefined> {
+    return this.db.get('kv', rideKey(uid))
+  }
+
+  // The checkpoint and the lesson reward must survive or fail together, even across tabs.
+  async saveRide(uid: string | null, previous: string | undefined, ride: Ride, reward: number) {
+    const key = rideKey(uid)
+    const tx = this.db.transaction('kv', 'readwrite')
+    const entry: Ride | undefined = await tx.store.get(key)
+    if (entry?.revision !== previous) {
+      await tx.done
+      return false
+    }
+    await tx.store.put(ride, key)
+    if (reward > 0) {
+      const now = new Date()
+      if (uid) {
+        const event: LearningEvent = {
+          event_id: crypto.randomUUID(), happened_at: now.toISOString(), activity: { kind: 'xp', amount: reward },
+        }
+        await tx.store.put(event, [uid, 'outbox', event.happened_at, event.event_id])
+      } else {
+        const p = await tx.store.get('progress')
+        await tx.store.put(addXP({ ...emptyProgress(), ...p }, reward, now), 'progress')
+      }
+    }
+    await tx.done
+    return true
   }
 
   saveProgress = (p: UserProgress) => this.db.put('kv', p, 'progress')

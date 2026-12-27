@@ -242,3 +242,50 @@
     flex-direction: column;
   }
 }
+
+.addis-invite {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 12px;
+  min-height: 148px;
+  padding: 18px clamp(16px, 3vw, 30px);
+  border-radius: 20px;
+  background: #123634;
+  color: #fffaf0;
+  text-decoration: none;
+  line-height: 1.35;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+}
+.addis-invite::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(64%, 420px);
+  z-index: -1;
+  background: linear-gradient(90deg, #123634, transparent 46%), url('/addis/cover.webp') 74% 44% / cover no-repeat;
+}
+.addis-invite strong { font-size: 22px; letter-spacing: -.025em; }
+.addis-invite small { display: block; font-size: 14px; margin-top: 3px; max-width: 34ch; }
+.addis-invite > span:first-child { width: 47%; }
+.addis-invite .addis-play {
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 6px;
+  background: #ffcf61;
+  color: #162e2a;
+  padding: 7px 16px;
+  font-weight: 700;
+  border-radius: 40px;
+}
+.addis-play svg { width: 16px; height: 16px; fill: currentColor; }
+.addis-invite:hover .addis-play { background: #ffe6a1; }
+@media (max-width: 550px) {
+  .addis-invite { min-height: 162px; gap: 10px; padding-block: 14px; }
+  .addis-invite strong { font-size: 20px; }
+  .addis-invite > span:first-child { width: 52%; }
+  .addis-invite::before { width: 60%; background-position: 0 0, 83% 50%; }
+}

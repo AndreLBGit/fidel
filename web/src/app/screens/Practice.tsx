@@ -55,6 +55,12 @@ export function Practice() {
       </section>
       <h2 class="section-label">Modes</h2>
       <div class="list">
+        <a class="list-item" href={href('addis')}>
+          <span class="mode-icon" style={{ color: 'var(--eucalyptus)' }}><Icon name="map" /></span>
+          <span class="grow"><span class="title">Explore Addis</span><br />
+            <span class="sub">Ride through Addis Ababa and practise Amharic with people you meet</span></span>
+          <Icon name="chevron" />
+        </a>
         {modes.map((m) => (
           <a key={m.id} class="list-item" href={href('practice', m.id)}>
             <span class="mode-icon" style={{ color: m.tint }}><Icon name={m.icon} /></span>
