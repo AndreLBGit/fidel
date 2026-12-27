@@ -6,10 +6,9 @@ import { detailLevels, pixelRatio, renderBudget } from '../../src/app/addis/rend
 
 it('scales down on sustained stalls, keeps 30 Hz steady and recovers after sustained headroom', () => {
   const sample = renderBudget()
-  let now = 1
   function frames(n: number, ms: number, moving = true) {
     let detail
-    for (let i = 0; i < n; i++) detail = sample(now += ms, moving)
+    for (let i = 0; i < n; i++) detail = sample(ms, moving)
     return detail!
   }
   const best = detailLevels.at(-1)
@@ -22,6 +21,20 @@ it('scales down on sustained stalls, keeps 30 Hz steady and recovers after susta
   expect(frames(90, 33.34)).toBe(detailLevels[0])
   expect(frames(120, 16.67)).toBe(detailLevels[1])
   expect(frames(240, 16.67)).toBe(best)
+})
+
+it.each([['riding', true], ['standing still', false]])('steps down when every frame takes longer than half a second while %s', (_, moving) => {
+  const sample = renderBudget()
+  const seen = Array.from({ length: 3 }, () => sample(900, moving))
+  expect(seen).toEqual([detailLevels.at(-1), detailLevels.at(-1), detailLevels[0]])
+})
+
+it('keeps full detail when long pauses come one at a time', () => {
+  const sample = renderBudget()
+  for (let pause = 0; pause < 6; pause++) {
+    expect(sample(4000, false)).toBe(detailLevels.at(-1))
+    for (let i = 0; i < 10; i++) expect(sample(16.7, true)).toBe(detailLevels.at(-1))
+  }
 })
 
 it('keeps high density screens within budget while preserving the camera aspect ratio', () => {

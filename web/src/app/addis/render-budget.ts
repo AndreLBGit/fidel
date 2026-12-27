@@ -2,6 +2,9 @@
 // capped at 30 Hz. Keep their steady cadence out of the downgrade window.
 const raiseDetailBelowMs = 22
 const lowerDetailAboveMs = 38
+// A resting scene may be drawn less often on purpose. Only a frame this long
+// shows that the device itself is struggling.
+const strugglingMs = 500
 export const renderOrder = { sky: 9, ridge: 10, rain: 14 } as const
 
 export const detailLevels = [
@@ -19,10 +22,9 @@ export function pixelRatio(detail: Detail, width: number, height: number, densit
 
 export function renderBudget() {
   let level = detailLevels.length - 1
-  let last = 0, slow = 0, quick = 0
-  return (now: number, moving: boolean) => {
-    const elapsed = now - last
-    if (moving && last && elapsed > 0 && elapsed < 500) {
+  let slow = 0, quick = 0
+  return (elapsed: number, moving: boolean) => {
+    if (elapsed > 0 && (moving || elapsed > strugglingMs)) {
       slow = elapsed > lowerDetailAboveMs ? slow + (elapsed > 65 ? 2 : 1) : Math.max(0, slow - 1)
       quick = elapsed < raiseDetailBelowMs ? quick + 1 : Math.max(0, quick - 8)
       if (level && slow >= 6) {
@@ -35,7 +37,6 @@ export function renderBudget() {
     } else {
       slow = quick = 0
     }
-    last = moving ? now : 0
     return detailLevels[level]!
   }
 }
