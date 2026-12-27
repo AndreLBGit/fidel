@@ -1,3 +1,4 @@
+import { gondarCamera } from './past-gondar'
 import { Vector3, type PerspectiveCamera } from 'three'
 import type { Lens } from './view'
 import { angle, nearby, wrap, type Block, type Motion, type Spot } from './navigation'
@@ -110,6 +111,7 @@ export function photoCamera(camera: PerspectiveCamera, body: Motion, blocks: Blo
 }
 
 export function broadcastCamera(camera: PerspectiveCamera, era: Exclude<Era, 'today'>, elapsed: number) {
+  if (era === 'gondar') return gondarCamera(camera, elapsed)
   const portrait = camera.aspect < .85
   const t = Math.min(elapsed / 4.5, 1)
   const glide = t * t * (3 - 2 * t)

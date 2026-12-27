@@ -1,25 +1,36 @@
-import type { Point } from './stories'
+import { distance, type Point } from './stories'
 
 export function mapPins(stops: Point[], player: Point, width: number) {
-  const placed: Point[] = []
-  const inset = 23
-  const clamp = (v: number) => Math.min(width - inset, Math.max(inset, v))
-  function free(x: number, z: number) {
-    return Math.hypot(player.x - x, player.z - z) >= 28 &&
-      !placed.some(p => Math.abs(p.x - x) < 44 && Math.abs(p.z - z) < 44)
+  const spacing = 44
+  const grid = Math.max(4, 1 + Math.floor((width - 46) / spacing))
+  const step = Math.floor((width - 46) / (grid - 1))
+  const inset = (width - step * (grid - 1)) / 2
+  const cells: Point[] = []
+  for (let i = 0; i < grid; i++) for (let j = 0; j < grid; j++) {
+    const p = { x: inset + i * step, z: inset + j * step }
+    if (distance(p, player) >= 28) cells.push(p)
   }
-  for (const stop of stops) {
-    let found: Point | undefined
-    for (let radius = 0; radius < width && !found; radius += 4) {
-      const count = radius === 0 ? 1 : 24
-      for (let i = 0; i < count; i++) {
-        const turn = i * Math.PI * 2 / count
-        const x = clamp(stop.x + Math.sin(turn) * radius)
-        const z = clamp(stop.z - Math.cos(turn) * radius)
-        if (free(x, z)) { found = { x, z }; break }
-      }
+  const pins = stops.map(stop => {
+    if (!cells.length) return stop
+    const nearest = cells.reduce((best, p) => distance(p, stop) < distance(best, stop) ? p : best)
+    cells.splice(cells.indexOf(nearest), 1)
+    return nearest
+  })
+  const cost = (i: number, j: number) => distance(stops[i]!, pins[j]!) ** 2
+  for (let pass = 0; pass < pins.length; pass++) {
+    let changed = false
+    for (let i = 0; i < pins.length; i++) for (let j = i + 1; j < pins.length; j++) {
+      if (cost(i, j) + cost(j, i) + .01 >= cost(i, i) + cost(j, j)) continue
+      const tmp = pins[i]!
+      pins[i] = pins[j]!
+      pins[j] = tmp
+      changed = true
     }
-    placed.push(found ?? stop)
+    if (!changed) break
   }
-  return placed
+  for (const [i, stop] of stops.entries()) {
+    if (stop.x < 23 || stop.z < 23 || stop.x > width - 23 || stop.z > width - 23 || distance(player, stop) < 28) continue
+    if (pins.every((p, j) => i === j || Math.abs(p.x - stop.x) >= spacing || Math.abs(p.z - stop.z) >= spacing)) pins[i] = stop
+  }
+  return pins
 }

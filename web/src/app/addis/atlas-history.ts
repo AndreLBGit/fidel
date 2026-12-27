@@ -1,3 +1,4 @@
+import { gondarAtlas } from './atlas-gondar'
 import { cream, type Frame, ink, person, shade, tree, yellow } from './atlas-art'
 import type { Block } from './navigation'
 import type { Past } from './stories'
@@ -205,6 +206,7 @@ function field(a: Frame, blocks: Block[], progress: number, adwa: boolean) {
 }
 
 export function historyScene(era: Past) {
+  if (era === 'gondar') return gondarAtlas()
   const blocks: Block[] = []
   if (era === 'assembly') {
     for (const x of [-15, 15]) for (const z of [-3, 4, 11, 18, 25]) blocks.push({ x, z, w: 19, d: 3.2 })

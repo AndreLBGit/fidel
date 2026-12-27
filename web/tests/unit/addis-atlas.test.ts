@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { makeAtlas } from '../../src/app/addis/atlas'
 import { answer, begin, enter, finishMemory, type Journey } from '../../src/app/addis/journey'
 import { limit, markers, move, nearby, routeTo, still, streets, walkable } from '../../src/app/addis/navigation'
-import { memories, pastEvent, pastGate, pastGuide, start } from '../../src/app/addis/stories'
+import { allMemories, signOff, pastEvent, pastGate, pastGuide, start } from '../../src/app/addis/stories'
 
 function surface() {
   const labels = new Map<string, { x: number; y: number }>()
@@ -78,14 +78,16 @@ it('tracks client size, caps pixel density, and keeps a person ahead on screen a
   atlas.dispose()
 })
 
-it.each(memories)('keeps the $id aisle open and animates the set after the event', story => {
+it.each(allMemories)('keeps the $id aisle open and animates the set after the event', story => {
   const { canvas, shapes } = surface()
   const atlas = makeAtlas(canvas, story.id)
   const edge = limit(story.id)
   for (const b of atlas.blocks) expect(Math.abs(b.x) - b.w / 2).toBeGreaterThanOrEqual(4.48)
   expect(routeTo(pastGate, pastGuide, atlas.blocks, edge)).toEqual([pastGuide])
   expect(routeTo(pastGuide, pastEvent, atlas.blocks, edge)).toEqual([pastEvent])
-  const state = answer(enter(begin(), story.id), story.id, story.task.answer).state
+  const rider = begin()
+  if (story.id === 'gondar') rider.done.push(signOff.id)
+  const state = answer(enter(rider, story.id), story.id, story.task.answer).state
   const finished = finishMemory(state, story.correct).state
   const body = still({ ...pastEvent, heading: 0 })
   function scene(s: Journey, time: number) {

@@ -183,11 +183,12 @@ export function makeStreet(canvas: HTMLCanvasElement, era: Era, sites: Spot[], r
   const pins = new Map<string, ReturnType<typeof badge>>()
   const bystanders = {
     today: [], adwa: [[-5,7], [5.2,9], [-6,1], [4.8,-10]],
+    gondar: [[-5,6], [5,6], [-4,-10], [4,-10]],
     assembly: [[-6.5,5], [6.5,5], [-5.2,-4], [5.2,-4]], aksum: [[-6,7], [4.9,-3], [-5,-10], [4.8,-15]],
   }[era]
   const sidewalks = city ? makeSidewalks() : undefined
   const passers = Array.from({ length: city ? walkerCount : bystanders.length }, (_, i) => {
-    const person = makePerson(era === 'adwa' ? [11, 13, 14, 15, 16][i]! : 18 + i, 'walk')
+    const person = makePerson(era === 'adwa' || era === 'gondar' ? [11, 13, 14, 15][i]! : 18 + i, 'walk')
     scene.add(person.root)
     return person
   })

@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { controls, createDrive } from '../../src/app/addis/drive'
 import { begin, enter } from '../../src/app/addis/journey'
 import { markers, move, nearby, objective, routeTo, still, walkable } from '../../src/app/addis/navigation'
 import { distance, start } from '../../src/app/addis/stories'
@@ -46,8 +47,6 @@ it('guides visitors to a person in the past before offering the event', () => {
   expect(markers(s).some(p => p.kind === 'witness')).toBe(false)
 })
 
-import { controls, createDrive } from '../../src/app/addis/drive'
-
 it('cycles through a detour, stops by the character and supports manual override', () => {
   const rider = begin()
   const sites = markers(rider)
@@ -65,4 +64,24 @@ it('cycles through a detour, stops by the character and supports manual override
   for (let i = 0; i < 300; i++) drive.tick(rider, sites, input, 1 / 30)
   expect(drive.snapshot(sites).near?.name).toBe('Hana')
   expect(drive.snapshot(sites).guiding).toBe(false)
+})
+
+it.each([10, 30, 60])('allows time to notice Hana and release the controls on the first ride at %i Hz', hz => {
+  for (const boost of [false, true]) {
+    const s = begin()
+    const sites = markers(s)
+    const drive = createDrive({ blocks: [], draw() {}, dispose() {} }, s, false)
+    const input = controls()
+    input.stick.y = -1
+    input.boost = boost
+    for (let i = 0; i < hz * 5 && !nearby(drive.pose(), sites); i++) drive.tick(s, sites, input, 1 / hz)
+    expect(nearby(drive.pose(), sites)?.id).toBe('hana')
+    for (let i = 0; i < hz * 1.5; i++) drive.tick(s, sites, input, 1 / hz)
+    input.stick.y = 0
+    for (let i = 0; i < hz; i++) drive.tick(s, sites, input, 1 / hz)
+    expect(nearby(drive.pose(), sites)?.id).toBe('hana')
+    input.stick.y = -1
+    for (let i = 0; i < hz * 5; i++) drive.tick(s, sites, input, 1 / hz)
+    expect(drive.pose().z).toBeLessThan(125)
+  }
 })

@@ -15,9 +15,9 @@ try {
       contents: `
         import { Vector3, Color } from 'three'
         import { makePerson } from './src/app/addis/people'
-        import { residents, memories } from './src/app/addis/stories'
+        import { residents, allMemories } from './src/app/addis/stories'
         export function cast() {
-          return [...residents, ...memories].map(({id, seed}) => {
+          return [...residents, ...allMemories].map(({id, seed}) => {
             const actor = makePerson(seed, 'walk')
             actor.animate(.5, 0, 0)
             actor.root.updateMatrixWorld(true)

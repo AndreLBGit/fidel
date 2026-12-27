@@ -1,5 +1,5 @@
 export type Point = { x: number; z: number }
-export type Past = 'adwa' | 'assembly' | 'aksum'
+export type Past = 'adwa' | 'assembly' | 'aksum' | 'gondar'
 export type Era = 'today' | Past
 export type Mode = 'walk' | 'bike' | 'moto'
 export type Pose = Point & { heading: number }
@@ -281,8 +281,37 @@ export const memories: Memory[] = [
   },
 ]
 
+export const gondar: Memory = {
+  id: 'gondar', title: 'Stone by stone', date: 'From 1636',
+  place: 'Gondar', am: 'ጎንደር', near: 'eli', x: -164, z: 90.9,
+  voice: 'Abel', role: 'Apprentice mason', seed: 12,
+  briefing: 'A listener heard a fourth signal. In 1636 Gondar became a permanent capital. Join the builders and watch decades of work unfold at Fasil Ghebbi.',
+  task: {
+    id: 'mason', goal: 'Offer to help Abel',
+    line: 'There are two of us to carry all this stone. We could use another pair of hands.',
+    options: [641, 693, 359], answer: 693,
+    reply: 'Take the short end. They’re building a home for the court that will stand long after we set these stones.',
+    tip: 'Look for እችላለሁ, “I can”. Offer your help instead of asking Abel to help you.',
+  },
+  clue: {
+    id: 'gondar-gates', title: 'The gatekeeper’s tally', x: -10, z: 7,
+    hint: 'A later plan of the royal enclosure shows twelve entrances and three bridges.',
+    question: 'Which count belongs to the entrances?',
+    choices: ['Three', 'Twelve', 'Nine'], correct: 1,
+    finding: 'As Fasil Ghebbi grew, a wall about 900 metres long enclosed the complex. Twelve entrances and three bridges gave access to it.',
+    reference: { source: 'UNESCO · Palaces and castles', url: 'https://whc.unesco.org/en/activities/156/' },
+  },
+  action: 'Raise the towers',
+  question: 'Why did successive generations keep building here?',
+  choices: ['The site was a seasonal camp', 'Gondar became a permanent capital', 'The court left Gondar in 1636'], correct: 1,
+  result: 'Gondar became a permanent capital in 1636. Successive rulers added to Fasil Ghebbi. The time lapse imagines that growth over generations.',
+  source: 'UNESCO · Fasil Ghebbi, Gondar Region', url: 'https://whc.unesco.org/en/list/19',
+}
+
+export const allMemories = [...memories, gondar]
+
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
-export const flashback = (era: Past) => memories.find(m => m.id === era)!
+export const flashback = (era: Past) => allMemories.find(m => m.id === era)!
 export const signOff: Task = {
   id: 'sign-off', goal: 'Promise the listeners you’ll meet again',
   line: 'The red light is on. All of Addis just heard the news from Adwa, the charter at Africa Hall and the last stone in Aksum. The final words are yours.',
@@ -294,7 +323,7 @@ export const signOff: Task = {
 export const gamePhrases = [...new Set([
   1, 4, 75, 524, ...signOff.options,
   ...residents.flatMap(r => r.tasks.flatMap(t => t.options).concat(r.outing?.task.options ?? [])),
-  ...memories.flatMap(m => m.task.options),
+  ...allMemories.flatMap(m => m.task.options),
 ])]
 
 export const contact = (id: string) => residents.find(r => r.id === id)!

@@ -3,10 +3,12 @@ import { historyScene } from '../../src/app/addis/atlas-history'
 import { answer, begin, enter, finishMemory, investigate, leave } from '../../src/app/addis/journey'
 import { limit, markers, objective, routeTo, walkable } from '../../src/app/addis/navigation'
 import { makePast } from '../../src/app/addis/past'
-import { memories, pastEvent, pastGate, pastGuide } from '../../src/app/addis/stories'
+import { allMemories, pastEvent, pastGate, pastGuide, signOff } from '../../src/app/addis/stories'
 
-it.each(memories)('$place has a reachable optional clue and one discovery reward', story => {
-  const start = enter(begin(), story.id)
+it.each(allMemories)('$place has a reachable optional clue and one discovery reward', story => {
+  const rider = begin()
+  if (story.id === 'gondar') rider.done.push(signOff.id)
+  const start = enter(rider, story.id)
   if (start.era === 'today') throw Error('Expected a historical scene')
   const sites = markers(start)
   const clue = sites.find(p => p.kind === 'clue')!
@@ -14,7 +16,7 @@ it.each(memories)('$place has a reachable optional clue and one discovery reward
   expect(objective(start, sites)?.name).toBe(story.voice)
   expect(objective({ ...start, destination: clue.id }, sites)).toBe(clue)
   expect(objective({ ...start, destination: 'return' }, sites)?.kind).toBe('return')
-  expect(leave({ ...start, destination: clue.id })).toEqual(begin())
+  expect(leave({ ...start, destination: clue.id })).toEqual(rider)
   for (const scene of [makePast(story.id), historyScene(story.id)]) {
     const edge = limit(story.id)
     expect(walkable(clue, scene.blocks, edge, .66), story.id + ' clue is clear').toBe(true)
@@ -25,10 +27,10 @@ it.each(memories)('$place has a reachable optional clue and one discovery reward
   }
   const wrong = investigate(start, (story.clue.correct + 1) % 3)
   expect(wrong.xp).toBe(-3)
-  expect(wrong.state.done).toEqual([])
+  expect(wrong.state.done).toEqual(rider.done)
   const found = investigate(wrong.state, story.clue.correct)
   expect(found).toMatchObject({ right: true, xp: 8, bond: 0, fidel: 0 })
-  expect(found.state.done).toEqual([story.clue.id])
+  expect(found.state.done).toEqual([...rider.done, story.clue.id])
   expect(investigate(found.state, story.clue.correct).state).toBe(found.state)
   expect(objective(found.state, markers(found.state))?.kind).toBe('talk')
   const guided = answer(start, story.id, story.task.answer).state

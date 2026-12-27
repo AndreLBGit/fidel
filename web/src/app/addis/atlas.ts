@@ -132,7 +132,8 @@ export function makeAtlas(canvas: HTMLCanvasElement, era: Era, _sites?: Spot[], 
       pen.translate(width * .5, height * .5)
       pen.scale(zoom, zoom)
       pen.translate(-width * .5, -height * .5)
-      const center = era === 'assembly' ? { x: 7.8, z: -11 } : { x: era === 'adwa' ? -8 : 10, z: -10 }
+      const center = era === 'assembly' ? { x: 7.8, z: -11 }
+        : era === 'gondar' ? { x: 0, z: -17 } : { x: era === 'adwa' ? -8 : 10, z: -10 }
       const shot = new Frame(pen, { ...body, ...center }, time + replay, 0, width, height)
       scene.replay(shot, replay)
       pen.restore()

@@ -1,6 +1,6 @@
-import { firstOpen, meetup, pendingOuting, readyToBroadcast, type Journey } from './journey'
+import { broadcasts, firstOpen, meetup, pendingOuting, readyToBroadcast, type Journey } from './journey'
 import { currentTape } from './relay'
-import { contact, distance, flashback, memories, pastEvent, pastGate, pastGuide, residents } from './stories'
+import { contact, distance, flashback, gondar, pastEvent, pastGate, pastGuide, residents } from './stories'
 import type { Era, Mode, Point, Pose } from './stories'
 
 export interface Block extends Point { w: number; d: number }
@@ -42,7 +42,7 @@ export function markers(s: Journey): Spot[] {
       ...r, ...meetup(s, r), kind: 'talk', label: host === r ? 'Play ' + r.name + '’s tape' : 'Talk to ' + r.name,
       done: host !== r && !firstOpen(s, r.id) && !pendingOuting(s, r),
     })),
-    ...memories.map((m): Spot => ({
+    ...broadcasts(s).map((m): Spot => ({
       ...m, kind: 'tune', name: m.title, label: 'Tune in · ' + m.place, done: s.done.includes(m.id),
       seed: undefined,
     })),
@@ -75,9 +75,11 @@ export function nextStop(s: Journey, current: string): string | null {
   const outing = speaker && meetup(s, speaker)
   if (outing && distance(s.pose, outing) > radius) return current
   if (current === 'hana' && s.done.includes('learning') && !s.done.includes('assembly')) return 'assembly'
-  const nearbyStory = memories.find(m => m.near === current && !s.done.includes(m.id))
+  const unlocked = broadcasts(s)
+  if (current === 'hana' && unlocked.includes(gondar) && !s.done.includes(gondar.id)) return gondar.id
+  const nearbyStory = unlocked.find(m => m.near === current && !s.done.includes(m.id))
   if (nearbyStory) return nearbyStory.id
-  const broadcast = memories.find(m => m.id === current)
+  const broadcast = unlocked.find(m => m.id === current)
   if (s.era === 'today' && broadcast) {
     const guide = contact(broadcast.near)
     if (firstOpen(s, guide.id)) return guide.id

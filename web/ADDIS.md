@@ -30,15 +30,16 @@ For a repeatable listening mission, open **Rider journal → Relay**. Visit thre
 
 Spend game XP on gears, shoes, a jacket and a motorcycle. In **Customize rider**, choose a look and how friends greet you. The default greeting works for anyone. The two forms of “Welcome” are optional and independent of your appearance. Your level reflects total game XP earned. Spending and missed answers leave your level and Fidel lesson XP intact. The archive records the broadcasts and the optional clues you collect.
 
-## Three broadcasts
+## Three broadcasts and a bonus trip
 
 | Destination | Historical background | In the game |
 | --- | --- | --- |
 | Africa Hall, 25 May 1963 | [African Union charter archive](https://au.int/en/treaties/oau-charter-addis-ababa-25-may-1963) and [UNECA’s history of the hall](https://africahall.uneca.org/node/10) | Meet Mekdes, help a delegate and identify the founding document. |
 | Adwa, 1 March 1896 | [The Open University on the Battle of Adwa](https://www.open.edu/openlearn/mod/oucontent/view.php?id=142149&section=2) | Meet Aster, ask for water and send the news from the ridge. |
 | Aksum, 31 July 2008 | [UNESCO’s account of the reinstallation](https://whc.unesco.org/en/news/456/) | Meet Yonas and record the final lift. |
+| Gondar, from 1636 | [UNESCO on Fasil Ghebbi](https://whc.unesco.org/en/list/19) and [the successive building campaigns](https://whc.unesco.org/en/activities/156/) | Offer to help Abel build the palace. A time lapse compresses generations of work. |
 
-Answer the guide, visit the event, then choose **See the moment**. Return to the same spot in Addis with the same vehicle. Explore the lilac markers for optional clues. When all three broadcasts are restored, join Hana on air to unlock evening rides.
+Answer the guide, visit the event, then choose **See the moment**. Return to the same spot in Addis with the same vehicle. Explore the lilac markers for optional clues. When all three broadcasts are restored, join Hana on air to unlock evening rides and the bonus signal **Stone by stone**. Find it near Legehar to visit Gondar.
 
 ## Saving and offline use
 

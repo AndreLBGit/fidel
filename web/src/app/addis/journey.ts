@@ -1,4 +1,4 @@
-import { flashback, memories, pastGate, residents, signOff, start } from './stories'
+import { allMemories, flashback, memories, pastGate, residents, signOff, start } from './stories'
 import type { Mode, Past, Pose, Resident, Task } from './stories'
 
 export const gear = [
@@ -42,6 +42,7 @@ export function begin(): Journey {
 }
 
 export const level = (s: Journey) => 1 + Math.floor(s.earned / 50)
+export const broadcasts = (s: Journey) => s.done.includes(signOff.id) ? allMemories : memories
 export const restored = (s: Journey) => memories.filter(m => s.done.includes(m.id))
 
 export function readyToBroadcast(s: Journey) {
@@ -102,7 +103,7 @@ export function relationship(s: Journey, person: Resident) {
 }
 
 export function enter(s: Journey, era: Past): Journey {
-  if (s.era !== 'today') return s
+  if (s.era !== 'today' || !broadcasts(s).some(m => m.id === era)) return s
   return { ...s, era, origin: s.pose, ride: s.mode, mode: 'walk', pose: { ...pastGate, heading: 0 } }
 }
 

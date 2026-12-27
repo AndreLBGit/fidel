@@ -120,7 +120,10 @@ export function createDrive(view: View, initial: Journey, reduced: boolean) {
         }
       }
     } else if (throttle || steer || body.speed || body.turn) {
-      move(body, s.mode, s.owned, throttle, steer, input.boost || !!has('shift'), dt, view.blocks, edge, view.vehicles)
+      const approach = !s.earned && !s.relay && s.mode === 'bike' && target?.id === 'hana' && distance(body, target) < 8
+      const power = approach ? Math.min(throttle, 3 / topSpeed(s.mode, s.owned)) : throttle
+      const boost = !approach && (input.boost || !!has('shift'))
+      move(body, s.mode, s.owned, power, steer, boost, dt, view.blocks, edge, view.vehicles)
       if (!steer && Math.abs(body.turn) < .0001) body.turn = 0
     }
     const yaw = body.heading + input.look

@@ -4,7 +4,7 @@ import { cacheAudio, clipPath } from '../audio'
 import { RelayOffer } from './Radio'
 import { currentTape } from './relay'
 import { Appearance, Jackets } from './Appearance'
-import { chooseRide, firstOpen, gear, level, meetup, pendingOuting, readyToBroadcast, relationship, restored, upgrade, type Journey } from './journey'
+import { broadcasts, chooseRide, firstOpen, gear, level, meetup, pendingOuting, readyToBroadcast, relationship, restored, upgrade, type Journey } from './journey'
 import { contact, distance, gamePhrases, memories, residents, signOff, type Point } from './stories'
 import { mapPins } from './pins'
 import { streets, type Spot } from './navigation'
@@ -44,7 +44,7 @@ export function MapPanel({ s, sites, here, current, close, go, drive }: Close & 
   const stops = sites.map(locate)
   const pins = mapPins(stops, origin, width)
   const point = (p: Point) => ({ left: p.x, top: p.z })
-  const story = memories.find(m => m.id === selected.id)
+  const story = broadcasts(s).find(m => m.id === selected.id)
   const who = today && selected.kind === 'talk' ? contact(selected.id) : undefined
   const appointment = who && meetup(s, who)
   const title = appointment?.place ?? who?.place ?? (story && today ? contact(story.near).place : story?.place)
@@ -139,6 +139,7 @@ export function Journal({ s, close, save, go }: Close & {
   const [page, setPage] = useState<'Gear' | 'People' | 'Archive' | 'Rider' | 'Relay'>('Gear')
   const saving = useContext(SaveState)
   const collected = restored(s)
+  const unlocked = broadcasts(s)
   const tabs = s.era === 'today' ? ['Gear', 'People', 'Archive', 'Relay'] as const : ['Gear', 'People', 'Archive'] as const
   return <Panel label="Rider journal" close={close}>
     <div class="ride-eyebrow">Level {level(s)} · {s.earned} earned</div>
@@ -203,10 +204,11 @@ export function Journal({ s, close, save, go }: Close & {
           {s.era === 'today' ? <button class="ride-primary" onClick={() => go('hana')}>Join Hana on air</button>
             : <p>Return to Addis to join Hana on air.</p>}
         </div> : <p class="ride-note">Find each radio, talk to a witness and record the event. Then take the three recordings back to Hana.</p>}
+      {s.done.includes(signOff.id) && <p>{s.done.includes('gondar') ? '✓ Bonus restored · Gondar' : 'Bonus unlocked · Find Stone by stone near Legehar.'}</p>}
       <p class="ride-note">The characters are fictional. Read the sources for the history behind each broadcast.</p>
-      <p><Symbol name="eye" /> {memories.filter(m => s.done.includes(m.clue.id)).length} of {memories.length} clues collected</p>
-      {memories.map(m => <section key={m.id} class="ride-entry">
-        <div class="ride-eyebrow">{m.date} · {m.place}</div>
+      <p><Symbol name="eye" /> {unlocked.filter(m => s.done.includes(m.clue.id)).length} of {unlocked.length} clues collected</p>
+      {unlocked.map(m => <section key={m.id} class="ride-entry">
+        <div class="ride-eyebrow">{m.id === 'gondar' && 'Bonus · '}{m.date} · {m.place}</div>
         <h3>{m.title}</h3><p>{s.done.includes(m.id) ? m.result : m.briefing}</p>
         {s.era === 'today' && <button class="ride-secondary" onClick={() => go(m.id)}>Find radio</button>}
         <Source story={m} />

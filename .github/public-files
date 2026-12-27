@@ -138,6 +138,7 @@ web/public/addis/avenue.mp3
 web/public/addis/cover.webp
 web/public/addis/dawit.webp
 web/public/addis/eli.webp
+web/public/addis/gondar.webp
 web/public/addis/hana.webp
 web/public/addis/lily.webp
 web/public/addis/nahom.webp
@@ -173,6 +174,7 @@ web/src/app/addis/addis.css
 web/src/app/addis/art.ts
 web/src/app/addis/atlas-art.ts
 web/src/app/addis/atlas-city.ts
+web/src/app/addis/atlas-gondar.ts
 web/src/app/addis/atlas-history.ts
 web/src/app/addis/atlas.ts
 web/src/app/addis/camera.ts
@@ -193,6 +195,7 @@ web/src/app/addis/navigation.ts
 web/src/app/addis/past-aksum.ts
 web/src/app/addis/past-assembly.ts
 web/src/app/addis/past-geometry.ts
+web/src/app/addis/past-gondar.ts
 web/src/app/addis/past.ts
 web/src/app/addis/people-geometry.ts
 web/src/app/addis/people-style.ts
@@ -288,6 +291,7 @@ web/tests/unit/addis-atlas.test.ts
 web/tests/unit/addis-city-night.test.ts
 web/tests/unit/addis-city.test.ts
 web/tests/unit/addis-clues.test.ts
+web/tests/unit/addis-gondar.test.ts
 web/tests/unit/addis-navigation.test.ts
 web/tests/unit/addis-past.test.ts
 web/tests/unit/addis-people.test.ts

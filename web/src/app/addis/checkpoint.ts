@@ -1,6 +1,6 @@
 import type { Ride } from '../db'
 import { begin, coats, gear, type Journey } from './journey'
-import { memories, residents, signOff } from './stories'
+import { allMemories, residents, signOff } from './stories'
 import { riderStyles } from './rider-style'
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -31,7 +31,8 @@ function rideState(s: unknown): s is Journey {
     residents.some(r => r.id === id && r.outing) && (plan === 'friends' || plan === 'date')))) return false
   const vehicle = s.era === 'today' ? s.mode : s.ride
   if (vehicle !== 'walk' && vehicle !== 'bike' && !(vehicle === 'moto' && s.owned.includes('motor'))) return false
-  return s.era === 'today' || (memories.some(m => m.id === s.era) && s.mode === 'walk' && pose(s.origin) &&
+  return s.era === 'today' || (allMemories.some(m => m.id === s.era) &&
+    (s.era !== 'gondar' || s.done.includes(signOff.id)) && s.mode === 'walk' && pose(s.origin) &&
     (s.destination === undefined || typeof s.destination === 'string'))
 }
 

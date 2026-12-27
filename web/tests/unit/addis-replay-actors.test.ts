@@ -6,9 +6,9 @@ import { makePerson } from '../../src/app/addis/people'
 import { stageWitness } from '../../src/app/addis/replay-actors'
 import { distance } from '../../src/app/addis/stories'
 
-describe.each(['adwa', 'assembly', 'aksum'] as const)('%s replay', era => {
+describe.each(['adwa', 'assembly', 'aksum', 'gondar'] as const)('%s replay', era => {
   const scene = makePast(era)
-  const seeds = era === 'adwa' ? [11, 13, 14, 15] : [18, 19, 20, 21]
+  const seeds = era === 'adwa' || era === 'gondar' ? [11, 13, 14, 15] : [18, 19, 20, 21]
 
   it.each([[390, 740], [1280, 720]] as const)('frames witnesses at %i × %i', (width, height) => {
     const portrait = width < height

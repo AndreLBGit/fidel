@@ -13,7 +13,7 @@ const stories = await build({
   entryPoints: ['src/app/addis/stories.ts'], platform: 'node', bundle: true, write: false, format: 'esm',
 })
 const source = Buffer.from(stories.outputFiles[0].contents).toString('base64')
-const { gamePhrases, residents, memories } = await import('data:text/javascript;base64,' + source)
+const { gamePhrases, residents, allMemories } = await import('data:text/javascript;base64,' + source)
 const curriculum = JSON.parse(await read('dist/content.json'))
 const phrases = curriculum.phrases.filter(p => gamePhrases.includes(p.id))
 if (phrases.length !== gamePhrases.length) throw Error('Missing game phrases in the curriculum')
@@ -26,7 +26,7 @@ for (const phrase of phrases) {
   audio[key] = await asset('audio/' + path, 'audio/mpeg')
 }
 const pictures = { cover: await asset('addis/cover.webp', 'image/webp') }
-for (const { id } of [...residents, ...memories]) pictures[id] = await asset('addis/' + id + '.webp', 'image/webp')
+for (const { id } of [...residents, ...allMemories]) pictures[id] = await asset('addis/' + id + '.webp', 'image/webp')
 
 const { outputFiles } = await build({
   entryPoints: ['src/app/addis/standalone.tsx'], format: 'iife', bundle: true, write: false, outdir: 'build',

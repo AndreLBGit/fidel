@@ -1,5 +1,6 @@
 import { Batch, Stage, ease, sides, tau, type Point } from './past-geometry'
 import { assembly } from './past-assembly'
+import { gondar } from './past-gondar'
 import { aksum } from './past-aksum'
 import { flashback, type Past } from './stories'
 
@@ -29,7 +30,7 @@ function fieldNotes(stage: Stage, era: Past) {
 export function makePast(era: Past) {
   const stage = new Stage()
   if (era !== 'assembly') highlands(stage, era === 'adwa')
-  const event = { adwa, assembly, aksum }[era](stage)
+  const event = { adwa, assembly, aksum, gondar }[era](stage)
   fieldNotes(stage, era)
   stage.finish()
 

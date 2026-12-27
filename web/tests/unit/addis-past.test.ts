@@ -27,7 +27,7 @@ function surface(root: THREE.Group, x: number, y: number) {
   return ray.intersectObject(root).find(hit => hit.object.visible)?.point.z ?? -Infinity
 }
 
-describe.each(['adwa', 'assembly', 'aksum'] as const)('%s', era => {
+describe.each(['adwa', 'assembly', 'aksum', 'gondar'] as const)('%s', era => {
   it('leaves the full approach clear in the scenery and collision map', () => {
     const { root, blocks, animate } = makePast(era)
     for (const { x, z, w, d } of blocks) {

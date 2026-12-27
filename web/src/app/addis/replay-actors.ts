@@ -40,6 +40,11 @@ export function stageWitness(era: Past, index: number, seconds: number): Witness
 
   const side = index < 2 ? -1 : 1
   const outer = index === 0 || index === 3
+  if (era === 'gondar') {
+    const x = side * (outer ? 5.8 : 2.7)
+    const z = outer ? -9.7 : -11
+    return { x, z, heading: angle({ x, z }, { x: 0, z: -18 }), speed: 0, gesture: nod(seconds - (3 + index * .24)) }
+  }
   if (era === 'assembly') {
     // Stay on the carpet just short of the first step. The inner pair frame the phone shot.
     const x = side * (outer ? 1.98 : 1.04)

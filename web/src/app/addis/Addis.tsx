@@ -6,7 +6,7 @@ import { loadRide, saveRide } from '../store'
 import { resumeRide, revisionId } from './checkpoint'
 import { begin, chooseRide, enter, leave, level, restored, type Journey } from './journey'
 import { dropOff, locationAt, markers, nearby, nextStop, objective, radius, still, type Spot } from './navigation'
-import { distance, flashback, memories, type Past } from './stories'
+import { allMemories, distance, flashback, memories, type Past } from './stories'
 import { clearInputs, controls, createDrive, type Dashboard, type Drive } from './drive'
 import { Moment, Talk, Tune, Witness } from './Conversations'
 import { HowTo, Journal, MapPanel } from './Journal'
@@ -174,7 +174,7 @@ function Adventure({ profile, initial, revision, failed }: {
         break
       }
       case 'tune': {
-        const memory = memories.find(m => m.id === site.id)!
+        const memory = allMemories.find(m => m.id === site.id)!
         show({ kind: 'tune', era: memory.id })
         break
       }
@@ -458,9 +458,12 @@ function Adventure({ profile, initial, revision, failed }: {
         {available ? <button class="ride-interact" aria-keyshortcuts="E" onClick={() => interact()}>
           <kbd aria-hidden="true">E</kbd><Symbol name={available.kind === 'talk' ? 'chat' : available.kind === 'clue' ? 'eye' : 'radio'} /> {available.label}
         </button> : dash.guiding ? <button class="ride-interact" onClick={halt}>Stop guidance</button>
-          : firstRide && !s.earned && !s.relay && <button class="ride-tip" onClick={() => show({ kind: 'help' })}>
-            <span class="ride-desktop"><kbd>W A S D</kbd> Move <kbd>B</kbd> Switch ride <kbd>J</kbd> Journal</span>
-            <span class="ride-mobile">Steer with the stick</span>
+          : !s.earned && !s.relay && (firstRide || (target?.id === 'hana' && meters !== undefined && meters <= 14)) &&
+          <button class="ride-tip" onClick={() => show({ kind: 'help' })}>
+            {firstRide ? <>
+              <span class="ride-desktop"><kbd>W A S D</kbd> Move <kbd>B</kbd> Switch ride <kbd>J</kbd> Journal</span>
+              <span class="ride-mobile">Steer with the stick</span>
+            </> : 'Let go beside Hana to talk'}
           </button>}
       </div>
       {notice && <div class="ride-notice" role="status">{notice}</div>}

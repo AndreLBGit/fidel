@@ -6,7 +6,7 @@ import {
   question, rehearse, relationship, type Invitation, type Journey, type Outcome,
 } from './journey'
 import { afterReply, nextStop } from './navigation'
-import { contact, flashback, memories, signOff, type Memory } from './stories'
+import { allMemories, contact, flashback, memories, signOff, type Memory } from './stories'
 import { Panel, SaveState, Symbol } from './ui'
 import { portrait } from './art'
 
@@ -128,6 +128,7 @@ export function Talk({ s, id, save, close, guide, react }: SceneProps & {
         {memories.map(m => <span key={m.id}><img src={portrait(m.id)} alt={m.voice} />
           <b>{m.place}</b>{m.date.slice(-4)}</span>)}
       </div>}
+      {broadcast && <p>A listener caught another signal near Legehar. Find <b>Stone by stone</b> on the map to travel to Gondar.</p>}
       {broadcast && <button class="ride-link" onClick={() => { save({ ...s, evening: true }); close() }}>
         <Symbol name="moon" /> Evening ride unlocked · Try it now
       </button>}
@@ -209,7 +210,7 @@ export function Source({ story }: { story: Pick<Memory, 'source' | 'url'> }) {
 }
 
 export function Witness({ s, close, save, watch, clue }: SceneProps & { watch: () => void; clue?: boolean }) {
-  const story = memories.find(m => m.id === s.era)!
+  const story = allMemories.find(m => m.id === s.era)!
   const quiz = clue ? story.clue : story
   const [result, setResult] = useState<Outcome | null>(null)
   const recorded = s.done.includes(quiz.id)
@@ -249,6 +250,7 @@ export function Moment({ story, close, leave, repeat }: {
     assembly: 'African leaders adopt the OAU Charter in Addis Ababa.',
     adwa: 'A messenger carries word of Ethiopia’s victory at Adwa.',
     aksum: 'The final section of the obelisk settles into place.',
+    gondar: 'Time lapse · Generations of builders add to the royal enclosure at Fasil Ghebbi.',
   }[story.id]
   return <section class="ride-moment" aria-label={story.title}>
     <div class="ride-reel">

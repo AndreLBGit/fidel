@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { afterReply, dropOff, markers, nextStop, objective } from '../../src/app/addis/navigation'
 import { buildContent } from '../../plugins/content'
-import { residents, memories, signOff } from '../../src/app/addis/stories'
+import { allMemories, gondar, residents, memories, signOff } from '../../src/app/addis/stories'
 import { answer, begin, chooseRide, enter, finishMemory, invite, leave, meetup, pendingOuting, practiceTasks, question, readyToBroadcast, rehearse, relationship, upgrade } from '../../src/app/addis/journey'
 
 describe('A ride through Addis', () => {
@@ -138,7 +138,7 @@ describe('A ride through Addis', () => {
     expect(question(s, hana.id)).toBe(hana.outing!.task)
   })
 
-  it('allows all 30 solved conversations to be practiced again, without repeat rewards', () => {
+  it('allows all 31 solved conversations to be practiced again, without repeat rewards', () => {
     let s = begin()
     let total = 0
     for (const m of memories) {
@@ -162,7 +162,12 @@ describe('A ride through Addis', () => {
         total++
       }
     }
-    expect(total).toBe(30)
+    expect(nextStop(s, 'hana')).toBe(gondar.id)
+    const fourth = answer(enter(s, gondar.id), gondar.id, gondar.task.answer).state
+    expect(rehearse(fourth, gondar.id, 0, gondar.task.answer)).toMatchObject({ right: true, xp: 0, fidel: 0 })
+    total++
+    expect(total).toBe(31)
+    s = leave(finishMemory(fourth, gondar.correct).state)
     expect(nextStop(s, 'hana')).toBe(null)
   })
 
@@ -174,20 +179,23 @@ describe('A ride through Addis', () => {
       s = leave(finishMemory(response.state, story.correct).state)
     }
     expect(readyToBroadcast(s)).toBe(true)
+    expect(enter(s, gondar.id)).toBe(s)
+    expect(markers(s).some(site => site.id === gondar.id)).toBe(false)
     expect(question(s, 'hana')).toBe(signOff)
     const miss = answer(s, 'hana', 42)
     expect(miss.xp).toBe(-3)
     const result = answer(miss.state, 'hana', signOff.answer)
     expect(result).toMatchObject({ right: true, xp: 12, fidel: 2 })
     expect(readyToBroadcast(result.state)).toBe(false)
+    expect(markers(result.state).some(site => site.id === gondar.id)).toBe(true)
     expect(answer(result.state, 'hana', signOff.answer).state).toBe(result.state)
     expect(question(result.state, 'hana')?.reply).not.toContain('missing')
   })
 
   it('has three distinct, playable curriculum replies for every encounter', () => {
     const content = buildContent()
-    const tasks = [signOff, ...residents.flatMap(r => r.outing ? [...r.tasks, r.outing.task] : r.tasks), ...memories.map(m => m.task)]
-    const ids = [...tasks.map(t => t.id), ...memories.map(m => m.id)]
+    const tasks = [signOff, ...residents.flatMap(r => r.outing ? [...r.tasks, r.outing.task] : r.tasks), ...allMemories.map(m => m.task)]
+    const ids = [...tasks.map(t => t.id), ...allMemories.map(m => m.id)]
     expect(new Set(ids).size).toBe(ids.length)
     for (const t of tasks) {
       expect(t.options).toContain(t.answer)

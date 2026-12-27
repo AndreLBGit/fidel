@@ -6,10 +6,10 @@ import { controls, createDrive } from '../../src/app/addis/drive'
 import { begin, type Journey } from '../../src/app/addis/journey'
 import { dropOff, markers, still, walkable } from '../../src/app/addis/navigation'
 import { makeFleet } from '../../src/app/addis/traffic-engine'
-import { residents, start, type Mode } from '../../src/app/addis/stories'
+import { residents, signOff, start, type Mode } from '../../src/app/addis/stories'
 
 const { blocks } = makeCity()
-const sites = markers(begin())
+const sites = markers({ ...begin(), done: [signOff.id] })
 
 it('drops riders on a clear surface facing each stop, with both people in frame', () => {
   for (const site of sites) {

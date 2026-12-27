@@ -12,8 +12,8 @@ const stories = [
     event: 'Record the lift', record: 'The final section going back into place' },
 ]
 
-test('restore all three recordings, return to the same streets and read the archive', async ({ page }, info) => {
-  test.setTimeout(240000)
+test('restore the recordings, return to Addis, go on air and visit Gondar', async ({ page }, info) => {
+  test.setTimeout(300000)
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
   const dir = process.env.FIDEL_ADDIS_SHOTS
@@ -26,6 +26,9 @@ test('restore all three recordings, return to the same streets and read the arch
     await page.screenshot({ path: join(dir, info.project.name + '-' + name + '.png'), scale: 'css' })
   }
   await page.goto('./#/addis')
+  await button('City map').click({ timeout: 22000 })
+  await expect(button('Select Stone by stone')).toHaveCount(0)
+  await button('Close').click()
   for (const story of stories) {
     await button('City map').click({ timeout: 22000 })
     await button('Select ' + story.title).click()
@@ -104,6 +107,39 @@ test('restore all three recordings, return to the same streets and read the arch
   await button('Close').click()
   await expect(button('City map')).toBeVisible()
   await expect(world).toHaveAttribute('data-light', 'day')
-  expect(await totalXP(page)).toBe(23)
+  await button('City map').click()
+  await button('Select Stone by stone').click()
+  await button('Take minibus').click()
+  await button('Tune in · Gondar').click()
+  await button('Travel to Gondar').click()
+  await expect(world).toHaveAttribute('data-era', 'gondar')
+  await button('City map').click({ timeout: 24000 })
+  await button('Select The gatekeeper’s tally').click()
+  await button('Guide me').click()
+  await button('Examine clue').click({ timeout: 24000 })
+  await button('Twelve').click()
+  await expect(page.getByRole('dialog')).toContainText('+8 game XP')
+  await button('Resume route').click()
+  await button('Talk to Abel').click({ timeout: 24000 })
+  await capture('Abel')
+  await page.getByRole('button', { name: /መርዳት እችላለሁ/ }).click()
+  await expect(page.getByRole('dialog')).toContainText('+2 Fidel XP')
+  await button('Find the event').click()
+  await button('Raise the towers').click({ timeout: 29000 })
+  await button('Gondar became a permanent capital').click()
+  await expect(page.getByRole('dialog')).toContainText('over generations')
+  await button('See the moment').click()
+  await capture('Gondar-first', 500)
+  await capture('Gondar-final', 4250)
+  await button('Return to Addis').click()
+  await expect(journal).toHaveAccessibleName(/178 XP/, { timeout: 22000 })
+  await expect(world).toHaveAttribute('data-era', 'today')
+  await page.reload()
+  await expect(journal).toHaveAccessibleName(/178 XP/, { timeout: 22000 })
+  await journal.click()
+  await button('Archive').click()
+  await expect(page.getByRole('dialog')).toContainText('Bonus restored · Gondar')
+  await button('Close').click()
+  expect(await totalXP(page)).toBe(30)
   expect(errors).toEqual([])
 })
