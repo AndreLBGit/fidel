@@ -51,6 +51,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     timeout-minutes: 10
     outputs:
       matrix: ${{ steps.pages.outputs.matrix }}
@@ -65,6 +66,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - uses: actions/cache@v4
         id: browsers
+        if: github.event_name != 'push'
         with:
           lookup-only: true
           path: ~/.cache/ms-playwright
@@ -76,7 +78,7 @@ jobs:
         run: |
           node_modules/.bin/vite build &
           build=$!
-          if [ "$CACHED" != true ]; then
+          if [ "$GITHUB_EVENT_NAME" != push ] && [ "$CACHED" != true ]; then
             node_modules/.bin/playwright install --only-shell chromium webkit
           fi
           wait "$build"
