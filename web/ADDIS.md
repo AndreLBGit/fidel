@@ -18,7 +18,7 @@ The city compresses real places into a small fictional street network. The dista
 | Take a postcard in street view | P | Tap the camera |
 | Get help | Escape | Tap the settings icon |
 
-Choose **Guide me** to follow a route automatically. Steer to take over. In present-day Addis, **Take minibus** skips the ride. Street view uses WebGL 2. The aerial view keeps the same destinations, conversations, upgrades and historical activities. Switch views or limit motion from **How to play**.
+Choose **Guide me** to follow a route automatically. Steer to take over. In present-day Addis, **Take minibus** skips the ride. Street view uses WebGL 2. The aerial view keeps the same destinations, conversations, upgrades and historical activities. Switch views or limit motion from **How to play**. Choose **Ride sounds** there for optional street ambience, footsteps and vehicle sounds. They start off, pause in menus and conversations, and turn off when you exit the game.
 
 ## Conversations and progress
 
@@ -58,4 +58,4 @@ FIDEL_BASE=/fidel/ npm run e2e -- addis
 
 Run `npm run build:addis` to produce `build/Echoes-of-Addis.html`. The browser can open this file directly. It bundles the game, its images, pronunciation clips, Ethiopic font and licenses. Its save slot is separate from the website. The ordinary website build does not include this extra copy.
 
-The game uses existing phrase IDs and the active audio manifest. Edit the scenes in `src/app/addis/stories.ts`. Keep questions, tips and source links together. Test each route in both views. The game reuses character rigs for live play and artwork. To regenerate the checked-in portraits and cover, install Blender and Playwright Chromium, then run `node scripts/addis-portraits.mjs` and `node scripts/addis-cover.mjs`. Set `BLENDER` to the executable path if it is outside the command search path. Players do not need Blender.
+The game uses existing phrase IDs and the active audio manifest. Edit the scenes in `src/app/addis/stories.ts`. Keep questions, tips and source links together. Test each route in both views. The game reuses character rigs for live play and artwork. To regenerate the checked-in portraits and cover, install Blender and Playwright Chromium, then run `node scripts/addis-portraits.mjs` and `node scripts/addis-cover.mjs`. Set `BLENDER` to the executable path if it is outside the command search path. Players do not need Blender. The street ambience in `public/addis/avenue.mp3` was generated with Sound for the game. The movement effects use Web Audio and the current rider speed.

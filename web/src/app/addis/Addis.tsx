@@ -11,6 +11,7 @@ import { clearInputs, controls, createDrive, type Dashboard, type Drive } from '
 import { Moment, Talk, Tune, Witness } from './Conversations'
 import { HowTo, Journal, MapPanel } from './Journal'
 import { Radio } from './Radio'
+import { useRideSounds } from './sounds'
 import { currentTape } from './relay'
 import { Postcard } from './Postcard'
 import { Pin, Radar, SaveAlert, SaveState, Symbol, type SaveStatus } from './ui'
@@ -50,6 +51,7 @@ function Adventure({ profile, initial, revision, failed }: {
   const [dash, setDash] = useState<Dashboard>({
     body: still(initial.pose), heading: initial.pose.heading, near: undefined, guiding: false, path: [],
   })
+  const sounds = useRideSounds(s.era, s.mode, dash.body.speed, !!panel || !ready)
   const mount = useRef<HTMLDivElement>(null)
   const drive = useRef<Drive>()
   const input = useRef(controls())
@@ -466,7 +468,7 @@ function Adventure({ profile, initial, revision, failed }: {
     {(!panel || panel.kind === 'moment') && <SaveAlert />}
     {panel?.kind === 'map' && <MapPanel drive={drive.current} s={s} sites={sites} here={here()} current={target} go={visit} close={close} />}
     {panel?.kind === 'journal' && <Journal s={s} close={close} save={save} go={guideTo} />}
-    {panel?.kind === 'help' && <HowTo close={close} view={mode} setView={value => {
+    {panel?.kind === 'help' && <HowTo close={close} sounds={sounds} view={mode} setView={value => {
       checkpoint(); viewMode(value); close()
     }} reduced={reduced} setReduced={value => { checkpoint(); reduce(value); close() }} />}
     {panel?.kind === 'radio' && <Radio s={s} save={save} index={panel.index} go={guideTo} close={close}

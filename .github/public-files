@@ -134,6 +134,7 @@ web/public/addis/adwa.webp
 web/public/addis/aksum.webp
 web/public/addis/almaz.webp
 web/public/addis/assembly.webp
+web/public/addis/avenue.mp3
 web/public/addis/cover.webp
 web/public/addis/dawit.webp
 web/public/addis/eli.webp
@@ -202,6 +203,7 @@ web/src/app/addis/relay.ts
 web/src/app/addis/replay-actors.ts
 web/src/app/addis/rider-style.ts
 web/src/app/addis/sidewalks.ts
+web/src/app/addis/sounds.ts
 web/src/app/addis/standalone.tsx
 web/src/app/addis/stories.ts
 web/src/app/addis/street.ts
@@ -272,6 +274,7 @@ web/tests/e2e/addis-relay.spec.ts
 web/tests/e2e/addis-rider.spec.ts
 web/tests/e2e/addis-save.spec.ts
 web/tests/e2e/addis-social.spec.ts
+web/tests/e2e/addis-sounds.spec.ts
 web/tests/e2e/addis.spec.ts
 web/tests/e2e/guide.spec.ts
 web/tests/e2e/helpers.ts
@@ -293,6 +296,7 @@ web/tests/unit/addis-relay.test.ts
 web/tests/unit/addis-replay-actors.test.ts
 web/tests/unit/addis-save.test.ts
 web/tests/unit/addis-sidewalks.test.ts
+web/tests/unit/addis-sounds.test.ts
 web/tests/unit/addis-street.test.ts
 web/tests/unit/addis-traffic.test.ts
 web/tests/unit/addis.test.ts

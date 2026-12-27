@@ -11,6 +11,7 @@ import { streets, type Spot } from './navigation'
 import { Panel, Pin, SaveState, Symbol } from './ui'
 import { Source } from './Conversations'
 import { portrait } from './art'
+import type { useRideSounds } from './sounds'
 import type { ViewMode } from './view'
 import type { Drive } from './drive'
 
@@ -245,7 +246,8 @@ function OfflineAudio() {
   </div>
 }
 
-export function HowTo({ close, view, setView, reduced, setReduced }: Close & {
+export function HowTo({ close, sounds, view, setView, reduced, setReduced }: Close & {
+  sounds: ReturnType<typeof useRideSounds>
   view: ViewMode; setView: (next: ViewMode) => void; reduced: boolean; setReduced: (value: boolean) => void
 }) {
   return <Panel label="How to play" close={close}>
@@ -268,7 +270,12 @@ export function HowTo({ close, view, setView, reduced, setReduced }: Close & {
       <button class="ride-secondary" aria-pressed={reduced} onClick={() => setReduced(!reduced)}>
         Reduced motion {reduced ? 'on' : 'off'}
       </button>
+      <button class="ride-secondary" aria-pressed={sounds.state === 'on'} onClick={sounds.toggle}>
+        <Symbol name="speaker" /> Ride sounds {sounds.state === 'loading' ? 'loading…' : sounds.state === 'on' ? 'on' : 'off'}
+      </button>
     </div>
+    {sounds.state === 'unavailable' && <p role="status">Ride sounds unavailable. You can keep playing.</p>}
+    {sounds.state === 'on' && <p class="ride-note">Street and movement sounds pause during conversations.</p>}
     <OfflineAudio />
     <button class="ride-primary" onClick={close}>Back to the game</button>
   </Panel>

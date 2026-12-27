@@ -50,7 +50,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,json,woff2,svg,png,webmanifest}', 'scenes/*.webp', 'addis/*.webp'],
+        globPatterns: ['**/*.{js,css,html,json,woff2,svg,png,webmanifest}', 'scenes/*.webp', 'addis/*.webp', 'addis/*.mp3'],
         globIgnores: ['strokes/**', 'audio/**', 'screenshots/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: null,

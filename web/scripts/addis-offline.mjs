@@ -36,6 +36,7 @@ const { outputFiles } = await build({
     'import.meta.env': JSON.stringify({ BASE_URL: '', PROD: true, DEV: false }),
     ADDIS_CONTENT: JSON.stringify({ phrases, audio, numbers: curriculum.numbers }),
     ADDIS_ART: JSON.stringify(pictures),
+    ADDIS_AMBIENCE: JSON.stringify(await asset('addis/avenue.mp3', 'audio/mpeg')),
   },
 })
 
