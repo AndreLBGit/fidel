@@ -39,7 +39,11 @@ export default defineConfig({
   },
   projects: [
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'], ...chromium } },
-    { name: 'mobile-webkit', use: { ...devices['iPhone 15'] } },
+    {
+      name: 'mobile-webkit',
+      workers: suite === 'journeys' ? 1 : undefined,
+      use: { ...devices['iPhone 15'], ...(suite === 'journeys' && { deviceScaleFactor: 1 }) },
+    },
     { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'], ...chromium } },
   ],
 })

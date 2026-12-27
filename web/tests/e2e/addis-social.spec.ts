@@ -11,7 +11,7 @@ const outings = [
 ]
 
 for (const trip of outings) {
-  test('meet ' + trip.person + ' at ' + trip.place + ' after a reload', async ({ page }, info) => {
+  test('meet ' + trip.person + ' at ' + trip.place + ' after a reload', async ({ page, browserName }, info) => {
     test.setTimeout(120000)
     const shots = process.env.FIDEL_ADDIS_SHOTS
     const capture = async (name: string) => {
@@ -45,6 +45,7 @@ for (const trip of outings) {
     await expect(dialog.locator('.ride-destination')).toContainText(trip.place)
     await button('Guide me').click()
     await expect(talk).toBeVisible({ timeout: 85000 })
+    if (browserName === 'webkit') await expect(page.locator('.ride')).toHaveAttribute('data-view', 'street')
     await expect(button('Stop guidance')).not.toBeVisible()
     if (shots) await page.waitForTimeout(650)
     await capture('reunion')
